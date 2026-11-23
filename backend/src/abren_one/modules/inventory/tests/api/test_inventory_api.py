@@ -87,6 +87,14 @@ class TestInventoryAPI:
         assert len(list_resp.data) >= 1
         assert any(str(c["id"]) == str(cat_id) for c in list_resp.data)
 
+        # Pagination on categories
+        pag_resp = self.client.get(
+            "/api/v1/inventory/categories/?limit=1&offset=0",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert pag_resp.status_code == status.HTTP_200_OK
+        assert len(pag_resp.data) == 1
+
     def test_item_api_lifecycle(self) -> None:
         # Create category first
         cat_resp = self.client.post(

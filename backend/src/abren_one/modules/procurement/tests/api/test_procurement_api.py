@@ -262,6 +262,7 @@ class TestProcurementAPI:
         )
         assert grn_resp.status_code == status.HTTP_201_CREATED
         grn_id = grn_resp.data["receipt_id"]
+        assert grn_resp.data["goods_receipt_id"] == grn_id
 
         grn_detail = self.client.get(
             f"/api/v1/procurement/receipts/{grn_id}/",

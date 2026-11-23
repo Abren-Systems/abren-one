@@ -347,3 +347,31 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_create.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_donors_pagination_and_filtering(self) -> None:
+        Donor.objects.create(
+            organization_id=self.org_id, name="Donor Org 1", donor_type="organization", status="active"
+        )
+        Donor.objects.create(
+            organization_id=self.org_id, name="Donor Indiv 1", donor_type="individual", status="active"
+        )
+        Donor.objects.create(
+            organization_id=self.org_id, name="Donor Inactive", donor_type="individual", status="inactive"
+        )
+
+        # Filter by donor_type
+        resp = self.client.get(
+            "/api/v1/fundraising/donors/?donor_type=organization",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp.status_code == status.HTTP_200_OK
+        assert len(resp.data) == 1
+        assert resp.data[0]["name"] == "Donor Org 1"
+
+        # Pagination
+        resp_pag = self.client.get(
+            "/api/v1/fundraising/donors/?limit=2&offset=0",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp_pag.status_code == status.HTTP_200_OK
+        assert len(resp_pag.data) == 2

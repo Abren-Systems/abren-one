@@ -220,6 +220,7 @@ class JournalEntryListCreateView(APIView):
         return Response(
             {
                 "journal_entry_id": str(result.journal_entry_id),
+                "entry_id": str(result.journal_entry_id),
                 "entry_number": result.entry_number,
                 "status": result.status,
                 "total_debits": str(result.total_debits),

@@ -16,13 +16,19 @@ class ItemCategorySummaryResult:
     parent_name: str | None
 
 
-def execute(context: ExecutionContext) -> list[ItemCategorySummaryResult]:
+def execute(
+    context: ExecutionContext,
+    limit: int = 100,
+    offset: int = 0,
+) -> list[ItemCategorySummaryResult]:
     """List all item categories for the active organization."""
     if context.organization_id is None:
         raise InventoryError("Organization context is required.")
 
     categories = (
-        ItemCategory.objects.filter(organization_id=context.organization_id).select_related("parent").order_by("name")
+        ItemCategory.objects.filter(organization_id=context.organization_id)
+        .select_related("parent")
+        .order_by("name")[offset : offset + limit]
     )
 
     return [

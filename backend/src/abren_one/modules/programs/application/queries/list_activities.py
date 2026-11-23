@@ -19,13 +19,16 @@ def execute(
     *,
     organization_id: UUID,
     project_id: UUID | None = None,
+    status: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[ActivitySummaryResult]:
-    """List activities for an organization, optionally filtered by project."""
+    """List activities for an organization, optionally filtered by project and status."""
     qs = Activity.objects.filter(organization_id=organization_id)
     if project_id is not None:
         qs = qs.filter(project_id=project_id)
+    if status is not None:
+        qs = qs.filter(status=status)
     qs = qs.order_by("created_at")[offset : offset + limit]
 
     return [

@@ -309,3 +309,27 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_create.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_programs_pagination_and_status_filtering(self) -> None:
+        Program.objects.create(organization_id=self.org_id, name="Program Alpha", status="active")
+        Program.objects.create(organization_id=self.org_id, name="Program Beta", status="draft")
+        Program.objects.create(organization_id=self.org_id, name="Program Gamma", status="active")
+
+        # Filter active
+        resp = self.client.get(
+            "/api/v1/programs/?status=active",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp.status_code == status.HTTP_200_OK
+        names = [p["name"] for p in resp.data]
+        assert "Program Alpha" in names
+        assert "Program Gamma" in names
+        assert "Program Beta" not in names
+
+        # Pagination: limit=1
+        resp_paginated = self.client.get(
+            "/api/v1/programs/?limit=1&offset=0",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp_paginated.status_code == status.HTTP_200_OK
+        assert len(resp_paginated.data) == 1

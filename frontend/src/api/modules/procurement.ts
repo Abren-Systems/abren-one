@@ -1,4 +1,4 @@
-import { api } from "../client";
+import { api, buildQueryString } from "../client";
 import type {
   GoodsReceiptNote,
   PurchaseOrder,
@@ -6,10 +6,42 @@ import type {
   Vendor,
 } from "@/types/procurement";
 
+// ─── List filter param types ─────────────────────────────────────────────────
+
+export interface ListVendorsParams {
+  vendor_type?: string;
+  is_active?: boolean;
+  verification_status?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListRequisitionsParams {
+  authorization_status?: string;
+  requested_by?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListOrdersParams {
+  status?: string;
+  vendor_id?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListGoodsReceiptsParams {
+  purchase_order_id?: string;
+  limit?: number;
+  offset?: number;
+}
+
+// ─── API ─────────────────────────────────────────────────────────────────────
+
 export const procurementApi = {
   // Vendors
-  async getVendors(): Promise<Vendor[]> {
-    return api.get<Vendor[]>("/api/v1/procurement/vendors/");
+  async getVendors(params?: ListVendorsParams): Promise<Vendor[]> {
+    return api.get<Vendor[]>(`/api/v1/procurement/vendors/${buildQueryString(params)}`);
   },
 
   async createVendor(data: unknown): Promise<{ vendor_id: string }> {
@@ -21,8 +53,10 @@ export const procurementApi = {
   },
 
   // Requisitions
-  async getRequisitions(): Promise<PurchaseRequisition[]> {
-    return api.get<PurchaseRequisition[]>("/api/v1/procurement/requisitions/");
+  async getRequisitions(params?: ListRequisitionsParams): Promise<PurchaseRequisition[]> {
+    return api.get<PurchaseRequisition[]>(
+      `/api/v1/procurement/requisitions/${buildQueryString(params)}`
+    );
   },
 
   async getRequisition(id: string): Promise<PurchaseRequisition> {
@@ -46,8 +80,8 @@ export const procurementApi = {
   },
 
   // Purchase Orders
-  async getOrders(): Promise<PurchaseOrder[]> {
-    return api.get<PurchaseOrder[]>("/api/v1/procurement/orders/");
+  async getOrders(params?: ListOrdersParams): Promise<PurchaseOrder[]> {
+    return api.get<PurchaseOrder[]>(`/api/v1/procurement/orders/${buildQueryString(params)}`);
   },
 
   async getOrder(id: string): Promise<PurchaseOrder> {
@@ -67,8 +101,10 @@ export const procurementApi = {
   },
 
   // Goods Receipts
-  async getGoodsReceipts(): Promise<GoodsReceiptNote[]> {
-    return api.get<GoodsReceiptNote[]>("/api/v1/procurement/receipts/");
+  async getGoodsReceipts(params?: ListGoodsReceiptsParams): Promise<GoodsReceiptNote[]> {
+    return api.get<GoodsReceiptNote[]>(
+      `/api/v1/procurement/receipts/${buildQueryString(params)}`
+    );
   },
 
   async getGoodsReceipt(id: string): Promise<GoodsReceiptNote> {

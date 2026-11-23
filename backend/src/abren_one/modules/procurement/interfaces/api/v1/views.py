@@ -961,6 +961,7 @@ class GoodsReceiptListCreateView(APIView):
         return Response(
             {
                 "receipt_id": result.receipt_id,
+                "goods_receipt_id": result.receipt_id,
                 "receipt_number": result.receipt_number,
                 "purchase_order_id": result.purchase_order_id,
                 "receipt_type": result.receipt_type,

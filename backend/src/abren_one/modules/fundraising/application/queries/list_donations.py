@@ -24,6 +24,8 @@ class DonationSummaryResult:
 def execute(
     organization_id: UUID,
     donor_id: UUID | None = None,
+    payment_method: str | None = None,
+    status: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[DonationSummaryResult]:
@@ -31,6 +33,10 @@ def execute(
     qs = Donation.objects.filter(organization_id=organization_id).select_related("donor")
     if donor_id is not None:
         qs = qs.filter(donor_id=donor_id)
+    if payment_method is not None:
+        qs = qs.filter(payment_method=payment_method)
+    if status is not None:
+        qs = qs.filter(status=status)
 
     donations = qs.order_by("-received_at")[offset : offset + limit]
     return [

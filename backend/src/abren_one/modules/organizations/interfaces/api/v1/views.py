@@ -151,6 +151,10 @@ class BranchListCreateView(APIView):
         return perms
 
     def get(self, request: Request) -> Response:
+        is_active_param = request.query_params.get("is_active")
+        is_active = None
+        if is_active_param is not None:
+            is_active = is_active_param.lower() in ("true", "1")
         try:
             limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
         except ValueError, TypeError:
@@ -162,6 +166,7 @@ class BranchListCreateView(APIView):
 
         branches = list_branches(
             organization_id=request.org_context.organization_id,
+            is_active=is_active,
             limit=limit,
             offset=offset,
         )
@@ -257,6 +262,8 @@ class MemberListCreateView(APIView):
         return perms
 
     def get(self, request: Request) -> Response:
+        role = request.query_params.get("role")
+        status_param = request.query_params.get("status")
         try:
             limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
         except ValueError, TypeError:
@@ -268,6 +275,8 @@ class MemberListCreateView(APIView):
 
         members = list_members(
             organization_id=request.org_context.organization_id,
+            role=role,
+            status=status_param,
             limit=limit,
             offset=offset,
         )

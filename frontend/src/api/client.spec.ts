@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   api,
   ApiError,
+  buildQueryString,
   getActiveOrganizationId,
   setActiveOrganizationId,
 } from "./client";
@@ -89,5 +90,37 @@ describe("API Client", () => {
 
     const res = await api.delete("/api/v1/test/item-1/");
     expect(res).toEqual({});
+  });
+
+  describe("buildQueryString", () => {
+    it("returns empty string when params undefined or empty", () => {
+      expect(buildQueryString()).toBe("");
+      expect(buildQueryString({})).toBe("");
+    });
+
+    it("formats query parameters correctly, skipping null/undefined/empty string", () => {
+      const qs = buildQueryString({
+        limit: 50,
+        offset: 0,
+        status: "active",
+        empty: "",
+        nullVal: null,
+        undefVal: undefined,
+        boolVal: true,
+      });
+      expect(qs).toBe("?limit=50&offset=0&status=active&boolVal=true");
+    });
+  });
+
+  describe("ApiError extraction", () => {
+    it("extracts error property if present", () => {
+      const err = new ApiError(400, { error: "Ledger out of balance" });
+      expect(err.message).toBe("Ledger out of balance");
+    });
+
+    it("extracts field errors from serializer error objects", () => {
+      const err = new ApiError(400, { code: ["This code is already taken."] });
+      expect(err.message).toBe("code: This code is already taken.");
+    });
   });
 });

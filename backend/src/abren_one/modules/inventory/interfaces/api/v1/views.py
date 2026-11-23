@@ -186,7 +186,16 @@ class ItemCategoryListCreateView(APIView):
 
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        categories = list_item_categories(ctx)
+        try:
+            limit = min(max(1, int(request.query_params.get("limit", 100))), 500)
+        except ValueError, TypeError:
+            limit = 100
+        try:
+            offset = max(0, int(request.query_params.get("offset", 0)))
+        except ValueError, TypeError:
+            offset = 0
+
+        categories = list_item_categories(ctx, limit=limit, offset=offset)
         serializer = ItemCategoryResponseSerializer(categories, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

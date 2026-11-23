@@ -87,6 +87,8 @@ class DonorListCreateView(APIView):
         ]
 
     def get(self, request: Request) -> Response:
+        donor_type = request.query_params.get("donor_type")
+        status_param = request.query_params.get("status")
         try:
             limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
         except ValueError, TypeError:
@@ -98,6 +100,8 @@ class DonorListCreateView(APIView):
 
         donors = list_donors(
             organization_id=request.org_context.organization_id,
+            donor_type=donor_type,
+            status=status_param,
             limit=limit,
             offset=offset,
         )
@@ -154,6 +158,7 @@ class GrantListCreateView(APIView):
     def get(self, request: Request) -> Response:
         donor_id_raw = request.query_params.get("donor_id")
         donor_id = uuid.UUID(donor_id_raw) if donor_id_raw else None
+        status_param = request.query_params.get("status")
         try:
             limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
         except ValueError, TypeError:
@@ -166,6 +171,7 @@ class GrantListCreateView(APIView):
         grants = list_grants(
             organization_id=request.org_context.organization_id,
             donor_id=donor_id,
+            status=status_param,
             limit=limit,
             offset=offset,
         )
@@ -274,6 +280,8 @@ class DonationListCreateView(APIView):
     def get(self, request: Request) -> Response:
         donor_id_raw = request.query_params.get("donor_id")
         donor_id = uuid.UUID(donor_id_raw) if donor_id_raw else None
+        payment_method = request.query_params.get("payment_method")
+        status_param = request.query_params.get("status")
         try:
             limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
         except ValueError, TypeError:
@@ -286,6 +294,8 @@ class DonationListCreateView(APIView):
         donations = list_donations(
             organization_id=request.org_context.organization_id,
             donor_id=donor_id,
+            payment_method=payment_method,
+            status=status_param,
             limit=limit,
             offset=offset,
         )

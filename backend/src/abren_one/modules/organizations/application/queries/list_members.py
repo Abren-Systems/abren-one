@@ -18,15 +18,18 @@ class MemberSummaryResult:
 def execute(
     *,
     organization_id: UUID,
+    role: str | None = None,
+    status: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[MemberSummaryResult]:
     """List all members belonging to the organization."""
-    memberships = (
-        Membership.objects.filter(organization_id=organization_id)
-        .select_related("user")
-        .order_by("-created_at")[offset : offset + limit]
-    )
+    qs = Membership.objects.filter(organization_id=organization_id)
+    if role is not None:
+        qs = qs.filter(role=role)
+    if status is not None:
+        qs = qs.filter(status=status)
+    memberships = qs.select_related("user").order_by("-created_at")[offset : offset + limit]
     return [
         MemberSummaryResult(
             membership_id=m.id,

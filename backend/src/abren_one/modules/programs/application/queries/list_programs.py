@@ -16,11 +16,15 @@ class ProgramSummaryResult:
 def execute(
     *,
     organization_id: UUID,
+    status: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[ProgramSummaryResult]:
     """List all programs for the active organization."""
-    programs = Program.objects.filter(organization_id=organization_id).order_by("name")[offset : offset + limit]
+    qs = Program.objects.filter(organization_id=organization_id)
+    if status is not None:
+        qs = qs.filter(status=status)
+    programs = qs.order_by("name")[offset : offset + limit]
     return [
         ProgramSummaryResult(
             id=p.id,

@@ -17,11 +17,15 @@ class BranchSummaryResult:
 def execute(
     *,
     organization_id: UUID,
+    is_active: bool | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[BranchSummaryResult]:
     """List all branches belonging to the organization."""
-    branches = Branch.objects.filter(organization_id=organization_id).order_by("name")[offset : offset + limit]
+    qs = Branch.objects.filter(organization_id=organization_id)
+    if is_active is not None:
+        qs = qs.filter(is_active=is_active)
+    branches = qs.order_by("name")[offset : offset + limit]
     return [
         BranchSummaryResult(
             id=b.id,

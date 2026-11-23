@@ -17,11 +17,18 @@ class DonorSummaryResult:
 
 def execute(
     organization_id: UUID,
+    donor_type: str | None = None,
+    status: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[DonorSummaryResult]:
     """List all donors belonging to the active organization (§6.3)."""
-    donors = Donor.objects.filter(organization_id=organization_id).order_by("name")[offset : offset + limit]
+    qs = Donor.objects.filter(organization_id=organization_id)
+    if donor_type is not None:
+        qs = qs.filter(donor_type=donor_type)
+    if status is not None:
+        qs = qs.filter(status=status)
+    donors = qs.order_by("name")[offset : offset + limit]
     return [
         DonorSummaryResult(
             id=d.id,

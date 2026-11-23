@@ -106,6 +106,7 @@ class TestFinanceAPI:
         )
         assert je_resp.status_code == status.HTTP_201_CREATED
         entry_id = je_resp.data["journal_entry_id"]
+        assert je_resp.data["entry_id"] == entry_id
         assert je_resp.data["status"] == "draft"
 
         # Post the entry

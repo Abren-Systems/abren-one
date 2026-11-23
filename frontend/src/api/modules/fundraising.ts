@@ -1,4 +1,4 @@
-import { api } from "../client";
+import { api, buildQueryString } from "../client";
 import type {
   CreateDonorPayload,
   CreateGrantPayload,
@@ -8,17 +8,39 @@ import type {
   RecordDonationPayload,
 } from "@/types/fundraising";
 
+export interface ListDonorsParams {
+  donor_type?: string;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListGrantsParams {
+  donor_id?: string;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListDonationsParams {
+  donor_id?: string;
+  payment_method?: string;
+  status?: string;
+  limit?: number;
+  offset?: number;
+}
+
 export const fundraisingApi = {
-  async getDonors(): Promise<Donor[]> {
-    return api.get<Donor[]>("/api/v1/fundraising/donors/");
+  async getDonors(params?: ListDonorsParams): Promise<Donor[]> {
+    return api.get<Donor[]>(`/api/v1/fundraising/donors/${buildQueryString(params)}`);
   },
 
   async createDonor(data: CreateDonorPayload): Promise<{ donor_id: string }> {
     return api.post<{ donor_id: string }>("/api/v1/fundraising/donors/", data);
   },
 
-  async getGrants(): Promise<Grant[]> {
-    return api.get<Grant[]>("/api/v1/fundraising/grants/");
+  async getGrants(params?: ListGrantsParams): Promise<Grant[]> {
+    return api.get<Grant[]>(`/api/v1/fundraising/grants/${buildQueryString(params)}`);
   },
 
   async createGrant(data: CreateGrantPayload): Promise<{ grant_id: string }> {
@@ -37,8 +59,8 @@ export const fundraisingApi = {
     return api.post(`/api/v1/fundraising/grants/${id}/close/`, { reason: reason || "" });
   },
 
-  async getDonations(): Promise<Donation[]> {
-    return api.get<Donation[]>("/api/v1/fundraising/donations/");
+  async getDonations(params?: ListDonationsParams): Promise<Donation[]> {
+    return api.get<Donation[]>(`/api/v1/fundraising/donations/${buildQueryString(params)}`);
   },
 
   async recordDonation(data: RecordDonationPayload): Promise<{ donation_id: string }> {

@@ -96,6 +96,7 @@ class ProgramListCreateView(APIView):
         ]
 
     def get(self, request: Request) -> Response:
+        status_param = request.query_params.get("status")
         try:
             limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
         except ValueError, TypeError:
@@ -107,6 +108,7 @@ class ProgramListCreateView(APIView):
 
         programs = list_programs(
             organization_id=request.org_context.organization_id,
+            status=status_param,
             limit=limit,
             offset=offset,
         )
@@ -191,6 +193,7 @@ class ProjectListCreateView(APIView):
     def get(self, request: Request) -> Response:
         program_id_raw = request.query_params.get("program_id")
         program_id = uuid.UUID(program_id_raw) if program_id_raw else None
+        status_param = request.query_params.get("status")
         try:
             limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
         except ValueError, TypeError:
@@ -203,6 +206,7 @@ class ProjectListCreateView(APIView):
         projects = list_projects(
             organization_id=request.org_context.organization_id,
             program_id=program_id,
+            status=status_param,
             limit=limit,
             offset=offset,
         )
@@ -285,6 +289,7 @@ class ActivityListCreateView(APIView):
     def get(self, request: Request) -> Response:
         project_id_raw = request.query_params.get("project_id")
         project_id = uuid.UUID(project_id_raw) if project_id_raw else None
+        status_param = request.query_params.get("status")
         try:
             limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
         except ValueError, TypeError:
@@ -297,6 +302,7 @@ class ActivityListCreateView(APIView):
         activities = list_activities(
             organization_id=request.org_context.organization_id,
             project_id=project_id,
+            status=status_param,
             limit=limit,
             offset=offset,
         )

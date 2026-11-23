@@ -260,3 +260,53 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert dept_resp.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_branches_pagination_and_filtering(self) -> None:
+        org = Organization.objects.create(name="Branches Org", slug="branches-org")
+        Membership.objects.create(organization=org, user=self.user, role="owner", status="active")
+
+        Branch.objects.create(organization=org, name="Branch Active 1", code="BA-1", is_active=True)
+        Branch.objects.create(organization=org, name="Branch Active 2", code="BA-2", is_active=True)
+        Branch.objects.create(organization=org, name="Branch Inactive", code="BI-1", is_active=False)
+
+        # Pagination: limit=2
+        resp = self.client.get(
+            "/api/v1/organizations/branches/?limit=2&offset=0",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert resp.status_code == status.HTTP_200_OK
+        assert len(resp.data) == 2
+
+        # Filter: is_active=false
+        resp_inactive = self.client.get(
+            "/api/v1/organizations/branches/?is_active=false",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert resp_inactive.status_code == status.HTTP_200_OK
+        assert len(resp_inactive.data) == 1
+        assert resp_inactive.data[0]["code"] == "BI-1"
+
+    def test_members_pagination_and_filtering(self) -> None:
+        org = Organization.objects.create(name="Members Org", slug="members-org")
+        Membership.objects.create(organization=org, user=self.user, role="owner", status="active")
+
+        user2 = User.objects.create_user(username="staff_user", password="secretpassword")
+        Membership.objects.create(organization=org, user=user2, role="staff", status="suspended")
+
+        # Filter by role
+        resp = self.client.get(
+            "/api/v1/organizations/members/?role=staff",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert resp.status_code == status.HTTP_200_OK
+        assert len(resp.data) == 1
+        assert resp.data[0]["username"] == "staff_user"
+
+        # Filter by status
+        resp_status = self.client.get(
+            "/api/v1/organizations/members/?status=active",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert resp_status.status_code == status.HTTP_200_OK
+        assert len(resp_status.data) == 1
+        assert resp_status.data[0]["username"] == "api_user"

@@ -22,13 +22,45 @@ export function getActiveOrganizationId(): string | null {
   return activeOrganizationId;
 }
 
+export function buildQueryString(params?: Record<string, any>): string {
+  if (!params) return "";
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") {
+      searchParams.append(key, String(value));
+    }
+  }
+  const qs = searchParams.toString();
+  return qs ? `?${qs}` : "";
+}
+
+function extractErrorMessage(data: any, status: number): string {
+  if (!data) return `API Error ${status}`;
+  if (typeof data === "string") return data;
+  if (typeof data === "object") {
+    if (typeof data.detail === "string") return data.detail;
+    if (typeof data.error === "string") return data.error;
+    if (typeof data.message === "string") return data.message;
+    for (const key of Object.keys(data)) {
+      const val = data[key];
+      if (Array.isArray(val) && typeof val[0] === "string") {
+        return `${key}: ${val[0]}`;
+      }
+      if (typeof val === "string") {
+        return `${key}: ${val}`;
+      }
+    }
+  }
+  return `API Error ${status}`;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     public data: any,
     message?: string
   ) {
-    super(message || (typeof data === "object" && data?.detail) || `API Error ${status}`);
+    super(message || extractErrorMessage(data, status));
     this.name = "ApiError";
   }
 }

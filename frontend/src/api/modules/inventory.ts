@@ -1,4 +1,4 @@
-import { api } from "../client";
+import { api, buildQueryString } from "../client";
 import type {
   ExpiringBatchAlert,
   ItemCategory,
@@ -14,10 +14,62 @@ import type {
   WarehouseSummary,
 } from "@/types/inventory";
 
+// ─── List filter param types ─────────────────────────────────────────────────
+
+export interface ListCategoriesParams {
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListItemsParams {
+  category_id?: string;
+  search?: string;
+  is_active?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListWarehousesParams {
+  branch_id?: string;
+  is_active?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListBalancesParams {
+  warehouse_id?: string;
+  item_id?: string;
+  low_stock_only?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListLedgerEntriesParams {
+  warehouse_id?: string;
+  item_id?: string;
+  transaction_id?: string;
+  from_date?: string;
+  to_date?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListPendingGrnsParams {
+  limit?: number;
+  offset?: number;
+}
+
+export interface GetAlertsParams {
+  warehouse_id?: string;
+  days_ahead?: number;
+}
+
+// ─── API ─────────────────────────────────────────────────────────────────────
+
 export const inventoryApi = {
   // Categories
-  async getCategories(): Promise<ItemCategory[]> {
-    return api.get<ItemCategory[]>("/api/v1/inventory/categories/");
+  async getCategories(params?: ListCategoriesParams): Promise<ItemCategory[]> {
+    return api.get<ItemCategory[]>(`/api/v1/inventory/categories/${buildQueryString(params)}`);
   },
 
   async createCategory(data: {
@@ -30,8 +82,8 @@ export const inventoryApi = {
   },
 
   // Items
-  async getItems(): Promise<ItemSummary[]> {
-    return api.get<ItemSummary[]>("/api/v1/inventory/items/");
+  async getItems(params?: ListItemsParams): Promise<ItemSummary[]> {
+    return api.get<ItemSummary[]>(`/api/v1/inventory/items/${buildQueryString(params)}`);
   },
 
   async getItemDetail(id: string): Promise<ItemDetail> {
@@ -65,8 +117,8 @@ export const inventoryApi = {
   },
 
   // Warehouses
-  async getWarehouses(): Promise<WarehouseSummary[]> {
-    return api.get<WarehouseSummary[]>("/api/v1/inventory/warehouses/");
+  async getWarehouses(params?: ListWarehousesParams): Promise<WarehouseSummary[]> {
+    return api.get<WarehouseSummary[]>(`/api/v1/inventory/warehouses/${buildQueryString(params)}`);
   },
 
   async getWarehouseDetail(id: string): Promise<WarehouseDetail> {
@@ -93,24 +145,29 @@ export const inventoryApi = {
   },
 
   // Balances & Alerts
-  async getBalances(): Promise<StockBalance[]> {
-    return api.get<StockBalance[]>("/api/v1/inventory/balances/");
+  async getBalances(params?: ListBalancesParams): Promise<StockBalance[]> {
+    return api.get<StockBalance[]>(`/api/v1/inventory/balances/${buildQueryString(params)}`);
   },
 
-  async getReconciliation(): Promise<ReconciliationReport> {
-    return api.get<ReconciliationReport>("/api/v1/inventory/balances/reconciliation/");
+  async getReconciliation(params?: {
+    warehouse_id?: string;
+    item_id?: string;
+  }): Promise<ReconciliationReport> {
+    return api.get<ReconciliationReport>(
+      `/api/v1/inventory/balances/reconciliation/${buildQueryString(params)}`
+    );
   },
 
-  async getAlerts(): Promise<{
+  async getAlerts(params?: GetAlertsParams): Promise<{
     reorder_alerts: ReorderAlert[];
     expiring_batches: ExpiringBatchAlert[];
   }> {
-    return api.get("/api/v1/inventory/alerts/");
+    return api.get(`/api/v1/inventory/alerts/${buildQueryString(params)}`);
   },
 
   // Ledger & Transactions
-  async getLedgerEntries(): Promise<StockLedgerEntry[]> {
-    return api.get<StockLedgerEntry[]>("/api/v1/inventory/ledger/");
+  async getLedgerEntries(params?: ListLedgerEntriesParams): Promise<StockLedgerEntry[]> {
+    return api.get<StockLedgerEntry[]>(`/api/v1/inventory/ledger/${buildQueryString(params)}`);
   },
 
   async getTransactionDetail(id: string): Promise<TransactionDetail> {
@@ -123,8 +180,8 @@ export const inventoryApi = {
   },
 
   // Intake Bridge
-  async getPendingGrns(): Promise<PendingGRN[]> {
-    return api.get<PendingGRN[]>("/api/v1/inventory/pending-grns/");
+  async getPendingGrns(params?: ListPendingGrnsParams): Promise<PendingGRN[]> {
+    return api.get<PendingGRN[]>(`/api/v1/inventory/pending-grns/${buildQueryString(params)}`);
   },
 
   async postGrnIntake(payload: unknown): Promise<{ transaction_id: string }> {

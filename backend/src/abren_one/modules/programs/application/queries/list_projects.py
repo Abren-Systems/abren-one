@@ -18,13 +18,16 @@ def execute(
     *,
     organization_id: UUID,
     program_id: UUID | None = None,
+    status: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[ProjectSummaryResult]:
-    """List projects for an organization, optionally filtered by program."""
+    """List projects for an organization, optionally filtered by program and status."""
     qs = Project.objects.filter(organization_id=organization_id)
     if program_id is not None:
         qs = qs.filter(program_id=program_id)
+    if status is not None:
+        qs = qs.filter(status=status)
     qs = qs.order_by("name")[offset : offset + limit]
 
     return [

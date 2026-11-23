@@ -21,6 +21,7 @@ class GrantSummaryResult:
 def execute(
     organization_id: UUID,
     donor_id: UUID | None = None,
+    status: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> list[GrantSummaryResult]:
@@ -28,6 +29,8 @@ def execute(
     qs = Grant.objects.filter(organization_id=organization_id)
     if donor_id is not None:
         qs = qs.filter(donor_id=donor_id)
+    if status is not None:
+        qs = qs.filter(status=status)
 
     grants = qs.order_by("-start_date")[offset : offset + limit]
     return [
