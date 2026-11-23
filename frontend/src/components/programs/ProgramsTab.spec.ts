@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { useTenantStore } from "@/stores/tenant";
 import ProgramsTab from "./tabs/ProgramsTab.vue";
 
 const mockPrograms = [
@@ -26,14 +27,30 @@ const mockPrograms = [
   },
 ];
 
+let pinia: ReturnType<typeof createPinia>;
+
 describe("ProgramsTab.vue", () => {
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
+    const store = useTenantStore();
+    store.organizations = [
+      {
+        organization_id: "org-1",
+        name: "Test Org",
+        slug: "test-org",
+        role: "admin",
+        status: "active",
+        is_active: true,
+      },
+    ];
+    store.selectOrganization("org-1");
   });
 
   it("renders all programs in a table", () => {
     const wrapper = mount(ProgramsTab, {
       props: { programs: mockPrograms },
+      global: { plugins: [pinia] },
     });
 
     const rows = wrapper.findAll("tbody tr");
@@ -45,6 +62,7 @@ describe("ProgramsTab.vue", () => {
   it("filters programs by search query", async () => {
     const wrapper = mount(ProgramsTab, {
       props: { programs: mockPrograms },
+      global: { plugins: [pinia] },
     });
 
     const searchInput = wrapper.find("input[type='search']");
@@ -58,6 +76,7 @@ describe("ProgramsTab.vue", () => {
   it("shows empty state when no programs exist", () => {
     const wrapper = mount(ProgramsTab, {
       props: { programs: [] },
+      global: { plugins: [pinia] },
     });
 
     expect(wrapper.find("tbody").exists()).toBe(false);
@@ -67,9 +86,22 @@ describe("ProgramsTab.vue", () => {
   it("emits openCreateProgram when button clicked", async () => {
     const wrapper = mount(ProgramsTab, {
       props: { programs: mockPrograms },
+      global: { plugins: [pinia] },
     });
 
     await wrapper.find("button.btn-primary").trigger("click");
     expect(wrapper.emitted("openCreateProgram")).toBeTruthy();
+  });
+
+  it("hides create program button when user role is member", () => {
+    const store = useTenantStore();
+    store.organizations[0].role = "member";
+
+    const wrapper = mount(ProgramsTab, {
+      props: { programs: mockPrograms },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.find("button.btn-primary").exists()).toBe(false);
   });
 });

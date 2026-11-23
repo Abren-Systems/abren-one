@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { ServiceDelivery } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   deliveries: ServiceDelivery[];
@@ -27,6 +28,8 @@ const filteredDeliveries = computed(() => {
     return matchesSearch && matchesType;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -50,6 +53,7 @@ const filteredDeliveries = computed(() => {
       </div>
 
       <button
+        v-if="can('beneficiaries:record_delivery')"
         type="button"
         class="btn btn-primary"
         @click="emit('openRecordDelivery')"
@@ -66,7 +70,7 @@ const filteredDeliveries = computed(() => {
             ? 'No aid distributions or service deliveries recorded yet. Record assistance provided to registered beneficiaries.'
             : 'No deliveries match your search criteria.'
         "
-        action-label="+ Record Aid Delivery"
+        :action-label="can('beneficiaries:record_delivery') ? '+ Record Aid Delivery' : undefined"
         @action="emit('openRecordDelivery')"
       />
     </div>

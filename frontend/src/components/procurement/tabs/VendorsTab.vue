@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Vendor } from "@/types/procurement";
+import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
   vendors: Vendor[];
@@ -8,13 +9,15 @@ defineProps<{
 const emit = defineEmits<{
   (e: "create-vendor"): void;
 }>();
+
+const { can } = usePermissions();
 </script>
 
 <template>
   <div class="tab-content">
     <div class="toolbar">
       <div></div>
-      <button class="btn btn-primary btn-sm" @click="emit('create-vendor')">
+      <button v-if="can('procurement:create_vendor')" class="btn btn-primary btn-sm" @click="emit('create-vendor')">
         + Register Supplier
       </button>
     </div>

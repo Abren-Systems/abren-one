@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useProcurement } from "@/composables/useProcurement";
+import { usePermissions } from "@/composables/usePermissions";
 import RequisitionsTab from "@/components/procurement/tabs/RequisitionsTab.vue";
 import PurchaseOrdersTab from "@/components/procurement/tabs/PurchaseOrdersTab.vue";
 import GoodsReceiptsTab from "@/components/procurement/tabs/GoodsReceiptsTab.vue";
@@ -34,6 +35,8 @@ const {
   inspectGoodsReceipt,
   clearMessages,
 } = useProcurement();
+
+const { can } = usePermissions();
 
 const activeTab = ref<"requisitions" | "orders" | "receipts" | "vendors">("requisitions");
 
@@ -133,6 +136,11 @@ async function handleVendorSubmit(payload: unknown) {
       </div>
       <div class="header-actions">
         <button
+          v-if="
+            (activeTab === 'requisitions' && can('procurement:create_requisition')) ||
+            (activeTab === 'orders' && can('procurement:create_order')) ||
+            (activeTab === 'vendors' && can('procurement:create_vendor'))
+          "
           class="btn btn-primary"
           @click="
             activeTab === 'requisitions'

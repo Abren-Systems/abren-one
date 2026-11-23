@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PurchaseOrder } from "@/types/procurement";
+import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
   purchaseOrders: PurchaseOrder[];
@@ -14,13 +15,15 @@ const emit = defineEmits<{
   (e: "close-order", id: string): void;
   (e: "close-detail"): void;
 }>();
+
+const { can } = usePermissions();
 </script>
 
 <template>
   <div class="tab-content">
     <div class="toolbar">
       <div></div>
-      <button class="btn btn-primary btn-sm" @click="emit('create-order')">
+      <button v-if="can('procurement:create_order')" class="btn btn-primary btn-sm" @click="emit('create-order')">
         + Issue Purchase Order
       </button>
     </div>
@@ -61,21 +64,21 @@ const emit = defineEmits<{
                   Details
                 </button>
                 <button
-                  v-if="o.status === 'draft'"
+                  v-if="o.status === 'draft' && can('procurement:issue_order')"
                   class="btn btn-xs btn-success"
                   @click="emit('issue-order', o.id)"
                 >
                   Issue
                 </button>
                 <button
-                  v-if="o.status === 'issued'"
+                  v-if="o.status === 'issued' && can('procurement:record_receipt')"
                   class="btn btn-xs btn-primary"
                   @click="emit('receive-delivery', o)"
                 >
                   Receive Delivery
                 </button>
                 <button
-                  v-if="o.status === 'issued'"
+                  v-if="o.status === 'issued' && can('procurement:cancel_order')"
                   class="btn btn-xs btn-secondary"
                   @click="emit('close-order', o.id)"
                 >

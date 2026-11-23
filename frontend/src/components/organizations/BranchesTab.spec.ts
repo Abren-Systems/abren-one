@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { useTenantStore } from "@/stores/tenant";
 import BranchesTab from "./tabs/BranchesTab.vue";
 
 const mockBranches = [
@@ -22,14 +23,30 @@ const mockBranches = [
   },
 ];
 
+let pinia: ReturnType<typeof createPinia>;
+
 describe("BranchesTab.vue", () => {
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
+    const store = useTenantStore();
+    store.organizations = [
+      {
+        organization_id: "org-1",
+        name: "Test Org",
+        slug: "test-org",
+        role: "admin",
+        status: "active",
+        is_active: true,
+      },
+    ];
+    store.selectOrganization("org-1");
   });
 
   it("renders all branches in a table", () => {
     const wrapper = mount(BranchesTab, {
       props: { branches: mockBranches },
+      global: { plugins: [pinia] },
     });
 
     const rows = wrapper.findAll("tbody tr");
@@ -42,6 +59,7 @@ describe("BranchesTab.vue", () => {
   it("filters branches by search query", async () => {
     const wrapper = mount(BranchesTab, {
       props: { branches: mockBranches },
+      global: { plugins: [pinia] },
     });
 
     const searchInput = wrapper.find("input[type='search']");
@@ -55,6 +73,7 @@ describe("BranchesTab.vue", () => {
   it("shows empty state when no branches exist", () => {
     const wrapper = mount(BranchesTab, {
       props: { branches: [] },
+      global: { plugins: [pinia] },
     });
 
     expect(wrapper.find("tbody").exists()).toBe(false);
@@ -64,9 +83,22 @@ describe("BranchesTab.vue", () => {
   it("emits openCreateBranch when button clicked", async () => {
     const wrapper = mount(BranchesTab, {
       props: { branches: mockBranches },
+      global: { plugins: [pinia] },
     });
 
     await wrapper.find("button.btn-primary").trigger("click");
     expect(wrapper.emitted("openCreateBranch")).toBeTruthy();
+  });
+
+  it("hides create branch button when user role is member", () => {
+    const store = useTenantStore();
+    store.organizations[0].role = "member";
+
+    const wrapper = mount(BranchesTab, {
+      props: { branches: mockBranches },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.find("button.btn-primary").exists()).toBe(false);
   });
 });

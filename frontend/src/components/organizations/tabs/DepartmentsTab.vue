@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Department } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   departments: Department[];
@@ -22,6 +23,8 @@ const filteredDepartments = computed(() => {
       d.name.toLowerCase().includes(q) || d.code.toLowerCase().includes(q)
   );
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -37,6 +40,7 @@ const filteredDepartments = computed(() => {
       </div>
 
       <button
+        v-if="can('org:create_department')"
         type="button"
         class="btn btn-primary"
         @click="emit('openCreateDepartment')"
@@ -53,7 +57,7 @@ const filteredDepartments = computed(() => {
             ? 'No functional departments registered yet. Add departments to organize teams and reporting lines.'
             : 'No departments match your search criteria.'
         "
-        action-label="+ Add Department"
+        :action-label="can('org:create_department') ? '+ Add Department' : undefined"
         @action="emit('openCreateDepartment')"
       />
     </div>

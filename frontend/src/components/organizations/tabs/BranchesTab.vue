@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Branch } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   branches: Branch[];
@@ -22,6 +23,8 @@ const filteredBranches = computed(() => {
       b.name.toLowerCase().includes(q) || b.code.toLowerCase().includes(q)
   );
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -37,6 +40,7 @@ const filteredBranches = computed(() => {
       </div>
 
       <button
+        v-if="can('org:create_branch')"
         type="button"
         class="btn btn-primary"
         @click="emit('openCreateBranch')"
@@ -53,7 +57,7 @@ const filteredBranches = computed(() => {
             ? 'No operational branches registered yet. Add branches to represent geographic or operational offices.'
             : 'No branches match your search criteria.'
         "
-        action-label="+ Add Branch"
+        :action-label="can('org:create_branch') ? '+ Add Branch' : undefined"
         @action="emit('openCreateBranch')"
       />
     </div>

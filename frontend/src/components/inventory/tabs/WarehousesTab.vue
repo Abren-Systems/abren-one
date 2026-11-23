@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WarehouseSummary } from "@/types/inventory";
+import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
   warehouses: WarehouseSummary[];
@@ -10,13 +11,19 @@ const emit = defineEmits<{
   (e: "add-location", warehouseId: string): void;
   (e: "view-warehouse", warehouseId: string): void;
 }>();
+
+const { can } = usePermissions();
 </script>
 
 <template>
   <div class="tab-content">
     <div class="toolbar">
       <div></div>
-      <button class="btn btn-primary btn-sm" @click="emit('create-warehouse')">
+      <button
+        v-if="can('inventory:create_warehouse')"
+        class="btn btn-primary btn-sm"
+        @click="emit('create-warehouse')"
+      >
         + New Warehouse
       </button>
     </div>
@@ -47,6 +54,7 @@ const emit = defineEmits<{
         </div>
         <div class="wh-footer">
           <button
+            v-if="can('inventory:add_location')"
             class="btn btn-secondary btn-sm"
             @click="emit('add-location', wh.id)"
           >

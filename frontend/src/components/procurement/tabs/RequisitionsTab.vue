@@ -3,6 +3,7 @@ import type {
   PurchaseRequisition,
   RequisitionFulfillment,
 } from "@/types/procurement";
+import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
   requisitions: PurchaseRequisition[];
@@ -17,13 +18,15 @@ const emit = defineEmits<{
   (e: "approve-requisition", id: string): void;
   (e: "close-detail"): void;
 }>();
+
+const { can } = usePermissions();
 </script>
 
 <template>
   <div class="tab-content">
     <div class="toolbar">
       <div></div>
-      <button class="btn btn-primary btn-sm" @click="emit('create-requisition')">
+      <button v-if="can('procurement:create_requisition')" class="btn btn-primary btn-sm" @click="emit('create-requisition')">
         + Raise Requisition
       </button>
     </div>
@@ -64,14 +67,14 @@ const emit = defineEmits<{
                   View
                 </button>
                 <button
-                  v-if="r.authorization_status === 'draft'"
+                  v-if="r.authorization_status === 'draft' && can('procurement:submit_requisition')"
                   class="btn btn-xs btn-secondary"
                   @click="emit('submit-requisition', r.id)"
                 >
                   Submit
                 </button>
                 <button
-                  v-if="r.authorization_status === 'submitted'"
+                  v-if="r.authorization_status === 'submitted' && can('procurement:approve_requisition')"
                   class="btn btn-xs btn-success"
                   @click="emit('approve-requisition', r.id)"
                 >

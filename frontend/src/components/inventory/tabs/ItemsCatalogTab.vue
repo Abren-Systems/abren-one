@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import type { ItemCategory, ItemSummary } from "@/types/inventory";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   items: ItemSummary[];
@@ -28,6 +29,8 @@ const filteredItems = computed(() => {
     return matchesSearch && matchesCat;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -48,10 +51,18 @@ const filteredItems = computed(() => {
         </select>
       </div>
       <div class="action-button-group">
-        <button class="btn btn-secondary btn-sm" @click="emit('create-category')">
+        <button
+          v-if="can('inventory:create_category')"
+          class="btn btn-secondary btn-sm"
+          @click="emit('create-category')"
+        >
           + Category
         </button>
-        <button class="btn btn-primary btn-sm" @click="emit('create-item')">
+        <button
+          v-if="can('inventory:create_item')"
+          class="btn btn-primary btn-sm"
+          @click="emit('create-item')"
+        >
           + New Item
         </button>
       </div>
@@ -98,7 +109,7 @@ const filteredItems = computed(() => {
             </td>
             <td>
               <button
-                v-if="item.track_batches"
+                v-if="item.track_batches && can('inventory:add_batch')"
                 class="btn btn-ghost btn-xs"
                 @click="emit('add-batch', item.id)"
               >

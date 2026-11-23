@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useInventory } from "@/composables/useInventory";
+import { usePermissions } from "@/composables/usePermissions";
 import StockBalancesTab from "@/components/inventory/tabs/StockBalancesTab.vue";
 import StockMovementsTab from "@/components/inventory/tabs/StockMovementsTab.vue";
 import ItemsCatalogTab from "@/components/inventory/tabs/ItemsCatalogTab.vue";
@@ -41,6 +42,8 @@ const {
   runReconciliation,
   clearMessages,
 } = useInventory();
+
+const { can } = usePermissions();
 
 const activeTab = ref<"balances" | "movements" | "items" | "warehouses">("balances");
 
@@ -118,16 +121,25 @@ async function openReceivePurchase() {
       </div>
       <div class="header-actions">
         <button
+          v-if="can('inventory:stock_movement')"
           class="btn btn-secondary"
           :disabled="isLoading"
           @click="runReconciliation"
         >
           <span>⚖️</span> Reconcile Ledger
         </button>
-        <button class="btn btn-secondary" @click="openReceivePurchase">
+        <button
+          v-if="can('inventory:receive_purchase')"
+          class="btn btn-secondary"
+          @click="openReceivePurchase"
+        >
           <span>📦</span> Receive Purchase (GRN)
         </button>
-        <button class="btn btn-primary" @click="openMovement('opening')">
+        <button
+          v-if="can('inventory:stock_movement')"
+          class="btn btn-primary"
+          @click="openMovement('opening')"
+        >
           <span>📥</span> Opening Stock
         </button>
       </div>

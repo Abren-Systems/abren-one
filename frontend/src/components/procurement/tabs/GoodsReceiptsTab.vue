@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GoodsReceiptNote } from "@/types/procurement";
+import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
   goodsReceipts: GoodsReceiptNote[];
@@ -8,6 +9,8 @@ defineProps<{
 const emit = defineEmits<{
   (e: "inspect-grn", grn: GoodsReceiptNote): void;
 }>();
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -41,7 +44,7 @@ const emit = defineEmits<{
             </td>
             <td>
               <button
-                v-if="!g.is_fully_inspected"
+                v-if="!g.is_fully_inspected && can('procurement:inspect_receipt')"
                 class="btn btn-xs btn-primary"
                 @click="emit('inspect-grn', g)"
               >

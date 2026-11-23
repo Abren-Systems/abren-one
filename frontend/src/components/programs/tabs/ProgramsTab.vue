@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Program } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   programs: Program[];
@@ -24,6 +25,8 @@ const filteredPrograms = computed(() => {
     );
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -39,6 +42,7 @@ const filteredPrograms = computed(() => {
       </div>
 
       <button
+        v-if="can('programs:create')"
         type="button"
         class="btn btn-primary"
         @click="emit('openCreateProgram')"
@@ -55,7 +59,7 @@ const filteredPrograms = computed(() => {
             ? 'No high-level humanitarian programs defined yet. Create strategic programs (e.g. Health & Nutrition, Emergency Relief) to organize projects.'
             : 'No programs match your search criteria.'
         "
-        action-label="+ Create Strategic Program"
+        :action-label="can('programs:create') ? '+ Create Strategic Program' : undefined"
         @action="emit('openCreateProgram')"
       />
     </div>

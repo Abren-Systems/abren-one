@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Activity, Project } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   activities: Activity[];
@@ -34,6 +35,8 @@ const filteredActivities = computed(() => {
     return matchesSearch && matchesProject;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -55,6 +58,7 @@ const filteredActivities = computed(() => {
       </div>
 
       <button
+        v-if="can('programs:create')"
         type="button"
         class="btn btn-primary"
         @click="emit('openCreateActivity')"
@@ -71,7 +75,7 @@ const filteredActivities = computed(() => {
             ? 'No operational activities recorded yet. Activities represent concrete tasks and deliverables under projects.'
             : 'No activities match your search criteria.'
         "
-        action-label="+ Add Activity"
+        :action-label="can('programs:create') ? '+ Add Activity' : undefined"
         @action="emit('openCreateActivity')"
       />
     </div>

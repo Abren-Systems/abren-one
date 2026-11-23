@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Grant } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   grants: Grant[];
@@ -31,6 +32,8 @@ const filteredGrants = computed(() => {
     return matchesSearch && matchesStatus;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -53,6 +56,7 @@ const filteredGrants = computed(() => {
       </div>
 
       <button
+        v-if="can('fundraising:create_grant')"
         type="button"
         class="btn btn-primary"
         @click="emit('openCreateGrant')"
@@ -69,7 +73,7 @@ const filteredGrants = computed(() => {
             ? 'No institutional grants recorded yet. Register grant agreements to track funding windows and budgets.'
             : 'No grants match your search criteria.'
         "
-        action-label="+ Register Institutional Grant"
+        :action-label="can('fundraising:create_grant') ? '+ Register Institutional Grant' : undefined"
         @action="emit('openCreateGrant')"
       />
     </div>
@@ -99,7 +103,7 @@ const filteredGrants = computed(() => {
             </td>
             <td class="text-right actions-cell">
               <button
-                v-if="g.status === 'proposed'"
+                v-if="g.status === 'proposed' && can('fundraising:create_grant')"
                 type="button"
                 class="btn btn-xs btn-award"
                 :disabled="isLoading"
@@ -108,7 +112,7 @@ const filteredGrants = computed(() => {
                 Award
               </button>
               <button
-                v-else-if="g.status === 'awarded'"
+                v-else-if="g.status === 'awarded' && can('fundraising:create_grant')"
                 type="button"
                 class="btn btn-xs btn-activate"
                 :disabled="isLoading"
@@ -117,7 +121,7 @@ const filteredGrants = computed(() => {
                 Activate
               </button>
               <button
-                v-else-if="g.status === 'active'"
+                v-else-if="g.status === 'active' && can('fundraising:create_grant')"
                 type="button"
                 class="btn btn-xs btn-close-grant"
                 :disabled="isLoading"

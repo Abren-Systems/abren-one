@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import type { Donation } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   donations: Donation[];
@@ -26,6 +27,8 @@ const filteredDonations = computed(() => {
     return matchesSearch && matchesMethod;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -48,6 +51,7 @@ const filteredDonations = computed(() => {
       </div>
 
       <button
+        v-if="can('fundraising:record_donation')"
         type="button"
         class="btn btn-primary"
         @click="emit('openRecordDonation')"
@@ -64,7 +68,7 @@ const filteredDonations = computed(() => {
             ? 'No donations recorded yet. Record incoming contributions from individual and institutional supporters.'
             : 'No contributions match your search criteria.'
         "
-        action-label="+ Record Incoming Contribution"
+        :action-label="can('fundraising:record_donation') ? '+ Record Incoming Contribution' : undefined"
         @action="emit('openRecordDonation')"
       />
     </div>

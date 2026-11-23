@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Beneficiary } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   beneficiaries: Beneficiary[];
@@ -27,6 +28,8 @@ const filteredBeneficiaries = computed(() => {
     return matchesSearch && matchesVuln;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -49,6 +52,7 @@ const filteredBeneficiaries = computed(() => {
       </div>
 
       <button
+        v-if="can('beneficiaries:register')"
         type="button"
         class="btn btn-primary"
         @click="emit('openRegister')"
@@ -65,7 +69,7 @@ const filteredBeneficiaries = computed(() => {
             ? 'No recipient profiles registered yet. Register an individual, household, or community to track aid deliveries.'
             : 'No beneficiaries match your search criteria.'
         "
-        action-label="+ Register Beneficiary"
+        :action-label="can('beneficiaries:register') ? '+ Register Beneficiary' : undefined"
         @action="emit('openRegister')"
       />
     </div>

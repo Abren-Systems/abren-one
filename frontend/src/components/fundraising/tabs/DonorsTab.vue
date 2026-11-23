@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Donor } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   donors: Donor[];
@@ -27,6 +28,8 @@ const filteredDonors = computed(() => {
     return matchesSearch && matchesType;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -49,6 +52,7 @@ const filteredDonors = computed(() => {
       </div>
 
       <button
+        v-if="can('fundraising:create_donor')"
         type="button"
         class="btn btn-primary"
         @click="emit('openCreateDonor')"
@@ -65,7 +69,7 @@ const filteredDonors = computed(() => {
             ? 'No supporters or institutional donors registered yet. Add a donor profile to track pledges and grants.'
             : 'No donors match your search criteria.'
         "
-        action-label="+ Add Supporter / Donor"
+        :action-label="can('fundraising:create_donor') ? '+ Add Supporter / Donor' : undefined"
         @action="emit('openCreateDonor')"
       />
     </div>

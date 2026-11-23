@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import type { StockLedgerEntry, WarehouseSummary } from "@/types/inventory";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   ledgerEntries: StockLedgerEntry[];
@@ -24,6 +25,8 @@ const filteredLedger = computed(() => {
     return !warehouseFilter.value || e.warehouse_id === warehouseFilter.value;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -38,22 +41,46 @@ const filteredLedger = computed(() => {
         </select>
       </div>
       <div class="action-button-group">
-        <button class="btn btn-primary btn-sm" @click="emit('open-receive-purchase')">
+        <button
+          v-if="can('inventory:receive_purchase')"
+          class="btn btn-primary btn-sm"
+          @click="emit('open-receive-purchase')"
+        >
           <span>📦</span> Receive Purchase (GRN)
         </button>
-        <button class="btn btn-secondary btn-sm" @click="emit('open-donation')">
+        <button
+          v-if="can('inventory:stock_movement')"
+          class="btn btn-secondary btn-sm"
+          @click="emit('open-donation')"
+        >
           <span>🎁</span> In-Kind Donation
         </button>
-        <button class="btn btn-secondary btn-sm" @click="emit('open-transfer')">
+        <button
+          v-if="can('inventory:stock_movement')"
+          class="btn btn-secondary btn-sm"
+          @click="emit('open-transfer')"
+        >
           <span>🔄</span> Transfer Stock
         </button>
-        <button class="btn btn-secondary btn-sm" @click="emit('open-issue')">
+        <button
+          v-if="can('inventory:stock_movement')"
+          class="btn btn-secondary btn-sm"
+          @click="emit('open-issue')"
+        >
           <span>📤</span> Issue Supplies
         </button>
-        <button class="btn btn-secondary btn-sm" @click="emit('open-adjust')">
+        <button
+          v-if="can('inventory:stock_movement')"
+          class="btn btn-secondary btn-sm"
+          @click="emit('open-adjust')"
+        >
           <span>⚖️</span> Count Adjust
         </button>
-        <button class="btn btn-secondary btn-sm" @click="emit('open-write-off')">
+        <button
+          v-if="can('inventory:stock_movement')"
+          class="btn btn-secondary btn-sm"
+          @click="emit('open-write-off')"
+        >
           <span>🗑️</span> Write-Off
         </button>
       </div>

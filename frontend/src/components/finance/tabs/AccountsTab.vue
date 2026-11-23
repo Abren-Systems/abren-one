@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { Account } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   accounts: Account[];
@@ -26,6 +27,8 @@ const filteredAccounts = computed(() => {
     return matchesSearch && matchesType;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -49,6 +52,7 @@ const filteredAccounts = computed(() => {
       </div>
 
       <button
+        v-if="can('finance:create_account')"
         type="button"
         class="btn btn-primary"
         @click="emit('openCreateAccount')"

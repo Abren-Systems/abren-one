@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import type { JournalEntry } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
   journalEntries: JournalEntry[];
@@ -29,6 +30,8 @@ const filteredEntries = computed(() => {
     return matchesSearch && matchesStatus;
   });
 });
+
+const { can } = usePermissions();
 </script>
 
 <template>
@@ -50,6 +53,7 @@ const filteredEntries = computed(() => {
       </div>
 
       <button
+        v-if="can('finance:create_journal_entry')"
         type="button"
         class="btn btn-primary"
         @click="emit('openCreateEntry')"
@@ -66,7 +70,7 @@ const filteredEntries = computed(() => {
             ? 'No double-entry journal entries recorded yet. Record your first balanced entry or wait for operational transactions to post.'
             : 'No journal entries match your search and filter criteria.'
         "
-        action-label="+ Record Journal Entry"
+        :action-label="can('finance:create_journal_entry') ? '+ Record Journal Entry' : undefined"
         @action="emit('openCreateEntry')"
       />
     </div>
@@ -101,7 +105,7 @@ const filteredEntries = computed(() => {
             </td>
             <td class="text-right actions-cell">
               <button
-                v-if="entry.status === 'draft'"
+                v-if="entry.status === 'draft' && can('finance:create_journal_entry')"
                 type="button"
                 class="btn btn-xs btn-post"
                 :disabled="isLoading"
@@ -110,7 +114,7 @@ const filteredEntries = computed(() => {
                 Post
               </button>
               <button
-                v-if="entry.status === 'posted'"
+                v-if="entry.status === 'posted' && can('finance:reverse_entry')"
                 type="button"
                 class="btn btn-xs btn-reverse"
                 :disabled="isLoading"
@@ -118,7 +122,7 @@ const filteredEntries = computed(() => {
               >
                 Reverse
               </button>
-              <span v-if="entry.status === 'reversed'" class="text-muted">
+              <span v-if="entry.status === 'reversed' || (!can('finance:create_journal_entry') && !can('finance:reverse_entry'))" class="text-muted">
                 —
               </span>
             </td>
