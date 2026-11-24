@@ -1,0 +1,92 @@
+# ==============================================================================
+# Abren One — Production & Full-Stack Docker Compose Stack
+# Services:
+#   - db: PostgreSQL 18 Alpine
+#   - backend: Django 6.0 + Gunicorn + WhiteNoise (Python 3.15)
+#   - frontend: Vue 3 SPA + Nginx 1.27 Alpine (Reverse Proxy & Static Server)
+# ==============================================================================
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:18-alpine}
+    container_name: abren-one-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-abren_one}
+      POSTGRES_USER: ${DATABASE_USER:-abren}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-abren_secret}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-abren} -d ${DATABASE_NAME:-abren_one}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - internal
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: abren-one-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-insecure-compose-secret-key-change-in-production}
+      DEBUG: ${DEBUG:-False}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend,frontend}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      DATABASE_NAME: ${DATABASE_NAME:-abren_one}
+      DATABASE_USER: ${DATABASE_USER:-abren}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-abren_secret}
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-False}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-False}
+      CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-False}
+      PORT: 8000
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python3.15", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/').read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - internal
+      - web
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: abren-one-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - web
+
+networks:
+  internal:
+    internal: true
+  web:
+    driver: bridge
+
+volumes:
+  postgres_data:

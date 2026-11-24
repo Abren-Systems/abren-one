@@ -31,6 +31,18 @@ PASSWORD_HASHERS = [
 ]
 
 # ---------------------------------------------------------------------------
+# Static files storage for tests (unmanifested)
+# ---------------------------------------------------------------------------
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
+# ---------------------------------------------------------------------------
 # Disable migrations in tests for speed (use --create-db when needed)
 # ---------------------------------------------------------------------------
 # Uncomment to skip migrations and create tables directly:
