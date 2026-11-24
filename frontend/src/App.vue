@@ -46,7 +46,9 @@ const isLoginPage = computed(() => route.name === "login");
 
 .main-content {
   flex: 1;
-  padding: 2rem;
-  max-width: 1200px;
+  padding: 2rem 2.5rem;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
 }
 </style>

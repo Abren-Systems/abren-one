@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from "vue";
+import { X } from "lucide-vue-next";
 
 const props = withDefaults(
   defineProps<{
@@ -69,7 +70,7 @@ function onBackdropClick(e: MouseEvent) {
             aria-label="Close dialog"
             @click="emit('close')"
           >
-            ✕
+            <X :size="18" />
           </button>
         </slot>
       </header>
@@ -87,14 +88,15 @@ function onBackdropClick(e: MouseEvent) {
 
 <style scoped>
 .native-modal {
-  border: none;
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
   padding: 0;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-xl);
   background-color: var(--color-surface);
   color: var(--color-text);
   width: 90vw;
   margin: auto;
+  overflow: hidden;
 }
 
 /* Modern overscroll containment per modern-web-guidance */
@@ -103,8 +105,8 @@ function onBackdropClick(e: MouseEvent) {
 }
 
 .native-modal::backdrop {
-  background-color: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(2px);
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -119,26 +121,30 @@ function onBackdropClick(e: MouseEvent) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.25rem 1.5rem;
+  padding: 1.25rem 1.75rem;
   border-bottom: 1px solid var(--color-border);
+  background-color: #fafbfc;
 }
 
 .modal-title {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text);
 }
 
 .modal-close-btn {
   background: transparent;
   border: none;
-  font-size: 1.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--color-text-muted);
   cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-sm);
-  transition: color 0.15s, background-color 0.15s;
+  padding: 0.35rem;
+  border-radius: var(--radius-md);
+  transition: all 0.15s ease;
 }
 
 .modal-close-btn:hover {
@@ -147,7 +153,7 @@ function onBackdropClick(e: MouseEvent) {
 }
 
 .modal-body {
-  padding: 1.5rem;
+  padding: 1.75rem;
   overflow-y: auto;
 }
 
@@ -155,10 +161,8 @@ function onBackdropClick(e: MouseEvent) {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  padding: 1rem 1.5rem;
+  padding: 1.125rem 1.75rem;
   border-top: 1px solid var(--color-border);
   background-color: #f8fafc;
-  border-bottom-left-radius: var(--radius-lg);
-  border-bottom-right-radius: var(--radius-lg);
 }
 </style>

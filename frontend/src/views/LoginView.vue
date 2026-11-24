@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
+import { Shield, Lock } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 
@@ -55,9 +56,11 @@ async function onSubmit() {
   <div class="login-wrapper">
     <div class="login-card">
       <div class="brand-header">
-        <span class="logo-mark">◈</span>
+        <div class="logo-box">
+          <Shield class="logo-svg" :size="28" />
+        </div>
         <h1 class="brand-title">Abren One</h1>
-        <p class="brand-subtitle">Nonprofit Operations Platform</p>
+        <p class="brand-subtitle">Nonprofit Operations & Humanitarian Platform</p>
       </div>
 
       <div v-if="errorMessage" class="error-banner" role="alert">
@@ -102,14 +105,15 @@ async function onSubmit() {
           </span>
         </div>
 
-        <button
-          type="submit"
-          class="btn btn-primary login-btn"
-          :disabled="authStore.isLoading"
-        >
-          {{ authStore.isLoading ? "Signing in..." : "Sign In" }}
+        <button type="submit" class="btn btn-primary btn-lg login-btn" :disabled="authStore.isLoading">
+          <Lock :size="16" />
+          <span>{{ authStore.isLoading ? "Signing in..." : "Sign In to Operations" }}</span>
         </button>
       </form>
+
+      <div class="login-footer">
+        <span>Protected Multi-Tenant Boundary</span>
+      </div>
     </div>
   </div>
 </template>
@@ -120,17 +124,18 @@ async function onSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background: radial-gradient(circle at 50% 30%, #f1f5f9 0%, #e2e8f0 100%);
   padding: 1.5rem;
 }
 
 .login-card {
   width: 100%;
   max-width: 420px;
-  background: #ffffff;
-  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
   padding: 2.5rem 2rem;
-  box-shadow: var(--shadow-lg);
 }
 
 .brand-header {
@@ -138,33 +143,40 @@ async function onSubmit() {
   margin-bottom: 2rem;
 }
 
-.logo-mark {
-  color: var(--color-accent);
-  font-size: 2.5rem;
-  line-height: 1;
+.logo-box {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  margin: 0 auto 1.25rem auto;
+  box-shadow: 0 4px 10px 0 rgb(37 99 235 / 0.28);
 }
 
 .brand-title {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
-  color: var(--color-primary);
-  margin-top: 0.5rem;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+  margin-bottom: 0.25rem;
 }
 
 .brand-subtitle {
-  font-size: 0.875rem;
+  font-size: 0.84375rem;
   color: var(--color-text-muted);
-  margin-top: 0.25rem;
 }
 
 .error-banner {
-  background-color: #fee2e2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  padding: 0.75rem 1rem;
+  background-color: var(--color-danger-light);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger-text);
   border-radius: var(--radius-md);
-  font-size: 0.875rem;
-  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.84375rem;
+  margin-bottom: 1.5rem;
 }
 
 .login-form {
@@ -173,20 +185,27 @@ async function onSubmit() {
 }
 
 .input-error {
-  border-color: #ef4444 !important;
+  border-color: var(--color-danger) !important;
 }
 
 .field-error {
-  color: #dc2626;
+  display: block;
   font-size: 0.75rem;
-  margin-top: 0.25rem;
-  font-weight: 500;
+  color: var(--color-danger);
+  margin-top: 0.35rem;
 }
 
 .login-btn {
   width: 100%;
-  margin-top: 0.75rem;
-  padding: 0.65rem 1rem;
-  font-size: 0.9375rem;
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+.login-footer {
+  margin-top: 2rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--color-text-dim);
+  letter-spacing: 0.02em;
 }
 </style>

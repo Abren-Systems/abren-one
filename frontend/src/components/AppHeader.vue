@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import { Building2, LogOut, ChevronDown, Shield } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
@@ -16,6 +17,19 @@ const newOrgName = ref("");
 const newOrgSlug = ref("");
 const isCreatingOrg = ref(false);
 const orgError = ref<string | null>(null);
+
+const userInitials = computed(() => {
+  const u = authStore.user;
+  if (!u) return "U";
+  if (u.first_name && u.last_name) {
+    return `${u.first_name[0]}${u.last_name[0]}`.toUpperCase();
+  }
+  return (u.first_name || u.username || "U").slice(0, 2).toUpperCase();
+});
+
+const currentRole = computed(() => {
+  return tenantStore.currentOrganization?.role || "member";
+});
 
 async function handleLogout() {
   await authStore.logout();
@@ -63,9 +77,14 @@ async function createOrg() {
 <template>
   <header class="app-header">
     <div class="header-left">
-      <router-link to="/" class="brand-logo">
-        <span class="logo-mark">◈</span>
-        <span class="logo-text">Abren One</span>
+      <router-link to="/" class="brand-logo" title="Abren One Home">
+        <div class="logo-icon-box">
+          <Shield class="logo-svg" :size="20" />
+        </div>
+        <div class="brand-titles">
+          <span class="logo-text">Abren One</span>
+          <span class="version-badge">v0.1.0</span>
+        </div>
       </router-link>
     </div>
 
@@ -73,7 +92,7 @@ async function createOrg() {
       <!-- Tenant Selector -->
       <div class="tenant-selector" v-if="tenantStore.organizations.length > 0">
         <label for="org-select" class="sr-only">Active Organization</label>
-        <span class="org-icon">🏛️</span>
+        <Building2 class="org-icon" :size="16" />
         <select
           id="org-select"
           class="org-dropdown"
@@ -89,12 +108,26 @@ async function createOrg() {
           </option>
           <option value="__NEW__">+ Provision New Organization...</option>
         </select>
+        <ChevronDown class="chevron-icon" :size="14" />
       </div>
 
+      <!-- User Profile -->
       <div class="user-profile">
-        <span class="user-name">{{ authStore.user?.first_name || authStore.user?.username }}</span>
-        <button type="button" class="btn btn-secondary btn-sm" @click="handleLogout">
-          Log Out
+        <div class="avatar-badge">
+          {{ userInitials }}
+        </div>
+        <div class="user-meta">
+          <span class="user-name">{{ authStore.user?.first_name || authStore.user?.username }}</span>
+          <span class="header-role-badge">{{ currentRole }}</span>
+        </div>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm logout-btn"
+          @click="handleLogout"
+          title="Sign out of your session"
+        >
+          <LogOut :size="14" />
+          <span>Log Out</span>
         </button>
       </div>
     </div>
@@ -102,7 +135,7 @@ async function createOrg() {
     <!-- Provision Org Modal -->
     <ModalDialog :show="showOrgModal" title="Provision New Organization" @close="closeOrgModal">
       <form @submit.prevent="createOrg" class="modal-form">
-        <p class="modal-desc">Create a new organizational tenant boundary for your team.</p>
+        <p class="modal-desc">Create a new organizational tenant boundary for your operations and humanitarian teams.</p>
 
         <div v-if="orgError" class="form-error-banner" role="alert">{{ orgError }}</div>
 
@@ -130,7 +163,7 @@ async function createOrg() {
             placeholder="e.g. sahel-drought-relief"
             :disabled="isCreatingOrg"
           />
-          <span class="field-hint">Lowercase letters, numbers and hyphens only.</span>
+          <span class="field-hint">Lowercase letters, numbers and hyphens only. Used for API routing and subdomain mapping.</span>
         </div>
 
         <div class="modal-actions">
@@ -163,68 +196,148 @@ async function createOrg() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 1.5rem;
+  padding: 0 1.75rem;
   position: sticky;
   top: 0;
   z-index: 40;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03);
 }
 
 .brand-logo {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 700;
-  font-size: 1.25rem;
-  color: var(--color-primary);
+  gap: 0.75rem;
   text-decoration: none;
 }
 
-.logo-mark {
-  color: var(--color-accent);
-  font-size: 1.5rem;
+.logo-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  box-shadow: 0 2px 4px 0 rgb(37 99 235 / 0.25);
+}
+
+.brand-titles {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logo-text {
+  font-weight: 700;
+  font-size: 1.1875rem;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.version-badge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  border: 1px solid var(--color-primary-border);
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-xs);
+  letter-spacing: 0.02em;
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1.5rem;
 }
 
 .tenant-selector {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  background-color: #f1f5f9;
-  padding: 0.35rem 0.75rem;
+  gap: 0.5rem;
+  background-color: #f8fafc;
+  padding: 0.4375rem 0.875rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.tenant-selector:hover {
+  background-color: #f1f5f9;
+  border-color: var(--color-border-hover);
+}
+
+.org-icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.chevron-icon {
+  color: var(--color-text-dim);
+  pointer-events: none;
+  flex-shrink: 0;
 }
 
 .org-dropdown {
   border: none;
   background: transparent;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.84375rem;
   color: var(--color-text);
   cursor: pointer;
   outline: none;
+  appearance: none;
+  padding-right: 0.25rem;
 }
 
 .user-profile {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.875rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--color-border);
+}
+
+.avatar-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
+}
+
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
 }
 
 .user-name {
-  font-size: 0.875rem;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.1;
+}
+
+.header-role-badge {
+  font-size: 0.6875rem;
   font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--color-text-muted);
 }
 
-.btn-sm {
-  padding: 0.25rem 0.65rem;
-  font-size: 0.8125rem;
+.logout-btn {
+  margin-left: 0.25rem;
 }
 
 .sr-only {
@@ -241,28 +354,29 @@ async function createOrg() {
 .modal-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .modal-desc {
   font-size: 0.875rem;
   color: var(--color-text-muted);
-  margin-top: -0.25rem;
-  margin-bottom: 0.25rem;
+  line-height: 1.4;
 }
 
 .form-error-banner {
-  background-color: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #991b1b;
-  border-radius: 6px;
-  padding: 0.65rem 0.875rem;
+  background-color: var(--color-danger-light);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger-text);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
   font-size: 0.875rem;
 }
 
 .field-hint {
+  display: block;
   font-size: 0.75rem;
-  color: var(--color-text-muted);
+  color: var(--color-text-dim);
+  margin-top: 0.375rem;
 }
 
 .modal-actions {
@@ -270,7 +384,7 @@ async function createOrg() {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 0.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
 }
 </style>
