@@ -149,7 +149,7 @@ class Migration(migrations.Migration):
             model_name="journalline",
             constraint=models.CheckConstraint(
                 condition=models.Q(
-                    models.Q(("debit__gt", 0), ("credit", 0)),
+                    models.Q(("credit", 0), ("debit__gt", 0)),
                     models.Q(("credit__gt", 0), ("debit", 0)),
                     _connector="OR",
                 ),

@@ -34,6 +34,9 @@ jobs:
       - name: Django system check
         run: uv run python backend/manage.py check --settings=config.settings.test
 
+      - name: Database migrations sync check
+        run: uv run python backend/manage.py makemigrations --check --dry-run
+
       - name: Ruff linter
         run: uv run ruff check .
 
@@ -88,8 +91,36 @@ jobs:
       - name: Validate Docker Compose Configuration
         run: docker compose config
 
-      - name: Build Backend Docker Image
-        run: docker build -f backend/Dockerfile -t abren-one-backend:ci .
+      - name: Build and Start Full Docker Stack
+        run: docker compose up -d --build
 
-      - name: Build Frontend Docker Image
-        run: docker build -f frontend/Dockerfile -t abren-one-frontend:ci frontend/
+      - name: Wait for Stack Readiness & Smoke Test
+        run: |
+          echo "Waiting for services to become healthy..."
+          for i in {1..30}; do
+            DB_HEALTH=$(docker inspect -f '{{.State.Health.Status}}' abren-one-db 2>/dev/null || echo "starting")
+            BE_HEALTH=$(docker inspect -f '{{.State.Health.Status}}' abren-one-backend 2>/dev/null || echo "starting")
+            FE_HEALTH=$(docker inspect -f '{{.State.Health.Status}}' abren-one-frontend 2>/dev/null || echo "starting")
+            echo "Health status ($i/30): db=$DB_HEALTH, backend=$BE_HEALTH, frontend=$FE_HEALTH"
+            if [ "$DB_HEALTH" = "healthy" ] && [ "$BE_HEALTH" = "healthy" ] && [ "$FE_HEALTH" = "healthy" ]; then
+              echo "==> All services report healthy!"
+              break
+            fi
+            sleep 3
+          done
+
+          # Verify Nginx serves frontend SPA root
+          curl -fail -sS -I http://localhost:8080/ | grep -q "200 OK"
+          echo "==> Frontend root probe passed."
+
+          # Verify liveness probe through Nginx proxy
+          curl -fail -sS http://localhost:8080/health/ | grep -q '"status": "ok"'
+          echo "==> Liveness probe (/health/) passed."
+
+          # Verify readiness probe (with active DB query) through Nginx proxy
+          curl -fail -sS http://localhost:8080/ready/ | grep -q '"status": "ready"'
+          echo "==> Readiness probe (/ready/) passed."
+
+      - name: Teardown Docker Stack
+        if: always()
+        run: docker compose down -v

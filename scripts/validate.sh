@@ -9,30 +9,33 @@ set -euo pipefail
 echo "==> 1. Django system check"
 uv run python backend/manage.py check --settings=config.settings.test
 
-echo "==> 2. Ruff linter"
+echo "==> 2. Database migrations sync check"
+uv run python backend/manage.py makemigrations --check --dry-run
+
+echo "==> 3. Ruff linter"
 uv run ruff check .
 
-echo "==> 3. Ruff format check"
+echo "==> 4. Ruff format check"
 uv run ruff format --check .
 
-echo "==> 4. Pyright type check"
+echo "==> 5. Pyright type check"
 uv run pyright
 
-echo "==> 5. Import linter"
+echo "==> 6. Import linter"
 uv run lint-imports
 
-echo "==> 6. Pytest test suite"
+echo "==> 7. Pytest test suite"
 uv run pytest
 
-echo "==> 7. Frontend tests"
+echo "==> 8. Frontend unit tests"
 (cd frontend && pnpm test)
 
-echo "==> 8. Frontend build"
+echo "==> 9. Frontend build"
 (cd frontend && pnpm run build)
 
-echo "==> 9. Frontend E2E tests"
+echo "==> 10. Frontend E2E tests"
 (cd frontend && pnpm run test:e2e)
 
 echo "=============================================================================="
-echo " All validation gates passed successfully! "
+echo " All 10 validation gates passed successfully! "
 echo "=============================================================================="
