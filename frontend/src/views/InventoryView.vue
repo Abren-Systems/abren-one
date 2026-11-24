@@ -339,6 +339,8 @@ async function openReceivePurchase() {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .subtitle {
@@ -350,6 +352,7 @@ async function openReceivePurchase() {
 .header-actions {
   display: flex;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .attention-panel {
