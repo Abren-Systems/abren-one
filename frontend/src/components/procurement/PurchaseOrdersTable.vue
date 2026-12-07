@@ -19,6 +19,7 @@ const emit = defineEmits<{
   (e: "issue-order", id: string): void;
   (e: "receive-delivery", order: PurchaseOrder): void;
   (e: "close-order", id: string): void;
+  (e: "cancel-order", id: string): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
@@ -156,17 +157,30 @@ function openOrderDetail(id: string) {
                     Receive Delivery
                   </button>
                   <button
+                    v-if="o.status === 'issued' && can('procurement:close_order')"
+                    type="button"
+                    class="btn btn-secondary btn-xs"
+                    @click="emit('close-order', o.id)"
+                  >
+                    Close
+                  </button>
+                  <button
                     v-if="o.status === 'issued' && can('procurement:cancel_order')"
                     type="button"
                     class="btn btn-soft-danger btn-xs"
-                    @click="emit('close-order', o.id)"
+                    @click="emit('cancel-order', o.id)"
                   >
                     Cancel
                   </button>
                   <span
                     v-if="
                       !(o.status === 'draft' && can('procurement:issue_order')) &&
-                      !(o.status === 'issued' && (can('procurement:record_receipt') || can('procurement:cancel_order')))
+                      !(
+                        o.status === 'issued' &&
+                        (can('procurement:record_receipt') ||
+                          can('procurement:close_order') ||
+                          can('procurement:cancel_order'))
+                      )
                     "
                     class="text-xs text-dimmed"
                   >

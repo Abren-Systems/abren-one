@@ -50,6 +50,7 @@ export type PermissionAction =
   | "procurement:create_order"
   | "procurement:issue_order"
   | "procurement:cancel_order"
+  | "procurement:close_order"
   | "procurement:record_receipt"
   | "procurement:inspect_receipt"
   // Inventory
@@ -99,6 +100,7 @@ const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
   "procurement:create_order": "admin",
   "procurement:issue_order": "admin",
   "procurement:cancel_order": "admin",
+  "procurement:close_order": "admin",
   "procurement:record_receipt": "staff",
   "procurement:inspect_receipt": "staff",
 

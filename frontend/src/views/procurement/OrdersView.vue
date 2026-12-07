@@ -21,6 +21,7 @@ const {
   createOrder,
   issueOrder,
   cancelOrder,
+  closeOrder,
   createGoodsReceipt,
   clearMessages,
 } = useProcurement("orders");
@@ -29,6 +30,7 @@ const isCreating = ref(false);
 const isRecordingReceipt = ref(false);
 const orderForReceipt = ref<PurchaseOrder | null>(null);
 const orderPendingCancelId = ref<string | null>(null);
+const orderPendingCloseId = ref<string | null>(null);
 const cancelReason = ref("");
 
 function onReceiveDelivery(order: PurchaseOrder) {
@@ -47,6 +49,16 @@ async function confirmCancelOrder() {
     await cancelOrder(orderPendingCancelId.value, cancelReason.value.trim());
     orderPendingCancelId.value = null;
     cancelReason.value = "";
+  } catch {
+    // Handled by composable
+  }
+}
+
+async function confirmCloseOrder() {
+  if (!orderPendingCloseId.value) return;
+  try {
+    await closeOrder(orderPendingCloseId.value);
+    orderPendingCloseId.value = null;
   } catch {
     // Handled by composable
   }
@@ -88,7 +100,8 @@ async function handleReceiptSubmit(payload: unknown) {
       @create-order="isCreating = true"
       @issue-order="issueOrder"
       @receive-delivery="onReceiveDelivery"
-      @close-order="openCancelModal"
+      @close-order="orderPendingCloseId = $event"
+      @cancel-order="openCancelModal"
     />
 
     <CreatePurchaseOrderModal
@@ -145,6 +158,35 @@ async function handleReceiptSubmit(payload: unknown) {
           </button>
         </div>
       </form>
+    </ModalDialog>
+
+    <ModalDialog
+      :show="!!orderPendingCloseId"
+      title="Close Purchase Order"
+      max-width="440px"
+      @close="orderPendingCloseId = null"
+    >
+      <p class="text-sm text-toned leading-relaxed">
+        Mark this purchase order as closed? No further deliveries can be recorded once closed.
+      </p>
+      <template #footer>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          :disabled="isLoading"
+          @click="orderPendingCloseId = null"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          :disabled="isLoading"
+          @click="confirmCloseOrder"
+        >
+          {{ isLoading ? "Closing..." : "Close Order" }}
+        </button>
+      </template>
     </ModalDialog>
   </PageShell>
 </template>

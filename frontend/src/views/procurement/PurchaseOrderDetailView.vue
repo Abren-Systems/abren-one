@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { procurementApi } from "@/api/modules/procurement";
 import { usePermissions } from "@/composables/usePermissions";
+import { handleRowClick } from "@/composables/useRowNavigation";
 import { useToastStore } from "@/stores/toast";
 import type { GoodsReceiptNote, PurchaseOrder } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
@@ -11,6 +12,7 @@ import ModalDialog from "@/components/common/ModalDialog.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import RecordGoodsReceiptModal from "@/components/procurement/modals/RecordGoodsReceiptModal.vue";
+import GoodsReceiptDetailModal from "@/components/procurement/modals/GoodsReceiptDetailModal.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -26,6 +28,9 @@ const errorMessage = ref<string | null>(null);
 
 const showReceiptModal = ref(false);
 const showCancelModal = ref(false);
+const showCloseModal = ref(false);
+const selectedReceiptDetail = ref<GoodsReceiptNote | null>(null);
+const showReceiptDetailModal = ref(false);
 const cancelReason = ref("");
 
 const tabs = computed<DetailTabItem[]>(() => [
@@ -81,6 +86,30 @@ async function confirmCancel() {
   }
 }
 
+async function confirmClose() {
+  if (!order.value) return;
+  isLoading.value = true;
+  try {
+    await procurementApi.closeOrder(order.value.id);
+    toastStore.success("Purchase Order closed.");
+    showCloseModal.value = false;
+    await loadOrderDetail();
+  } catch (err: unknown) {
+    errorMessage.value = err instanceof Error ? err.message : "Failed to close purchase order.";
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+async function openReceiptDetail(grn: GoodsReceiptNote) {
+  try {
+    selectedReceiptDetail.value = await procurementApi.getGoodsReceipt(grn.id);
+  } catch {
+    selectedReceiptDetail.value = grn;
+  }
+  showReceiptDetailModal.value = true;
+}
+
 async function handleReceiptSubmit(payload: unknown) {
   isLoading.value = true;
   try {
@@ -130,6 +159,14 @@ onMounted(loadOrderDetail);
         @click="showReceiptModal = true"
       >
         Receive Delivery
+      </button>
+      <button
+        v-if="order?.status === 'issued' && can('procurement:close_order')"
+        type="button"
+        class="btn btn-secondary btn-sm"
+        @click="showCloseModal = true"
+      >
+        Close Order
       </button>
       <button
         v-if="order && (order.status === 'draft' || order.status === 'issued') && can('procurement:cancel_order')"
@@ -208,12 +245,25 @@ onMounted(loadOrderDetail);
               </tr>
             </thead>
             <tbody>
-              <tr v-for="grn in receipts" :key="grn.id">
-                <td class="code-cell">{{ grn.receipt_number }}</td>
+              <tr
+                v-for="grn in receipts"
+                :key="grn.id"
+                class="cursor-pointer"
+                @click="handleRowClick($event, () => openReceiptDetail(grn))"
+              >
+                <td class="code-cell">
+                  <a
+                    href="#"
+                    class="font-bold text-primary hover:underline"
+                    @click.prevent="openReceiptDetail(grn)"
+                  >
+                    {{ grn.receipt_number }}
+                  </a>
+                </td>
                 <td class="uppercase">{{ grn.receipt_type }}</td>
                 <td class="tabular-nums">{{ grn.received_date }}</td>
                 <td>
-                  <StatusBadge :status="grn.is_fully_inspected ? 'inspected' : 'pending'" />
+                  <StatusBadge :status="grn.is_fully_inspected ? (grn.has_rejections ? 'partial' : 'inspected') : 'pending_inspection'" />
                 </td>
               </tr>
             </tbody>
@@ -263,5 +313,42 @@ onMounted(loadOrderDetail);
         </div>
       </form>
     </ModalDialog>
+
+    <ModalDialog
+      :show="showCloseModal"
+      title="Close Purchase Order"
+      max-width="440px"
+      @close="showCloseModal = false"
+    >
+      <p class="text-sm text-toned leading-relaxed">
+        Mark <strong>{{ order?.order_number }}</strong> as closed? No further deliveries can be
+        recorded once closed.
+      </p>
+      <template #footer>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          :disabled="isLoading"
+          @click="showCloseModal = false"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          :disabled="isLoading"
+          @click="confirmClose"
+        >
+          {{ isLoading ? "Closing..." : "Close Order" }}
+        </button>
+      </template>
+    </ModalDialog>
+
+    <GoodsReceiptDetailModal
+      :show="showReceiptDetailModal"
+      :grn="selectedReceiptDetail"
+      :hide-order-link="true"
+      @close="showReceiptDetailModal = false"
+    />
   </PageShell>
 </template>

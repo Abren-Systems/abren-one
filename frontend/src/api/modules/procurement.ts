@@ -100,6 +100,10 @@ export const procurementApi = {
     return api.post(`/api/v1/procurement/orders/${id}/cancel/`, { reason });
   },
 
+  async closeOrder(id: string): Promise<{ order_id: string; order_number: string; status: string }> {
+    return api.post(`/api/v1/procurement/orders/${id}/close/`, {});
+  },
+
   // Goods Receipts
   async getGoodsReceipts(params?: ListGoodsReceiptsParams): Promise<GoodsReceiptNote[]> {
     return api.get<GoodsReceiptNote[]>(

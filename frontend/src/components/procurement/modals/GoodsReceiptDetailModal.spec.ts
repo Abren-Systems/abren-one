@@ -1,0 +1,79 @@
+import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import GoodsReceiptDetailModal from "./GoodsReceiptDetailModal.vue";
+import { useTenantStore } from "@/stores/tenant";
+import type { GoodsReceiptNote } from "@/types/procurement";
+
+const mockGrn: GoodsReceiptNote = {
+  id: "grn-1",
+  receipt_number: "GRN-2026-001",
+  purchase_order_id: "po-1",
+  order_number: "PO-2026-001",
+  receipt_type: "goods",
+  received_date: "2026-06-10",
+  received_by: "user-1",
+  inspection_notes: "Boxes intact",
+  is_correction: false,
+  is_fully_inspected: false,
+  has_rejections: false,
+  items: [
+    {
+      id: "grni-1",
+      po_item_id: "poi-1",
+      description: "Clean Water Filters",
+      quantity_received: "50.00",
+      quantity_accepted: "0.00",
+      quantity_rejected: "0.00",
+      is_inspected: false,
+    },
+  ],
+};
+
+describe("GoodsReceiptDetailModal", () => {
+  beforeAll(() => {
+    if (!HTMLDialogElement.prototype.showModal) {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.open = true;
+      };
+    }
+    if (!HTMLDialogElement.prototype.close) {
+      HTMLDialogElement.prototype.close = function () {
+        this.open = false;
+      };
+    }
+  });
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it("renders receipt metadata, line items, and Inspect action when pending", async () => {
+    const tenant = useTenantStore();
+    tenant.organizations = [
+      {
+        organization_id: "org-1",
+        name: "Org",
+        slug: "org",
+        role: "staff",
+        status: "active",
+        is_active: true,
+      },
+    ];
+    tenant.selectOrganization("org-1");
+
+    const wrapper = mount(GoodsReceiptDetailModal, {
+      props: { show: true, grn: mockGrn },
+    });
+
+    expect(wrapper.text()).toContain("Receipt GRN-2026-001");
+    expect(wrapper.text()).toContain("PO-2026-001");
+    expect(wrapper.text()).toContain("Clean Water Filters");
+    expect(wrapper.text()).toContain("Boxes intact");
+
+    const inspectBtn = wrapper.find("button.btn-primary");
+    expect(inspectBtn.text()).toBe("Inspect & Reconcile");
+    await inspectBtn.trigger("click");
+    expect(wrapper.emitted("inspect")?.[0]).toEqual([mockGrn]);
+  });
+});

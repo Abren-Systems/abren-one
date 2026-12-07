@@ -67,4 +67,20 @@ describe("useProcurement composable", () => {
     expect(issueSpy).toHaveBeenCalledWith("po-5678");
     expect(proc.successMessage.value).toBe("Purchase Order issued to vendor.");
   });
+
+  it("closes purchase order and updates success message", async () => {
+    const closeSpy = vi
+      .spyOn(procurementApi, "closeOrder")
+      .mockResolvedValue({ order_id: "po-5678", order_number: "PO-001", status: "closed" });
+    vi.spyOn(procurementApi, "getVendors").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+
+    const proc = useProcurement();
+    await proc.closeOrder("po-5678");
+
+    expect(closeSpy).toHaveBeenCalledWith("po-5678");
+    expect(proc.successMessage.value).toBe("Purchase Order closed.");
+  });
 });

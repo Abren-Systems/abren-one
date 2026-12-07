@@ -7,12 +7,14 @@ import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 const props = defineProps<{
   goodsReceipts: GoodsReceiptNote[];
 }>();
 
 const emit = defineEmits<{
+  (e: "view-grn", grn: GoodsReceiptNote): void;
   (e: "inspect-grn", grn: GoodsReceiptNote): void;
 }>();
 
@@ -98,8 +100,21 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="g in pagedReceipts" :key="g.id">
-              <td class="code-cell"><strong>{{ g.receipt_number }}</strong></td>
+            <tr
+              v-for="g in pagedReceipts"
+              :key="g.id"
+              class="cursor-pointer"
+              @click="handleRowClick($event, () => emit('view-grn', g))"
+            >
+              <td class="code-cell">
+                <a
+                  href="#"
+                  class="font-bold text-primary hover:underline"
+                  @click.prevent="emit('view-grn', g)"
+                >
+                  {{ g.receipt_number }}
+                </a>
+              </td>
               <td class="code-cell">{{ g.order_number }}</td>
               <td class="uppercase text-xs font-medium text-muted">{{ g.receipt_type }}</td>
               <td class="tabular-nums">{{ g.received_date }}</td>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
 import type { GoodsReceiptNote } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import GoodsReceiptsTable from "@/components/procurement/GoodsReceiptsTable.vue";
 import InspectGoodsReceiptModal from "@/components/procurement/modals/InspectGoodsReceiptModal.vue";
+import GoodsReceiptDetailModal from "@/components/procurement/modals/GoodsReceiptDetailModal.vue";
 
 const {
   goodsReceipts,
@@ -20,10 +22,25 @@ const uninspectedCount = computed(
   () => goodsReceipts.value.filter((g) => !g.is_fully_inspected).length
 );
 
+const isViewingDetail = ref(false);
 const isInspecting = ref(false);
 
-function onInspectGrn(grn: GoodsReceiptNote) {
-  selectedGrn.value = grn;
+async function loadGrnDetail(grn: GoodsReceiptNote): Promise<GoodsReceiptNote> {
+  try {
+    return await procurementApi.getGoodsReceipt(grn.id);
+  } catch {
+    return grn;
+  }
+}
+
+async function onViewGrn(grn: GoodsReceiptNote) {
+  selectedGrn.value = await loadGrnDetail(grn);
+  isViewingDetail.value = true;
+}
+
+async function onInspectGrn(grn: GoodsReceiptNote) {
+  isViewingDetail.value = false;
+  selectedGrn.value = grn.items?.length ? grn : await loadGrnDetail(grn);
   isInspecting.value = true;
 }
 
@@ -65,7 +82,18 @@ async function handleInspectionSubmit(payload: {
       </span>
     </template>
 
-    <GoodsReceiptsTable :goods-receipts="goodsReceipts" @inspect-grn="onInspectGrn" />
+    <GoodsReceiptsTable
+      :goods-receipts="goodsReceipts"
+      @view-grn="onViewGrn"
+      @inspect-grn="onInspectGrn"
+    />
+
+    <GoodsReceiptDetailModal
+      :show="isViewingDetail"
+      :grn="selectedGrn"
+      @close="isViewingDetail = false"
+      @inspect="onInspectGrn"
+    />
 
     <InspectGoodsReceiptModal
       :show="isInspecting"

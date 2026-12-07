@@ -202,6 +202,62 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     },
   ];
 
+  const orders = [
+    {
+      id: "po-1",
+      order_number: "PO-2026-001",
+      vendor_id: "vendor-1",
+      vendor_name: "Abren Relief Supplies",
+      requisition_id: null,
+      status: "issued",
+      currency: "USD",
+      total_amount: "4500.00",
+      payment_terms: "Net 30",
+      issued_at: "2026-05-10T09:00:00Z",
+      created_at: "2026-05-09T12:00:00Z",
+      items: [
+        {
+          id: "poi-1",
+          description: "Clean Water Filters",
+          quantity: 100,
+          unit: "units",
+          unit_price: "45.00",
+          line_total: "4500.00",
+        },
+      ],
+    },
+  ];
+
+  const receipts = [
+    {
+      id: "grn-1",
+      receipt_number: "GRN-2026-001",
+      purchase_order_id: "po-1",
+      order_number: "PO-2026-001",
+      receipt_type: "goods",
+      received_date: "2026-05-15",
+      received_by: "user-1",
+      inspection_notes: "All seals verified",
+      is_correction: false,
+      corrects_id: null,
+      is_fully_inspected: true,
+      has_rejections: false,
+      item_count: 1,
+      items: [
+        {
+          id: "grni-1",
+          po_item_id: "poi-1",
+          description: "Clean Water Filters",
+          quantity_received: "100.00",
+          quantity_accepted: "100.00",
+          quantity_rejected: "0.00",
+          is_inspected: true,
+          rejection_reason: "",
+        },
+      ],
+    },
+  ];
+
   // Intercept and route all API calls
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
@@ -697,7 +753,58 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       });
     }
 
-    // Procurement Requisitions & Vendors
+    // Procurement Requisitions, Orders, Receipts & Vendors
+    if (path.includes("/procurement/orders/")) {
+      const closeMatch = path.match(/\/procurement\/orders\/([^/]+)\/close\/?$/);
+      if (method === "POST" && closeMatch) {
+        const orderId = closeMatch[1];
+        const target = orders.find((o) => o.id === orderId);
+        if (target) target.status = "closed";
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ order_id: orderId, order_number: target?.order_number ?? "PO-2026-001", status: "closed" }),
+        });
+      }
+      const detailMatch = path.match(/\/procurement\/orders\/([^/]+)\/?$/);
+      if (detailMatch && detailMatch[1] !== "orders") {
+        const target = orders.find((o) => o.id === detailMatch[1]);
+        if (target) {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(target),
+          });
+        }
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(orders),
+      });
+    }
+
+    if (path.includes("/procurement/receipts/")) {
+      const detailMatch = path.match(/\/procurement\/receipts\/([^/]+)\/?$/);
+      if (detailMatch && detailMatch[1] !== "receipts") {
+        const target = receipts.find((r) => r.id === detailMatch[1]);
+        if (target) {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(target),
+          });
+        }
+      }
+      const poFilter = url.searchParams.get("purchase_order_id");
+      const list = poFilter ? receipts.filter((r) => r.purchase_order_id === poFilter) : receipts;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(list),
+      });
+    }
+
     if (path.includes("/procurement/requisitions/")) {
       return route.fulfill({
         status: 200,

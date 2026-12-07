@@ -49,4 +49,33 @@ test.describe("Procurement & Inventory Operations Workflow", () => {
     await expect(page.locator("h1")).toHaveText("Warehouses");
     await expect(page.locator(".inventory-view")).toBeVisible();
   });
+
+  test("can close an issued order from detail view and inspect goods receipt details", async ({ page }) => {
+    await page.goto("/procurement/orders");
+    await expect(page.locator("table")).toContainText("PO-2026-001");
+
+    // Row click navigates to detail view
+    await page.locator("tbody tr", { hasText: "PO-2026-001" }).click();
+    await expect(page).toHaveURL(/.*\/procurement\/orders\/po-1/);
+    await expect(page.locator(".page-title")).toHaveText("PO PO-2026-001");
+
+    // Close Order flow
+    await page.locator("button:has-text('Close Order')").first().click();
+    const closeModal = page.locator("dialog[open]");
+    await expect(closeModal).toContainText("Close Purchase Order");
+    await closeModal.locator("button:has-text('Close Order')").click();
+    await expect(closeModal).not.toBeVisible();
+    await expect(page.locator(".toast--success")).toContainText("Purchase Order closed.");
+
+    // Open Goods Receipts and view GRN detail modal
+    await page.locator("nav[aria-label='Main Navigation'] a[href='/procurement/receipts']").click();
+    await expect(page.locator("[aria-label='Goods receipts table'] table")).toContainText("GRN-2026-001");
+    await page.locator("tbody tr", { hasText: "GRN-2026-001" }).click();
+
+    const grnModal = page.locator("dialog[open]");
+    await expect(grnModal).toBeVisible();
+    await expect(grnModal).toContainText("Receipt GRN-2026-001");
+    await expect(grnModal).toContainText("Clean Water Filters");
+    await expect(grnModal).toContainText("All seals verified");
+  });
 });

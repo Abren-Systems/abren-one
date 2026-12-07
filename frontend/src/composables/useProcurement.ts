@@ -233,6 +233,21 @@ export function useProcurement(scope: ProcurementScope = "all") {
     }
   }
 
+  async function closeOrder(id: string) {
+    isLoading.value = true;
+    try {
+      await procurementApi.closeOrder(id);
+      successMessage.value = "Purchase Order closed.";
+      await loadData();
+    } catch (err: unknown) {
+      const error = err as Error;
+      errorMessage.value = error.message || "Failed to close purchase order.";
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   async function createGoodsReceipt(data: unknown) {
     isLoading.value = true;
     try {
@@ -303,6 +318,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     createOrder,
     issueOrder,
     cancelOrder,
+    closeOrder,
     createGoodsReceipt,
     inspectGoodsReceipt,
     clearMessages,
