@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft } from "lucide-vue-next";
 import AlertBanner from "@/components/common/AlertBanner.vue";
 import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
 
@@ -6,6 +7,7 @@ withDefaults(
   defineProps<{
     title: string;
     subtitle?: string;
+    backTo?: { label: string; to: string } | null;
     errorMessage?: string | null;
     successMessage?: string | null;
     isLoading?: boolean;
@@ -13,6 +15,7 @@ withDefaults(
   }>(),
   {
     subtitle: undefined,
+    backTo: null,
     errorMessage: null,
     successMessage: null,
     isLoading: false,
@@ -28,6 +31,16 @@ const emit = defineEmits<{
 
 <template>
   <div class="page-container">
+    <div v-if="backTo" class="-mb-2">
+      <router-link
+        :to="backTo.to"
+        class="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-highlighted no-underline transition-colors"
+      >
+        <ArrowLeft :size="13" aria-hidden="true" />
+        <span>{{ backTo.label }}</span>
+      </router-link>
+    </div>
+
     <header class="page-header items-center">
       <div>
         <div class="flex items-center gap-2.5 flex-wrap">

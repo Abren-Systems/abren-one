@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { WarehouseSummary } from "@/types/inventory";
 import EmptyState from "@/components/common/EmptyState.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
@@ -48,35 +49,28 @@ const { can } = usePermissions();
             <h3 class="m-0 text-base font-semibold text-highlighted">{{ wh.name }}</h3>
             <span class="text-xs text-muted font-mono">{{ wh.code }}</span>
           </div>
-          <span
-            class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold"
-            :class="
-              wh.is_active
-                ? 'bg-success-50 text-success-800 border-success-200'
-                : 'bg-elevated text-muted border-default'
-            "
-          >
-            {{ wh.is_active ? "Active" : "Inactive" }}
-          </span>
+          <StatusBadge :status="wh.is_active ? 'active' : 'inactive'" />
         </div>
         <div class="my-2 mb-4 text-sm text-highlighted flex flex-col gap-1">
-          <p class="m-0">
-            <strong>Type:</strong> {{ wh.warehouse_type.replace(/_/g, " ") }}
+          <p class="m-0 capitalize">
+            <span class="text-muted">Type:</span> <strong>{{ wh.warehouse_type.replace(/_/g, " ") }}</strong>
           </p>
-          <p class="m-0"><strong>Internal Locations:</strong> {{ wh.location_count }}</p>
+          <p class="m-0">
+            <span class="text-muted">Internal Locations:</span> <strong class="tabular-nums">{{ wh.location_count }}</strong>
+          </p>
         </div>
         <div class="flex justify-end gap-2 border-t border-default pt-3">
           <button
             v-if="can('inventory:add_location')"
             type="button"
-            class="btn btn-secondary btn-sm"
+            class="btn btn-secondary btn-xs"
             @click="emit('add-location', wh.id)"
           >
             + Location
           </button>
           <button
             type="button"
-            class="px-3 py-1.5 text-[0.8125rem] font-medium rounded-sm border border-default bg-transparent text-highlighted hover:bg-elevated cursor-pointer"
+            class="btn btn-secondary btn-xs"
             @click="emit('view-warehouse', wh.id)"
           >
             View Details

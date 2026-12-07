@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import type { StockBalance, WarehouseSummary } from "@/types/inventory";
+import EmptyState from "@/components/common/EmptyState.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 
 const props = defineProps<{
   balances: StockBalance[];
@@ -37,7 +39,18 @@ const filteredBalances = computed(() => {
       </div>
     </div>
 
-    <div class="card table-card" tabindex="0" role="region" aria-label="Stock balances table">
+    <div v-if="filteredBalances.length === 0" class="empty-container py-4">
+      <EmptyState
+        title="No Stock Balances"
+        :message="
+          balances.length === 0
+            ? 'No warehouse stock balances recorded yet. Record opening stock or receive a purchase order to populate balances.'
+            : 'No balances match your current warehouse or alert filter.'
+        "
+      />
+    </div>
+
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Stock balances table">
       <table class="data-table">
         <thead>
           <tr>
@@ -54,32 +67,18 @@ const filteredBalances = computed(() => {
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredBalances.length === 0">
-            <td colspan="10" class="text-center text-muted py-8!">No stock balances found.</td>
-          </tr>
           <tr v-for="b in filteredBalances" :key="b.id">
             <td class="code-cell text-primary">{{ b.item_code }}</td>
             <td>{{ b.item_name }}</td>
             <td>{{ b.warehouse_name }}</td>
             <td>{{ b.location_code || "—" }}</td>
             <td>{{ b.batch_number || "—" }}</td>
-            <td>{{ b.expiry_date || "—" }}</td>
+            <td class="tabular-nums">{{ b.expiry_date || "—" }}</td>
             <td class="num-col font-mono">{{ b.quantity_on_hand }} {{ b.unit_of_measure }}</td>
             <td class="num-col font-mono">{{ b.quantity_reserved }}</td>
             <td class="num-col font-mono font-bold">{{ b.available_quantity }}</td>
             <td>
-              <span
-                v-if="b.is_low_stock"
-                class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold bg-warning-50 text-warning-800 border-warning-200"
-              >
-                Low Stock
-              </span>
-              <span
-                v-else
-                class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold bg-success-50 text-success-800 border-success-200"
-              >
-                Adequate
-              </span>
+              <StatusBadge :status="b.is_low_stock ? 'low_stock' : 'adequate'" />
             </td>
           </tr>
         </tbody>

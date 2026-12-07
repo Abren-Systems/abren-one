@@ -2,6 +2,8 @@
 import { ref, computed } from "vue";
 import { Search } from "lucide-vue-next";
 import type { ItemCategory, ItemSummary } from "@/types/inventory";
+import EmptyState from "@/components/common/EmptyState.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
@@ -74,7 +76,18 @@ const { can } = usePermissions();
       </div>
     </div>
 
-    <div class="card table-card" tabindex="0" role="region" aria-label="Items catalog table">
+    <div v-if="filteredItems.length === 0" class="empty-container py-4">
+      <EmptyState
+        title="No Catalog Items"
+        :message="
+          items.length === 0
+            ? 'No inventory items defined yet. Create categories and items to start tracking warehouse balances.'
+            : 'No items match your search or category filter.'
+        "
+      />
+    </div>
+
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Items catalog table">
       <table class="data-table">
         <thead>
           <tr>
@@ -90,16 +103,13 @@ const { can } = usePermissions();
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredItems.length === 0">
-            <td colspan="9" class="text-center text-muted py-8!">No cataloged items found.</td>
-          </tr>
           <tr v-for="item in filteredItems" :key="item.id">
             <td class="code-cell">{{ item.item_code }}</td>
-            <td>{{ item.name }}</td>
+            <td><strong>{{ item.name }}</strong></td>
             <td>{{ item.category_name }}</td>
             <td>{{ item.unit_of_measure }}</td>
             <td>
-              <span class="inline-block px-1.5 py-0.5 bg-elevated rounded-sm text-xs font-medium text-muted">
+              <span class="pill-badge capitalize">
                 {{ item.item_type }}
               </span>
             </td>
@@ -122,30 +132,21 @@ const { can } = usePermissions();
             </td>
             <td class="num-col font-mono">{{ item.reorder_threshold }}</td>
             <td>
-              <span
-                class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold"
-                :class="
-                  item.is_active
-                    ? 'bg-success-50 text-success-800 border-success-200'
-                    : 'bg-elevated text-muted border-default'
-                "
-              >
-                {{ item.is_active ? "Active" : "Inactive" }}
-              </span>
+              <StatusBadge :status="item.is_active ? 'active' : 'inactive'" />
             </td>
             <td>
               <div class="flex gap-1.5">
                 <button
                   v-if="item.track_batches && can('inventory:add_batch')"
                   type="button"
-                  class="px-2 py-1 text-xs font-medium rounded-xs border border-default bg-transparent text-highlighted hover:bg-elevated cursor-pointer"
+                  class="btn btn-secondary btn-xs"
                   @click="emit('add-batch', item.id)"
                 >
                   + Batch
                 </button>
                 <button
                   type="button"
-                  class="px-2 py-1 text-xs font-medium rounded-xs border border-default bg-transparent text-highlighted hover:bg-elevated cursor-pointer"
+                  class="btn btn-secondary btn-xs"
                   @click="emit('view-item', item.id)"
                 >
                   Details

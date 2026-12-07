@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref, watch, type Component } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, type Component } from "vue";
 import { useRoute } from "vue-router";
+import { useTenantStore } from "@/stores/tenant";
 import {
   LayoutDashboard,
   Target,
@@ -46,7 +47,9 @@ const emit = defineEmits<{
 }>();
 
 const route = useRoute();
+const tenantStore = useTenantStore();
 const isCollapsed = ref(false);
+const activeTenantName = computed(() => tenantStore.currentOrganization?.name || "No Tenant");
 
 interface NavItem {
   label: string;
@@ -219,17 +222,12 @@ onBeforeUnmount(() => {
         title="Abren One Home"
       >
         <div
-          class="size-7.5 rounded-md bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted shadow-xs shrink-0"
+          class="size-7 rounded-md bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted shadow-xs shrink-0"
         >
-          <Shield :size="16" />
+          <Shield :size="15" />
         </div>
-        <span class="font-bold text-[1.0625rem] tracking-tight text-highlighted truncate">
+        <span class="font-bold text-base tracking-tight text-highlighted truncate">
           Abren One
-        </span>
-        <span
-          class="text-[0.625rem] font-semibold text-primary bg-primary-50 border border-primary-200 px-1.5 py-0.5 rounded-xs tracking-wide shrink-0"
-        >
-          v0.1.0
         </span>
       </router-link>
 
@@ -255,7 +253,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Scrollable Module & Register Groups -->
-    <div class="flex-1 px-2.5 py-3.5 flex flex-col gap-3 overflow-y-auto overscroll-contain">
+    <div class="flex-1 px-2.5 py-3 flex flex-col gap-2.5 overflow-y-auto overscroll-contain">
       <div
         v-for="section in navSections"
         :key="section.id"
@@ -264,7 +262,7 @@ onBeforeUnmount(() => {
         <button
           v-if="section.title && (!isCollapsed || mobileOpen)"
           type="button"
-          class="flex items-center justify-between px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed hover:text-highlighted bg-transparent border-0 cursor-pointer transition-colors"
+          class="flex items-center justify-between px-2.5 py-0.75 text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed hover:text-highlighted bg-transparent border-0 cursor-pointer transition-colors"
           :aria-expanded="openSections[section.id]"
           @click="toggleSection(section.id)"
         >
@@ -287,9 +285,9 @@ onBeforeUnmount(() => {
           <li v-for="item in section.items" :key="item.path">
             <router-link
               :to="item.path"
-              class="nav-link group flex items-center gap-2.5 rounded-md text-[0.8125rem] no-underline transition-all duration-150 border"
+              class="nav-link group flex items-center gap-2.5 rounded-sm text-[0.8125rem] no-underline transition-all duration-150 border"
               :class="[
-                isCollapsed && !mobileOpen ? 'justify-center py-2 px-0' : 'px-2.5 py-1.75',
+                isCollapsed && !mobileOpen ? 'justify-center py-1.75 px-0' : 'px-2.5 py-1.25',
                 isItemActive(item.path)
                   ? 'active bg-default text-highlighted border-default font-semibold shadow-xs'
                   : 'border-transparent text-toned font-medium hover:bg-elevated/80 hover:text-highlighted',
@@ -305,13 +303,22 @@ onBeforeUnmount(() => {
                     ? 'text-primary'
                     : 'text-muted group-hover:text-highlighted'
                 "
-                :size="16"
+                :size="15"
               />
               <span v-if="!isCollapsed || mobileOpen" class="truncate">{{ item.label }}</span>
             </router-link>
           </li>
         </ul>
       </div>
+    </div>
+
+    <!-- Compact Sidebar Footer -->
+    <div
+      v-if="!isCollapsed || mobileOpen"
+      class="shrink-0 px-3.5 py-2.5 border-t border-default flex items-center justify-between gap-2 text-[0.7rem] text-muted"
+    >
+      <span class="truncate font-medium">{{ activeTenantName }}</span>
+      <span class="font-mono text-dimmed shrink-0">v0.1.0</span>
     </div>
   </nav>
 </template>

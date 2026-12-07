@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useRouter } from "vue-router";
+import { ArrowUpRight } from "lucide-vue-next";
 import type { PurchaseOrder } from "@/types/procurement";
+import EmptyState from "@/components/common/EmptyState.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
@@ -35,7 +38,10 @@ function openOrderDetail(id: string) {
 <template>
   <div>
     <div class="toolbar mb-4">
-      <div></div>
+      <span v-if="purchaseOrders.length > 0" class="text-xs text-muted">
+        {{ purchaseOrders.length }} {{ purchaseOrders.length === 1 ? "order" : "orders" }}
+      </span>
+      <div v-else></div>
       <button
         v-if="can('procurement:create_order')"
         type="button"
@@ -46,48 +52,52 @@ function openOrderDetail(id: string) {
       </button>
     </div>
 
-    <div class="card table-card" tabindex="0" role="region" aria-label="Purchase orders table">
+    <div v-if="purchaseOrders.length === 0" class="empty-container py-4">
+      <EmptyState
+        title="No Purchase Orders"
+        message="No purchase orders have been issued yet. Create an order against a verified vendor."
+      />
+    </div>
+
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Purchase orders table">
       <table class="data-table">
         <thead>
           <tr>
             <th>Order #</th>
             <th>Supplier</th>
             <th>Status</th>
-            <th>Total Commitment</th>
+            <th class="num-col">Total Commitment</th>
             <th>Payment Terms</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="purchaseOrders.length === 0">
-            <td colspan="6" class="text-center text-muted py-8!">No purchase orders recorded.</td>
-          </tr>
-          <tr v-for="o in purchaseOrders" :key="o.id">
+          <tr v-for="o in purchaseOrders" :key="o.id" class="group/row">
             <td class="code-cell">
               <a
                 :href="`/procurement/orders/${o.id}`"
-                class="font-bold text-highlighted hover:text-primary no-underline transition-colors"
+                class="inline-flex items-center gap-1 font-bold text-highlighted hover:text-primary no-underline transition-colors"
                 @click.prevent="openOrderDetail(o.id)"
               >
-                {{ o.order_number }}
+                <span>{{ o.order_number }}</span>
+                <ArrowUpRight
+                  :size="12"
+                  class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                  aria-hidden="true"
+                />
               </a>
             </td>
             <td>{{ o.vendor_name }}</td>
             <td>
-              <span
-                class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold"
-                :class="statusClasses[o.status] || 'bg-elevated text-toned border-default'"
-              >
-                {{ o.status.toUpperCase() }}
-              </span>
+              <StatusBadge :status="o.status" />
             </td>
-            <td class="font-mono">{{ o.currency }} {{ Number(o.total_amount).toFixed(2) }}</td>
+            <td class="num-col font-mono">{{ o.currency }} {{ Number(o.total_amount).toFixed(2) }}</td>
             <td>{{ o.payment_terms || "Standard" }}</td>
             <td>
-              <div class="flex gap-1.5">
+              <div class="flex gap-1.5 flex-wrap">
                 <button
                   type="button"
-                  class="px-2 py-1 text-xs font-medium rounded-xs border border-default bg-transparent text-highlighted hover:bg-elevated cursor-pointer"
+                  class="btn btn-secondary btn-xs"
                   @click="emit('view-order', o.id)"
                 >
                   Details
@@ -95,7 +105,7 @@ function openOrderDetail(id: string) {
                 <button
                   v-if="o.status === 'draft' && can('procurement:issue_order')"
                   type="button"
-                  class="px-2 py-1 text-xs font-semibold rounded-xs border-0 bg-success-700 text-inverted hover:bg-success-800 cursor-pointer"
+                  class="btn btn-soft-success btn-xs"
                   @click="emit('issue-order', o.id)"
                 >
                   Issue
@@ -103,7 +113,7 @@ function openOrderDetail(id: string) {
                 <button
                   v-if="o.status === 'issued' && can('procurement:record_receipt')"
                   type="button"
-                  class="btn btn-primary btn-sm py-1 px-2 text-xs"
+                  class="btn btn-primary btn-xs"
                   @click="emit('receive-delivery', o)"
                 >
                   Receive Delivery
@@ -111,10 +121,10 @@ function openOrderDetail(id: string) {
                 <button
                   v-if="o.status === 'issued' && can('procurement:cancel_order')"
                   type="button"
-                  class="btn btn-secondary btn-sm py-1 px-2 text-xs"
+                  class="btn btn-soft-danger btn-xs"
                   @click="emit('close-order', o.id)"
                 >
-                  Close
+                  Cancel
                 </button>
               </div>
             </td>

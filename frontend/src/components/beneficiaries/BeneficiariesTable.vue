@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Search } from "lucide-vue-next";
+import { Search, ArrowUpRight } from "lucide-vue-next";
 import type { Beneficiary } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -101,14 +101,19 @@ function openBeneficiary(id: string) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="b in filteredBeneficiaries" :key="b.id">
+          <tr v-for="b in filteredBeneficiaries" :key="b.id" class="group/row">
             <td>
               <a
                 :href="`/beneficiaries/${b.id}`"
-                class="font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                class="inline-flex items-center gap-1.5 font-semibold text-highlighted hover:text-primary no-underline transition-colors"
                 @click.prevent="openBeneficiary(b.id)"
               >
-                {{ b.display_name }}
+                <span>{{ b.display_name }}</span>
+                <ArrowUpRight
+                  :size="13"
+                  class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                  aria-hidden="true"
+                />
               </a>
             </td>
             <td>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Building2, LogOut, ChevronDown, ChevronRight, Menu, Shield } from "lucide-vue-next";
+import { Building2, LogOut, ChevronDown, ChevronRight, Menu, Search, Shield } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import CommandPalette from "@/components/common/CommandPalette.vue";
 
 const emit = defineEmits<{
   (e: "open-mobile-nav"): void;
@@ -16,6 +17,23 @@ const tenantStore = useTenantStore();
 const toastStore = useToastStore();
 const route = useRoute();
 const router = useRouter();
+
+const showQuickJump = ref(false);
+
+function onGlobalKeydown(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    showQuickJump.value = !showQuickJump.value;
+  }
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", onGlobalKeydown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onGlobalKeydown);
+});
 
 const routeMeta = computed(
   () =>
@@ -135,17 +153,33 @@ async function createOrg() {
       </nav>
     </div>
 
-    <div class="flex items-center gap-2.5 sm:gap-4 shrink-0" v-if="authStore.isAuthenticated">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0" v-if="authStore.isAuthenticated">
+      <!-- Quick Jump Search Trigger -->
+      <button
+        type="button"
+        class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-sm border border-default bg-muted/60 hover:bg-muted text-xs text-muted hover:text-highlighted cursor-pointer transition-colors"
+        aria-label="Quick jump search"
+        @click="showQuickJump = true"
+      >
+        <Search :size="13" aria-hidden="true" />
+        <span class="hidden lg:inline">Quick jump</span>
+        <kbd
+          class="hidden xl:inline-block px-1.5 py-0.25 text-[0.625rem] font-mono bg-default border border-default rounded-xs text-dimmed"
+        >
+          ⌘K
+        </kbd>
+      </button>
+
       <!-- Tenant Selector -->
       <div
-        class="flex items-center gap-2 bg-muted/75 hover:bg-elevated px-2.5 sm:px-3 py-1.5 rounded-sm border border-default hover:border-accented transition-colors duration-150 relative min-w-0"
+        class="flex items-center gap-2 bg-muted/60 hover:bg-muted px-2.5 py-1.5 rounded-sm border border-default hover:border-accented transition-colors duration-150 relative min-w-0"
         v-if="tenantStore.organizations.length > 0"
       >
         <label for="org-select" class="sr-only">Active Organization</label>
         <Building2 class="text-primary shrink-0" :size="15" />
         <select
           id="org-select"
-          class="border-0 bg-transparent font-medium text-[0.8125rem] text-highlighted cursor-pointer outline-none appearance-none pr-1 max-w-44 sm:max-w-64 truncate"
+          class="border-0 bg-transparent font-medium text-[0.8125rem] text-highlighted cursor-pointer outline-none appearance-none pr-1 max-w-44 sm:max-w-60 truncate"
           :value="tenantStore.currentOrganizationId || ''"
           @change="onOrgChange"
         >
@@ -162,13 +196,13 @@ async function createOrg() {
       </div>
 
       <!-- User Profile -->
-      <div class="flex items-center gap-2.5 pl-2.5 sm:pl-3 border-l border-default">
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-default">
         <div
-          class="hidden sm:flex size-7.5 rounded-full bg-elevated border border-default text-toned text-[0.6875rem] font-bold items-center justify-center tracking-wide shrink-0"
+          class="hidden sm:flex size-7 rounded-full bg-elevated border border-default text-toned text-[0.6875rem] font-bold items-center justify-center tracking-wide shrink-0"
         >
           {{ userInitials }}
         </div>
-        <div class="hidden lg:flex flex-col gap-0.5">
+        <div class="hidden xl:flex flex-col gap-0.5">
           <span class="text-[0.8125rem] font-semibold text-highlighted leading-none">
             {{ authStore.user?.first_name || authStore.user?.username }}
           </span>
@@ -178,7 +212,7 @@ async function createOrg() {
         </div>
         <button
           type="button"
-          class="btn btn-secondary btn-sm whitespace-nowrap"
+          class="btn btn-ghost btn-sm whitespace-nowrap text-toned hover:text-highlighted"
           @click="handleLogout"
           title="Sign out of your session"
         >
@@ -187,6 +221,8 @@ async function createOrg() {
         </button>
       </div>
     </div>
+
+    <CommandPalette :show="showQuickJump" @close="showQuickJump = false" />
 
     <!-- Provision Org Modal -->
     <ModalDialog :show="showOrgModal" title="Provision New Organization" @close="closeOrgModal">

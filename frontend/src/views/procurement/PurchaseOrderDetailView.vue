@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ArrowLeft } from "lucide-vue-next";
 import { procurementApi } from "@/api/modules/procurement";
 import { usePermissions } from "@/composables/usePermissions";
 import { useToastStore } from "@/stores/toast";
@@ -104,6 +103,7 @@ onMounted(loadOrderDetail);
   <PageShell
     :title="order ? `PO ${order.order_number}` : 'Purchase Order'"
     :subtitle="order ? `${order.vendor_name} · ${order.currency} ${Number(order.total_amount).toFixed(2)}` : 'Order details'"
+    :back-to="{ label: 'Back to Orders', to: '/procurement/orders' }"
     :error-message="errorMessage"
     :is-loading="isLoading"
     :is-empty="!order"
@@ -114,10 +114,6 @@ onMounted(loadOrderDetail);
     </template>
 
     <template #actions>
-      <router-link to="/procurement/orders" class="btn btn-secondary btn-sm no-underline">
-        <ArrowLeft :size="14" aria-hidden="true" />
-        <span>Back to Orders</span>
-      </router-link>
       <button
         v-if="order?.status === 'draft' && can('procurement:issue_order')"
         type="button"

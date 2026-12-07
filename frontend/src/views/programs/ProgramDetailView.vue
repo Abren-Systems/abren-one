@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { ArrowLeft, Calendar, FolderKanban } from "lucide-vue-next";
+import { Calendar, FolderKanban } from "lucide-vue-next";
 import { programsApi } from "@/api/modules/programs";
 import type { Activity, Program, Project } from "@/types/program";
 import PageShell from "@/components/common/PageShell.vue";
@@ -62,6 +62,7 @@ onMounted(loadProgramDetail);
   <PageShell
     :title="program?.name || 'Program Details'"
     subtitle="Program portfolio profile, linked projects, and field activities."
+    :back-to="{ label: 'Back to Programs', to: '/programs' }"
     :error-message="errorMessage"
     :is-loading="isLoading"
     :is-empty="!program"
@@ -69,13 +70,6 @@ onMounted(loadProgramDetail);
   >
     <template #title-badges>
       <StatusBadge v-if="program" :status="program.status || (program.is_active ? 'active' : 'inactive')" />
-    </template>
-
-    <template #actions>
-      <router-link to="/programs" class="btn btn-secondary btn-sm no-underline">
-        <ArrowLeft :size="14" aria-hidden="true" />
-        <span>Back to Programs</span>
-      </router-link>
     </template>
 
     <div v-if="program" class="flex flex-col gap-5">

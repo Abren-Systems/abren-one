@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Search } from "lucide-vue-next";
+import { Search, ArrowUpRight } from "lucide-vue-next";
 import type { Grant } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -99,14 +99,19 @@ function openGrant(id: string) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="g in filteredGrants" :key="g.id">
+          <tr v-for="g in filteredGrants" :key="g.id" class="group/row">
             <td>
               <a
                 :href="`/fundraising/grants/${g.id}`"
-                class="font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                class="inline-flex items-center gap-1.5 font-semibold text-highlighted hover:text-primary no-underline transition-colors"
                 @click.prevent="openGrant(g.id)"
               >
-                {{ g.title }}
+                <span>{{ g.title }}</span>
+                <ArrowUpRight
+                  :size="13"
+                  class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                  aria-hidden="true"
+                />
               </a>
             </td>
             <td>{{ g.donor_name }}</td>
@@ -121,7 +126,7 @@ function openGrant(id: string) {
               <button
                 v-if="g.status === 'proposed' && can('fundraising:create_grant')"
                 type="button"
-                class="px-2.5 py-1 text-xs font-semibold rounded-sm border bg-warning-50 text-warning-800 border-warning-200 hover:bg-warning-100 cursor-pointer transition-colors"
+                class="btn btn-secondary btn-xs"
                 :disabled="isLoading"
                 @click="emit('awardGrant', g.id)"
               >
@@ -130,7 +135,7 @@ function openGrant(id: string) {
               <button
                 v-else-if="g.status === 'awarded' && can('fundraising:create_grant')"
                 type="button"
-                class="px-2.5 py-1 text-xs font-semibold rounded-sm border bg-success-50 text-success-800 border-success-200 hover:bg-success-100 cursor-pointer transition-colors"
+                class="btn btn-soft-success btn-xs"
                 :disabled="isLoading"
                 @click="emit('activateGrant', g.id)"
               >
@@ -139,7 +144,7 @@ function openGrant(id: string) {
               <button
                 v-else-if="g.status === 'active' && can('fundraising:create_grant')"
                 type="button"
-                class="px-2.5 py-1 text-xs font-semibold rounded-sm border bg-error-50 text-error-800 border-error-200 hover:bg-error-100 cursor-pointer transition-colors"
+                class="btn btn-soft-danger btn-xs"
                 :disabled="isLoading"
                 @click="emit('closeGrant', g.id)"
               >

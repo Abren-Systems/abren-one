@@ -112,7 +112,7 @@ const { can } = usePermissions();
               <button
                 v-if="entry.status === 'draft' && can('finance:create_journal_entry')"
                 type="button"
-                class="btn-post px-2.5 py-1 text-xs font-semibold rounded-xs bg-primary text-inverted hover:bg-primary-700 cursor-pointer border-0 transition-colors"
+                class="btn-post btn btn-primary btn-xs"
                 :disabled="isLoading"
                 @click="emit('postEntry', entry.id)"
               >
@@ -121,7 +121,7 @@ const { can } = usePermissions();
               <button
                 v-if="entry.status === 'posted' && can('finance:reverse_entry')"
                 type="button"
-                class="btn-reverse px-2.5 py-1 text-xs font-semibold rounded-xs bg-error-50 text-error-800 border border-error-200 hover:bg-error-100 cursor-pointer transition-colors"
+                class="btn-reverse btn btn-soft-danger btn-xs"
                 :disabled="isLoading"
                 @click="emit('reverseEntry', entry)"
               >

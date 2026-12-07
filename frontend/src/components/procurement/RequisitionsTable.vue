@@ -4,6 +4,8 @@ import type {
   RequisitionFulfillment,
 } from "@/types/procurement";
 import { usePermissions } from "@/composables/usePermissions";
+import EmptyState from "@/components/common/EmptyState.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 
 defineProps<{
   requisitions: PurchaseRequisition[];
@@ -33,7 +35,10 @@ const { can } = usePermissions();
 <template>
   <div>
     <div class="toolbar mb-4">
-      <div></div>
+      <span v-if="requisitions.length > 0" class="text-xs text-muted">
+        {{ requisitions.length }} {{ requisitions.length === 1 ? "requisition" : "requisitions" }}
+      </span>
+      <div v-else></div>
       <button
         v-if="can('procurement:create_requisition')"
         type="button"
@@ -44,40 +49,39 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div class="card table-card" tabindex="0" role="region" aria-label="Purchase requisitions table">
+    <div v-if="requisitions.length === 0" class="empty-container py-4">
+      <EmptyState
+        title="No Requisitions Found"
+        message="No purchase requisitions have been raised yet. Create a requisition to request supplies or services."
+      />
+    </div>
+
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Purchase requisitions table">
       <table class="data-table">
         <thead>
           <tr>
             <th>Number</th>
             <th>Title</th>
             <th>Authorization</th>
-            <th>Est. Cost</th>
+            <th class="num-col">Est. Cost</th>
             <th>Date</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="requisitions.length === 0">
-            <td colspan="6" class="text-center text-muted py-8!">No purchase requisitions found.</td>
-          </tr>
           <tr v-for="r in requisitions" :key="r.id">
             <td class="code-cell">{{ r.requisition_number }}</td>
             <td><strong>{{ r.title }}</strong></td>
             <td>
-              <span
-                class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold"
-                :class="authStatusClasses[r.authorization_status] || 'bg-elevated text-toned border-default'"
-              >
-                {{ r.authorization_status.toUpperCase() }}
-              </span>
+              <StatusBadge :status="r.authorization_status" />
             </td>
-            <td class="font-mono">{{ r.currency }} {{ Number(r.total_estimated_cost).toFixed(2) }}</td>
-            <td>{{ new Date(r.created_at).toLocaleDateString() }}</td>
+            <td class="num-col font-mono">{{ r.currency }} {{ Number(r.total_estimated_cost).toFixed(2) }}</td>
+            <td class="tabular-nums">{{ new Date(r.created_at).toLocaleDateString() }}</td>
             <td>
-              <div class="flex gap-1.5">
+              <div class="flex gap-1.5 flex-wrap">
                 <button
                   type="button"
-                  class="px-2 py-1 text-xs font-medium rounded-xs border border-default bg-transparent text-highlighted hover:bg-elevated cursor-pointer"
+                  class="btn btn-secondary btn-xs"
                   @click="emit('view-requisition', r.id)"
                 >
                   View
@@ -85,7 +89,7 @@ const { can } = usePermissions();
                 <button
                   v-if="r.authorization_status === 'draft' && can('procurement:submit_requisition')"
                   type="button"
-                  class="btn btn-secondary btn-sm py-1 px-2 text-xs"
+                  class="btn btn-secondary btn-xs"
                   @click="emit('submit-requisition', r.id)"
                 >
                   Submit
@@ -93,7 +97,7 @@ const { can } = usePermissions();
                 <button
                   v-if="r.authorization_status === 'submitted' && can('procurement:approve_requisition')"
                   type="button"
-                  class="px-2 py-1 text-xs font-semibold rounded-xs border-0 bg-success-700 text-inverted hover:bg-success-800 cursor-pointer"
+                  class="btn btn-soft-success btn-xs"
                   @click="emit('approve-requisition', r.id)"
                 >
                   Approve
@@ -101,7 +105,7 @@ const { can } = usePermissions();
                 <button
                   v-if="r.authorization_status === 'submitted' && can('procurement:approve_requisition')"
                   type="button"
-                  class="px-2 py-1 text-xs font-semibold rounded-xs border border-error-200 bg-error-50 text-error-800 hover:bg-error-100 cursor-pointer"
+                  class="btn btn-soft-danger btn-xs"
                   @click="emit('reject-requisition', r.id)"
                 >
                   Reject

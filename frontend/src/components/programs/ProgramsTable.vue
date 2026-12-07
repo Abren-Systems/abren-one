@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Search } from "lucide-vue-next";
+import { Search, ArrowUpRight } from "lucide-vue-next";
 import type { Program } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -86,14 +86,19 @@ function openProgram(id: string) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in filteredPrograms" :key="p.id">
+          <tr v-for="p in filteredPrograms" :key="p.id" class="group/row">
             <td>
               <a
                 :href="`/programs/${p.id}`"
-                class="font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                class="inline-flex items-center gap-1.5 font-semibold text-highlighted hover:text-primary no-underline transition-colors"
                 @click.prevent="openProgram(p.id)"
               >
-                {{ p.name }}
+                <span>{{ p.name }}</span>
+                <ArrowUpRight
+                  :size="13"
+                  class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                  aria-hidden="true"
+                />
               </a>
             </td>
             <td>{{ p.description || "—" }}</td>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { ArrowLeft, MapPin, Phone, Plus } from "lucide-vue-next";
+import { MapPin, Phone, Plus } from "lucide-vue-next";
 import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import { usePermissions } from "@/composables/usePermissions";
 import { useToastStore } from "@/stores/toast";
@@ -69,6 +69,7 @@ onMounted(loadBeneficiaryDetail);
   <PageShell
     :title="beneficiary?.display_name || 'Beneficiary Profile'"
     :subtitle="beneficiary ? `ID: ${beneficiary.identification_number || 'Unassigned'} · ${beneficiary.beneficiary_type}` : 'Recipient profile'"
+    :back-to="{ label: 'Back to Profiles', to: '/beneficiaries' }"
     :error-message="errorMessage"
     :is-loading="isLoading"
     :is-empty="!beneficiary"
@@ -85,10 +86,6 @@ onMounted(loadBeneficiaryDetail);
     </template>
 
     <template #actions>
-      <router-link to="/beneficiaries" class="btn btn-secondary btn-sm no-underline">
-        <ArrowLeft :size="14" aria-hidden="true" />
-        <span>Back to Profiles</span>
-      </router-link>
       <button
         v-if="beneficiary && can('beneficiaries:record_delivery')"
         type="button"

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { GoodsReceiptNote } from "@/types/procurement";
+import EmptyState from "@/components/common/EmptyState.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
@@ -15,7 +17,14 @@ const { can } = usePermissions();
 
 <template>
   <div>
-    <div class="card table-card" tabindex="0" role="region" aria-label="Goods receipts table">
+    <div v-if="goodsReceipts.length === 0" class="empty-container py-4">
+      <EmptyState
+        title="No Goods Receipts"
+        message="No goods receipt notes recorded yet. Record deliveries directly from issued purchase orders."
+      />
+    </div>
+
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Goods receipts table">
       <table class="data-table">
         <thead>
           <tr>
@@ -28,37 +37,32 @@ const { can } = usePermissions();
           </tr>
         </thead>
         <tbody>
-          <tr v-if="goodsReceipts.length === 0">
-            <td colspan="6" class="text-center text-muted py-8!">No goods receipt notes recorded.</td>
-          </tr>
           <tr v-for="g in goodsReceipts" :key="g.id">
             <td class="code-cell"><strong>{{ g.receipt_number }}</strong></td>
-            <td>{{ g.order_number }}</td>
-            <td>{{ g.receipt_type.toUpperCase() }}</td>
-            <td>{{ g.received_date }}</td>
+            <td class="code-cell">{{ g.order_number }}</td>
+            <td class="uppercase text-xs font-medium text-muted">{{ g.receipt_type }}</td>
+            <td class="tabular-nums">{{ g.received_date }}</td>
             <td>
-              <span
-                v-if="g.is_fully_inspected"
-                class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-success-50 text-success-800 border border-success-200"
-              >
-                {{ g.has_rejections ? "INSPECTED (REJECTIONS)" : "INSPECTED (ACCEPTED)" }}
-              </span>
-              <span
-                v-else
-                class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-warning-50 text-warning-800 border border-warning-200"
-              >
-                PENDING INSPECTION
-              </span>
+              <StatusBadge
+                :status="
+                  g.is_fully_inspected
+                    ? g.has_rejections
+                      ? 'partial'
+                      : 'inspected'
+                    : 'pending_inspection'
+                "
+              />
             </td>
             <td>
               <button
                 v-if="!g.is_fully_inspected && can('procurement:inspect_receipt')"
                 type="button"
-                class="btn btn-primary btn-sm py-1 px-2.5 text-xs"
+                class="btn btn-primary btn-xs"
                 @click="emit('inspect-grn', g)"
               >
                 Inspect & Reconcile
               </button>
+              <span v-else class="text-xs text-dimmed">—</span>
             </td>
           </tr>
         </tbody>

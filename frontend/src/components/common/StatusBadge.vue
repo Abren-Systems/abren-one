@@ -16,6 +16,8 @@ const variantClass = computed(() => {
     case "posted":
     case "received":
     case "inspected":
+    case "issued":
+    case "adequate":
     case "delivered":
       return "badge-success bg-success-50 text-success-800 border-success-200";
 
@@ -25,6 +27,8 @@ const variantClass = computed(() => {
     case "planned":
     case "partial":
     case "pending":
+    case "pending_inspection":
+    case "low_stock":
       return "badge-warning bg-warning-50 text-warning-800 border-warning-200";
 
     case "rejected":
@@ -33,6 +37,7 @@ const variantClass = computed(() => {
     case "reversed":
     case "expired":
     case "damaged":
+    case "deactivated":
       return "badge-danger bg-error-50 text-error-800 border-error-200";
 
     case "closed":

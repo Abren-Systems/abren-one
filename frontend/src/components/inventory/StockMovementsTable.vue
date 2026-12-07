@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-vue-next";
 import type { StockLedgerEntry, WarehouseSummary } from "@/types/inventory";
+import EmptyState from "@/components/common/EmptyState.vue";
 import { usePermissions } from "@/composables/usePermissions";
 
 const props = defineProps<{
@@ -106,7 +107,18 @@ const { can } = usePermissions();
       </div>
     </div>
 
-    <div class="card table-card" tabindex="0" role="region" aria-label="Stock movements ledger table">
+    <div v-if="filteredLedger.length === 0" class="empty-container py-4">
+      <EmptyState
+        title="No Stock Movements"
+        :message="
+          ledgerEntries.length === 0
+            ? 'No stock ledger movements posted yet. Receive goods or record a transfer, issue, or adjustment above.'
+            : 'No movements match your selected warehouse filter.'
+        "
+      />
+    </div>
+
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Stock movements ledger table">
       <table class="data-table">
         <thead>
           <tr>
@@ -122,11 +134,8 @@ const { can } = usePermissions();
           </tr>
         </thead>
         <tbody>
-          <tr v-if="filteredLedger.length === 0">
-            <td colspan="9" class="text-center text-muted py-8!">No stock ledger movements posted.</td>
-          </tr>
           <tr v-for="e in filteredLedger" :key="e.id">
-            <td>{{ e.transaction_date }}</td>
+            <td class="tabular-nums">{{ e.transaction_date }}</td>
             <td class="font-mono">
               <a
                 href="#"
@@ -137,7 +146,7 @@ const { can } = usePermissions();
               </a>
             </td>
             <td>
-              <span class="inline-flex px-2 py-0.5 rounded-full bg-elevated border border-default text-toned text-xs font-semibold capitalize">
+              <span class="pill-badge capitalize">
                 {{ e.transaction_type.replace(/_/g, " ") }}
               </span>
             </td>
@@ -154,7 +163,7 @@ const { can } = usePermissions();
             <td>
               <button
                 type="button"
-                class="px-2 py-1 text-xs font-medium rounded-xs border border-default bg-transparent text-highlighted hover:bg-elevated cursor-pointer"
+                class="btn btn-secondary btn-xs"
                 @click="emit('view-transaction', e.transaction_id)"
               >
                 View

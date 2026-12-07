@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { ArrowLeft } from "lucide-vue-next";
 import { fundraisingApi } from "@/api/modules/fundraising";
 import { usePermissions } from "@/composables/usePermissions";
 import { useToastStore } from "@/stores/toast";
@@ -100,6 +99,7 @@ onMounted(loadGrantDetail);
   <PageShell
     :title="grant?.title || 'Grant Details'"
     :subtitle="grant ? `${grant.donor_name} · Ref ${grant.reference_code}` : 'Funding agreement profile'"
+    :back-to="{ label: 'Back to Grants', to: '/fundraising/grants' }"
     :error-message="errorMessage"
     :is-loading="isLoading"
     :is-empty="!grant"
@@ -110,10 +110,6 @@ onMounted(loadGrantDetail);
     </template>
 
     <template #actions>
-      <router-link to="/fundraising/grants" class="btn btn-secondary btn-sm no-underline">
-        <ArrowLeft :size="14" aria-hidden="true" />
-        <span>Back to Grants</span>
-      </router-link>
       <button
         v-if="grant?.status === 'proposed' && can('fundraising:create_grant')"
         type="button"
