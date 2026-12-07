@@ -97,4 +97,45 @@ describe("useOrganizations composable", () => {
     expect(createSpy).toHaveBeenCalledWith({ name: "Logistics", code: "LOG" });
     expect(successMessage.value).toBe('Department "Logistics" created successfully.');
   });
+
+  it("adds, activates, suspends, and revokes members and refreshes state", async () => {
+    const addSpy = vi
+      .spyOn(organizationsApi, "addMember")
+      .mockResolvedValue({ membership_id: "mem-2" });
+    const activateSpy = vi
+      .spyOn(organizationsApi, "activateMember")
+      .mockResolvedValue({ membership_id: "mem-2", status: "active" });
+    const suspendSpy = vi
+      .spyOn(organizationsApi, "suspendMember")
+      .mockResolvedValue({ membership_id: "mem-2", status: "suspended" });
+    const revokeSpy = vi
+      .spyOn(organizationsApi, "revokeMember")
+      .mockResolvedValue({ membership_id: "mem-2", status: "revoked" });
+
+    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue([]);
+    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue([]);
+    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue(mockMembers);
+
+    const { addMember, activateMember, suspendMember, revokeMember, successMessage } =
+      useOrganizations();
+
+    await addMember({ user_id: "550e8400-e29b-41d4-a716-446655440000", role: "staff" });
+    expect(addSpy).toHaveBeenCalledWith({
+      user_id: "550e8400-e29b-41d4-a716-446655440000",
+      role: "staff",
+    });
+    expect(successMessage.value).toBe("Member added to organization.");
+
+    await suspendMember("mem-2");
+    expect(suspendSpy).toHaveBeenCalledWith("mem-2");
+    expect(successMessage.value).toBe("Membership suspended.");
+
+    await activateMember("mem-2");
+    expect(activateSpy).toHaveBeenCalledWith("mem-2");
+    expect(successMessage.value).toBe("Membership activated.");
+
+    await revokeMember("mem-2");
+    expect(revokeSpy).toHaveBeenCalledWith("mem-2");
+    expect(successMessage.value).toBe("Membership revoked.");
+  });
 });

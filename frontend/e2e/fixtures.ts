@@ -357,6 +357,38 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
 
     // Members
     if (path.includes("/organizations/members/")) {
+      const actionMatch = path.match(/\/organizations\/members\/([^/]+)\/(activate|suspend|revoke)\/?$/);
+      if (method === "POST" && actionMatch) {
+        const [, id, action] = actionMatch;
+        const target = members.find((m) => m.membership_id === id);
+        if (target) {
+          target.status = action === "activate" ? "active" : action === "suspend" ? "suspended" : "revoked";
+          target.is_active = action === "activate";
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ membership_id: id, status: target?.status ?? action }),
+        });
+      }
+      if (method === "POST") {
+        const body = route.request().postDataJSON();
+        const newMem = {
+          membership_id: `mem-${Date.now()}`,
+          user_id: body.user_id,
+          username: "field.coordinator",
+          email: "coordinator@abren.org",
+          role: body.role || "member",
+          status: "active",
+          is_active: true,
+        };
+        members.push(newMem);
+        return route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify({ membership_id: newMem.membership_id }),
+        });
+      }
       return route.fulfill({
         status: 200,
         contentType: "application/json",

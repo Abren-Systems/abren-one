@@ -27,6 +27,7 @@ const variantClass = computed(() => {
     case "planned":
     case "partial":
     case "pending":
+    case "invited":
     case "pending_inspection":
     case "low_stock":
       return "badge-warning bg-warning-50 text-warning-800 border-warning-200";
@@ -34,6 +35,7 @@ const variantClass = computed(() => {
     case "rejected":
     case "cancelled":
     case "suspended":
+    case "revoked":
     case "reversed":
     case "expired":
     case "damaged":

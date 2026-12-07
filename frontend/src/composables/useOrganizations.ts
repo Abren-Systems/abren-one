@@ -1,6 +1,10 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { organizationsApi } from "@/api/modules/organizations";
-import type { CreateBranchPayload, CreateDepartmentPayload } from "@/api/modules/organizations";
+import type {
+  AddMemberPayload,
+  CreateBranchPayload,
+  CreateDepartmentPayload,
+} from "@/api/modules/organizations";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import type { Branch, Department, Member } from "@/types/organization";
@@ -90,6 +94,63 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
     }
   }
 
+  async function runMemberAction<T>(
+    action: () => Promise<T>,
+    successMsg: string,
+    fallbackError: string
+  ): Promise<T> {
+    isLoading.value = true;
+    errorMessage.value = null;
+    successMessage.value = null;
+
+    try {
+      const res = await action();
+      successMessage.value = successMsg;
+      toastStore.success(successMessage.value);
+      await loadData();
+      return res;
+    } catch (err: unknown) {
+      const error = err as any;
+      errorMessage.value = error?.data?.detail || error.message || fallbackError;
+      toastStore.error(errorMessage.value);
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  function addMember(payload: AddMemberPayload) {
+    return runMemberAction(
+      () => organizationsApi.addMember(payload),
+      "Member added to organization.",
+      "Failed to add member."
+    );
+  }
+
+  function activateMember(membershipId: string) {
+    return runMemberAction(
+      () => organizationsApi.activateMember(membershipId),
+      "Membership activated.",
+      "Failed to activate membership."
+    );
+  }
+
+  function suspendMember(membershipId: string) {
+    return runMemberAction(
+      () => organizationsApi.suspendMember(membershipId),
+      "Membership suspended.",
+      "Failed to suspend membership."
+    );
+  }
+
+  function revokeMember(membershipId: string) {
+    return runMemberAction(
+      () => organizationsApi.revokeMember(membershipId),
+      "Membership revoked.",
+      "Failed to revoke membership."
+    );
+  }
+
   function clearMessages() {
     errorMessage.value = null;
     successMessage.value = null;
@@ -118,6 +179,10 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
     loadData,
     createBranch,
     createDepartment,
+    addMember,
+    activateMember,
+    suspendMember,
+    revokeMember,
     clearMessages,
   };
 }
