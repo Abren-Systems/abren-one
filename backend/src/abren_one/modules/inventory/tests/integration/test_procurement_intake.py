@@ -463,10 +463,9 @@ class TestProcurementToInventoryIntake:
 
     def test_receive_purchase_api_endpoint(self) -> None:
         """Test REST API endpoint POST /api/v1/inventory/transactions/receive-purchase/."""
-        from django.contrib.auth import get_user_model
+        from abren_one.platform.identity.models import User
 
-        user_cls = get_user_model()
-        user = user_cls.objects.create_user(
+        user = User.objects.create_user(
             username=f"admin_{uuid4().hex[:8]}",
             email=f"admin_{uuid4().hex[:8]}@example.com",
             password="testpassword",
@@ -488,6 +487,7 @@ class TestProcurementToInventoryIntake:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert get_res.status_code == status.HTTP_200_OK
+        assert isinstance(get_res.data, list)
         assert len(get_res.data) >= 1
 
         # POST intake
@@ -513,5 +513,6 @@ class TestProcurementToInventoryIntake:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert post_res.status_code == status.HTTP_201_CREATED
+        assert isinstance(post_res.data, dict)
         assert post_res.data["total_quantity"] == "25.00"
         assert post_res.data["goods_receipt_id"] == str(self.grn_id)

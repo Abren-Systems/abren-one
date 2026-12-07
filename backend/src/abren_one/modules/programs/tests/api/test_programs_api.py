@@ -1,7 +1,6 @@
 import uuid
 
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -11,8 +10,7 @@ from abren_one.modules.organizations.public import (
 )
 from abren_one.modules.programs.models import Program
 from abren_one.platform.common.context import ActorType, ExecutionContext
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -51,6 +49,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert create_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(create_resp.data, dict)
         program_id = create_resp.data["program_id"]
 
         # List programs
@@ -59,6 +58,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["name"] == "Clean Water Project"
 
@@ -68,6 +68,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["name"] == "Clean Water Project"
         assert detail_resp.data["start_date"] == "2026-01-01"
         assert detail_resp.data["end_date"] == "2026-12-31"
@@ -101,6 +102,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         names = [p["name"] for p in list_resp.data]
         assert "Confidential Org B Initiative" not in names
 
@@ -120,6 +122,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_200_OK
+        assert isinstance(resp.data, dict)
         assert resp.data["status"] == "completed"
 
         prog.refresh_from_db()
@@ -142,6 +145,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert create_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(create_resp.data, dict)
         project_id = create_resp.data["project_id"]
 
         # List projects
@@ -150,6 +154,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["id"] == str(project_id)
         assert list_resp.data[0]["name"] == "School Construction"
@@ -160,6 +165,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["name"] == "School Construction"
         assert detail_resp.data["status"] == "planning"
 
@@ -171,6 +177,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert patch_resp.status_code == status.HTTP_200_OK
+        assert isinstance(patch_resp.data, dict)
         assert patch_resp.data["status"] == "in_progress"
 
     def test_activity_api_lifecycle(self) -> None:
@@ -195,6 +202,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert create_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(create_resp.data, dict)
         activity_id = create_resp.data["activity_id"]
 
         # List activities
@@ -203,6 +211,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["id"] == str(activity_id)
 
@@ -212,6 +221,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["name"] == "Site Survey"
         assert detail_resp.data["status"] == "pending"
 
@@ -223,6 +233,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert patch_resp.status_code == status.HTTP_200_OK
+        assert isinstance(patch_resp.data, dict)
         assert patch_resp.data["status"] == "in_progress"
 
     def test_cross_tenant_project_and_activity_isolation(self) -> None:
@@ -321,6 +332,7 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_200_OK
+        assert isinstance(resp.data, list)
         names = [p["name"] for p in resp.data]
         assert "Program Alpha" in names
         assert "Program Gamma" in names
@@ -332,4 +344,5 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_paginated.status_code == status.HTTP_200_OK
+        assert isinstance(resp_paginated.data, list)
         assert len(resp_paginated.data) == 1

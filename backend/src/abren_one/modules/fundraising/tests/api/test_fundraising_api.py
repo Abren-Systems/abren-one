@@ -1,7 +1,6 @@
 import uuid
 
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -11,8 +10,7 @@ from abren_one.modules.organizations.public import (
     create_organization,
 )
 from abren_one.platform.common.context import ActorType, ExecutionContext
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -50,6 +48,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
         donor_id = resp.data["donor_id"]
 
         # Detail
@@ -58,6 +57,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["name"] == "Global Giving"
         assert detail_resp.data["donor_type"] == "foundation"
 
@@ -67,6 +67,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["id"] == donor_id
 
@@ -91,6 +92,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
         grant_id = resp.data["grant_id"]
 
         detail_resp = self.client.get(
@@ -98,6 +100,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["title"] == "Global Health Grant"
         assert detail_resp.data["reference_code"] == "GHG-2026-01"
         assert detail_resp.data["status"] == "proposed"
@@ -123,6 +126,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert create_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(create_resp.data, dict)
         grant_id = create_resp.data["grant_id"]
 
         # Award grant
@@ -133,6 +137,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert award_resp.status_code == status.HTTP_200_OK
+        assert isinstance(award_resp.data, dict)
         assert award_resp.data["status"] == "awarded"
 
         # Activate grant
@@ -143,6 +148,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert activate_resp.status_code == status.HTTP_200_OK
+        assert isinstance(activate_resp.data, dict)
         assert activate_resp.data["status"] == "active"
 
         # Close grant
@@ -153,6 +159,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert close_resp.status_code == status.HTTP_200_OK
+        assert isinstance(close_resp.data, dict)
         assert close_resp.data["status"] == "closed"
 
     def test_record_and_list_donations(self) -> None:
@@ -174,6 +181,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
         donation_id = resp.data["donation_id"]
 
         list_resp = self.client.get(
@@ -181,6 +189,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["id"] == donation_id
         assert list_resp.data[0]["donor_name"] == "Individual Supporter"
@@ -214,6 +223,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 0
 
     def test_cross_tenant_grant_isolation(self) -> None:
@@ -254,6 +264,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 0
 
         # 2. Directly retrieving Org B grant via Org A context returns 404
@@ -297,6 +308,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 0
 
     def test_missing_tenant_header_fails_closed(self) -> None:
@@ -365,6 +377,7 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_200_OK
+        assert isinstance(resp.data, list)
         assert len(resp.data) == 1
         assert resp.data[0]["name"] == "Donor Org 1"
 
@@ -374,4 +387,5 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_pag.status_code == status.HTTP_200_OK
+        assert isinstance(resp_pag.data, list)
         assert len(resp_pag.data) == 2

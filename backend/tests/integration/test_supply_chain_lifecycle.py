@@ -22,7 +22,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from abren_one.modules.finance.public import (
@@ -116,6 +115,7 @@ from abren_one.modules.programs.public import (
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.authorization.roles import Role
 from abren_one.platform.common.context import ActorType, ExecutionContext
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -123,12 +123,11 @@ class TestSupplyChainLifecycleWorkflow:
     """Verifies that an NGO can run its full supply-chain lifecycle across all modules."""
 
     def test_full_supply_chain_pipeline(self) -> None:
-        user_model = get_user_model()
-        user_director = user_model.objects.create_user(
+        user_director = User.objects.create_user(
             username=f"director_{uuid.uuid4().hex[:8]}",
             password="testpassword123",
         )
-        user_approver = user_model.objects.create_user(
+        user_approver = User.objects.create_user(
             username=f"approver_{uuid.uuid4().hex[:8]}",
             password="testpassword123",
         )

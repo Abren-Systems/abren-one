@@ -3,7 +3,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from django.contrib.auth import get_user_model
 
 from abren_one.modules.fundraising.application.commands.activate_grant import (
     ActivateGrantInput,
@@ -81,8 +80,7 @@ from abren_one.modules.programs.public import (
 )
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.common.context import ActorType, ExecutionContext
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db

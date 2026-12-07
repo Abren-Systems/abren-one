@@ -1,5 +1,6 @@
 import uuid
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from django.http import HttpResponse
@@ -32,12 +33,12 @@ class TestExtractOrganizationId:
     def test_extract_valid_id_from_headers(self) -> None:
         factory = RequestFactory()
         org_id = uuid.uuid4()
-        request = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
+        request: Any = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
         assert extract_organization_id(request) == org_id
 
     def test_extract_missing_returns_none(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         assert extract_organization_id(request) is None
 
     def test_extract_invalid_raises_error(self) -> None:
@@ -51,7 +52,7 @@ class TestTenantContextMiddleware:
     def test_middleware_attaches_requested_org_and_cleans_up(self) -> None:
         factory = RequestFactory()
         org_id = uuid.uuid4()
-        request = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
+        request: Any = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
 
         context_during_request = None
 
@@ -70,7 +71,7 @@ class TestTenantContextMiddleware:
 
     def test_middleware_handles_malformed_header(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/", headers={HEADER_ORGANIZATION_ID: "malformed"})
+        request: Any = factory.get("/", headers={HEADER_ORGANIZATION_ID: "malformed"})
 
         def get_response(req):
             return HttpResponse("ok")
@@ -85,7 +86,7 @@ class TestTenantContextMiddleware:
 class TestHasOrganizationContextPermission:
     def test_unauthenticated_user_denied(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.user = SimpleNamespace(is_authenticated=False)
 
         perm = HasOrganizationContext()
@@ -93,7 +94,7 @@ class TestHasOrganizationContextPermission:
 
     def test_missing_header_denied(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.user = SimpleNamespace(is_authenticated=True, id=uuid.uuid4())
 
         perm = HasOrganizationContext()
@@ -102,7 +103,7 @@ class TestHasOrganizationContextPermission:
 
     def test_malformed_header_denied(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/", headers={HEADER_ORGANIZATION_ID: "bad"})
+        request: Any = factory.get("/", headers={HEADER_ORGANIZATION_ID: "bad"})
         request.user = SimpleNamespace(is_authenticated=True, id=uuid.uuid4())
 
         perm = HasOrganizationContext()
@@ -113,7 +114,7 @@ class TestHasOrganizationContextPermission:
         factory = RequestFactory()
         org_id = uuid.uuid4()
         user_id = uuid.uuid4()
-        request = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
+        request: Any = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
         request.user = SimpleNamespace(is_authenticated=True, id=user_id)
 
         register_membership_verifier(DummyVerifier({}))
@@ -126,7 +127,7 @@ class TestHasOrganizationContextPermission:
         factory = RequestFactory()
         org_id = uuid.uuid4()
         user_id = uuid.uuid4()
-        request = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
+        request: Any = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
         request.user = SimpleNamespace(is_authenticated=True, id=user_id)
 
         info = MembershipInfo(
@@ -146,7 +147,7 @@ class TestHasOrganizationContextPermission:
         factory = RequestFactory()
         org_id = uuid.uuid4()
         user_id = uuid.uuid4()
-        request = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
+        request: Any = factory.get("/", headers={HEADER_ORGANIZATION_ID: str(org_id)})
         request.user = SimpleNamespace(is_authenticated=True, id=user_id)
 
         info = MembershipInfo(

@@ -1,7 +1,6 @@
 import uuid
 
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -13,8 +12,7 @@ from abren_one.modules.organizations.public import (
 )
 from abren_one.platform.authorization.roles import Role
 from abren_one.platform.common.context import ActorType, ExecutionContext
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -76,6 +74,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
         cat_id = resp.data["category_id"]
 
         # List categories
@@ -84,6 +83,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) >= 1
         assert any(str(c["id"]) == str(cat_id) for c in list_resp.data)
 
@@ -93,6 +93,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert pag_resp.status_code == status.HTTP_200_OK
+        assert isinstance(pag_resp.data, list)
         assert len(pag_resp.data) == 1
 
     def test_item_api_lifecycle(self) -> None:
@@ -103,6 +104,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(cat_resp.data, dict)
         cat_id = cat_resp.data["category_id"]
 
         # Create item
@@ -122,6 +124,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert item_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(item_resp.data, dict)
         item_id = item_resp.data["item_id"]
 
         # Add batch
@@ -142,6 +145,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["name"] == "Pulse Oximeter"
         assert len(detail_resp.data["batches"]) == 1
 
@@ -153,6 +157,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert update_resp.status_code == status.HTTP_200_OK
+        assert isinstance(update_resp.data, dict)
         assert update_resp.data["name"] == "Pulse Oximeter (Digital LED)"
 
     def test_warehouse_api_lifecycle(self) -> None:
@@ -169,6 +174,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert wh_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(wh_resp.data, dict)
         wh_id = wh_resp.data["warehouse_id"]
 
         # Add storage location
@@ -186,6 +192,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["code"] == "WH-DIR"
         assert len(detail_resp.data["locations"]) == 1
 
@@ -231,6 +238,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(cat_resp.data, dict)
         item_resp = self.client.post(
             "/api/v1/inventory/items/",
             {
@@ -241,6 +249,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(item_resp.data, dict)
         item_id = item_resp.data["item_id"]
 
         # Create Org B
@@ -274,6 +283,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(cat_resp.data, dict)
         item_resp = self.client.post(
             "/api/v1/inventory/items/",
             {
@@ -286,6 +296,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(item_resp.data, dict)
         item_id = item_resp.data["item_id"]
 
         wh_resp = self.client.post(
@@ -294,6 +305,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(wh_resp.data, dict)
         wh_id = wh_resp.data["warehouse_id"]
 
         # 1. Opening stock receipt
@@ -315,6 +327,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert open_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(open_resp.data, dict)
         assert str(open_resp.data["total_quantity"]) == "200.00"
 
         # 2. Donation receipt
@@ -337,6 +350,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert don_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(don_resp.data, dict)
         assert don_resp.data["donor_name"] == "UNICEF Ethiopia"
 
         # 3. Check stock balances
@@ -345,6 +359,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert bal_resp.status_code == status.HTTP_200_OK
+        assert isinstance(bal_resp.data, list)
         assert len(bal_resp.data) == 1
         assert bal_resp.data[0]["quantity_on_hand"] == "250.00"
 
@@ -354,6 +369,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert rec_resp.status_code == status.HTTP_200_OK
+        assert isinstance(rec_resp.data, dict)
         assert rec_resp.data["is_healthy"] is True
         assert rec_resp.data["discrepancies_count"] == 0
 
@@ -365,6 +381,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(cat_resp.data, dict)
         item_resp = self.client.post(
             "/api/v1/inventory/items/",
             {
@@ -377,6 +394,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(item_resp.data, dict)
         item_id = item_resp.data["item_id"]
 
         wh1_resp = self.client.post(
@@ -385,6 +403,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(wh1_resp.data, dict)
         wh1_id = wh1_resp.data["warehouse_id"]
 
         wh2_resp = self.client.post(
@@ -393,6 +412,7 @@ class TestInventoryAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(wh2_resp.data, dict)
         wh2_id = wh2_resp.data["warehouse_id"]
 
         # Intake 100 units at WH1
@@ -420,6 +440,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert trf_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(trf_resp.data, dict)
         trf_id = trf_resp.data["transaction_id"]
 
         # 2. Issue 20 from WH1
@@ -448,6 +469,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert adj_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(adj_resp.data, dict)
         assert str(adj_resp.data["net_quantity_delta"]) == "5.00"
 
         # 4. Write off 5 at WH1
@@ -471,6 +493,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert ledger_resp.status_code == status.HTTP_200_OK
+        assert isinstance(ledger_resp.data, list)
         assert len(ledger_resp.data) >= 5
 
         # 6. Transaction detail
@@ -479,6 +502,7 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert len(detail_resp.data["entries"]) == 2
 
         # 7. Stock alerts (reorder threshold is 80, WH1 has 50 -> low stock alert)
@@ -487,4 +511,5 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert alerts_resp.status_code == status.HTTP_200_OK
+        assert isinstance(alerts_resp.data, dict)
         assert len(alerts_resp.data["reorder_alerts"]) >= 1

@@ -1,11 +1,9 @@
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
 from abren_one.modules.organizations.models import Branch, Membership, Organization
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -22,6 +20,7 @@ class TestOrganizationsAPI:
             format="json",
         )
         assert response.status_code == status.HTTP_201_CREATED
+        assert isinstance(response.data, dict)
         assert "organization_id" in response.data
         assert response.data["slug"] == "new-ngo"
 
@@ -40,6 +39,7 @@ class TestOrganizationsAPI:
 
         response = self.client.get("/api/v1/organizations/")
         assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, list)
         assert len(response.data) == 2
         names = [o["name"] for o in response.data]
         assert "Alpha Org" in names
@@ -55,6 +55,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, dict)
         assert response.data["name"] == "My Org"
         assert response.data["slug"] == "my-org"
 
@@ -105,6 +106,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org_a.id),
         )
         assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, list)
         branch_codes = [b["code"] for b in response.data]
         assert "BA-1" in branch_codes
         assert "BB-1" not in branch_codes
@@ -164,6 +166,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, list)
         assert len(response.data) == 1
         assert response.data[0]["organization_id"] == str(org.id)
 
@@ -190,6 +193,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
         dept_id = resp.data["department_id"]
 
         # 2. List departments
@@ -198,6 +202,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["name"] == "Human Resources"
         assert list_resp.data[0]["code"] == "HR"
@@ -209,6 +214,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["id"] == str(dept_id)
         assert detail_resp.data["name"] == "Human Resources"
 
@@ -230,6 +236,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org_a.id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 0
 
         # Org A cannot retrieve Org B's department by ID (fails with 404)
@@ -275,6 +282,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp.status_code == status.HTTP_200_OK
+        assert isinstance(resp.data, list)
         assert len(resp.data) == 2
 
         # Filter: is_active=false
@@ -283,6 +291,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp_inactive.status_code == status.HTTP_200_OK
+        assert isinstance(resp_inactive.data, list)
         assert len(resp_inactive.data) == 1
         assert resp_inactive.data[0]["code"] == "BI-1"
 
@@ -299,6 +308,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp.status_code == status.HTTP_200_OK
+        assert isinstance(resp.data, list)
         assert len(resp.data) == 1
         assert resp.data[0]["username"] == "staff_user"
 
@@ -308,5 +318,6 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp_status.status_code == status.HTTP_200_OK
+        assert isinstance(resp_status.data, list)
         assert len(resp_status.data) == 1
         assert resp_status.data[0]["username"] == "api_user"

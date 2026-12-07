@@ -2,7 +2,6 @@ import uuid
 from datetime import date
 
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -14,8 +13,7 @@ from abren_one.modules.organizations.public import (
 )
 from abren_one.platform.authorization.roles import Role
 from abren_one.platform.common.context import ActorType, ExecutionContext
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -92,6 +90,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert create_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(create_resp.data, dict)
         vendor_id = create_resp.data["vendor_id"]
 
         # List vendors
@@ -100,6 +99,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["name"] == "Global Medical Supplies"
 
@@ -109,6 +109,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["default_payment_terms"] == "Net 30"
 
         # Update vendor
@@ -128,6 +129,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert deact_resp.status_code == status.HTTP_200_OK
+        assert isinstance(deact_resp.data, dict)
         assert deact_resp.data["is_active"] is False
 
     def test_full_procurement_workflow_via_api(self) -> None:
@@ -138,6 +140,7 @@ class TestProcurementAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(v_resp.data, dict)
         vendor_id = v_resp.data["vendor_id"]
 
         # 2. Staff user creates Purchase Requisition
@@ -161,6 +164,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert pr_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(pr_resp.data, dict)
         req_id = pr_resp.data["requisition_id"]
 
         # 3. Staff submits requisition
@@ -169,6 +173,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert sub_resp.status_code == status.HTTP_200_OK
+        assert isinstance(sub_resp.data, dict)
         assert sub_resp.data["authorization_status"] == "submitted"
 
         # 4. Owner approves requisition
@@ -177,6 +182,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert app_resp.status_code == status.HTTP_200_OK
+        assert isinstance(app_resp.data, dict)
         assert app_resp.data["authorization_status"] == "approved"
 
         # Check fulfillment endpoint (derived)
@@ -185,12 +191,14 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert fulf_resp.status_code == status.HTTP_200_OK
+        assert isinstance(fulf_resp.data, dict)
         assert fulf_resp.data["fulfillment_position"] == "NOT_ORDERED"
 
         req_detail = self.client.get(
             f"/api/v1/procurement/requisitions/{req_id}/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(req_detail.data, dict)
         req_item_id = req_detail.data["items"][0]["id"]
 
         # 5. Create Purchase Order with allocation
@@ -218,6 +226,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert po_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(po_resp.data, dict)
         order_id = po_resp.data["order_id"]
 
         # 6. Issue Purchase Order
@@ -226,6 +235,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert issue_resp.status_code == status.HTTP_200_OK
+        assert isinstance(issue_resp.data, dict)
         assert issue_resp.data["status"] == "issued"
         assert issue_resp.data["payment_terms"] == "Net 30"
 
@@ -233,6 +243,7 @@ class TestProcurementAPI:
             f"/api/v1/procurement/orders/{order_id}/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(po_detail.data, dict)
         po_item_id = po_detail.data["items"][0]["id"]
 
         # Check delivery position before receipt
@@ -241,6 +252,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert pos_resp.status_code == status.HTTP_200_OK
+        assert isinstance(pos_resp.data, dict)
         assert pos_resp.data["delivery_position"] == "NOT_DELIVERED"
 
         # 7. Record Goods Receipt
@@ -261,6 +273,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert grn_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(grn_resp.data, dict)
         grn_id = grn_resp.data["receipt_id"]
         assert grn_resp.data["goods_receipt_id"] == grn_id
 
@@ -268,6 +281,7 @@ class TestProcurementAPI:
             f"/api/v1/procurement/receipts/{grn_id}/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(grn_detail.data, dict)
         grn_item_id = grn_detail.data["items"][0]["id"]
 
         # 8. Inspect Goods Receipt
@@ -287,6 +301,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert insp_resp.status_code == status.HTTP_200_OK
+        assert isinstance(insp_resp.data, dict)
         assert insp_resp.data["is_fully_inspected"] is True
         assert insp_resp.data["has_rejections"] is True
 
@@ -295,6 +310,7 @@ class TestProcurementAPI:
             f"/api/v1/procurement/orders/{order_id}/delivery-position/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(pos_resp2.data, dict)
         assert pos_resp2.data["delivery_position"] == "PARTIALLY_DELIVERED"
 
         # 9. Explicitly close purchase order
@@ -303,6 +319,7 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert close_resp.status_code == status.HTTP_200_OK
+        assert isinstance(close_resp.data, dict)
         assert close_resp.data["status"] == "closed"
 
     def test_rbac_denial(self) -> None:
@@ -348,6 +365,8 @@ class TestProcurementAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert pr_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(pr_resp.data, dict)
         req_id = pr_resp.data["requisition_id"]
         self.client.post(
             f"/api/v1/procurement/requisitions/{req_id}/submit/",
@@ -375,6 +394,7 @@ class TestProcurementAPI:
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(v_resp.data, dict)
         vendor_id = v_resp.data["vendor_id"]
 
         # Create Org B

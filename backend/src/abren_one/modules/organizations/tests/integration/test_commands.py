@@ -1,7 +1,6 @@
 import uuid
 
 import pytest
-from django.contrib.auth import get_user_model
 
 from abren_one.modules.organizations.application.commands.activate_membership import (
     ActivateMembershipInput,
@@ -71,8 +70,7 @@ from abren_one.modules.organizations.domain.value_objects import (
 )
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.common.context import ActorType, ExecutionContext
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db

@@ -1,7 +1,6 @@
 import uuid
 
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -11,8 +10,7 @@ from abren_one.modules.organizations.public import (
     create_organization,
 )
 from abren_one.platform.common.context import ActorType, ExecutionContext
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -53,6 +51,7 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
         ben_id = resp.data["beneficiary_id"]
 
         # Detail
@@ -61,6 +60,7 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["display_name"] == "Tariq Al-Mansour"
         assert detail_resp.data["vulnerability_level"] == "high"
 
@@ -70,6 +70,7 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["id"] == ben_id
 
@@ -86,6 +87,7 @@ class TestBeneficiariesAPI:
             f"/api/v1/beneficiaries/{ben_id}/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
+        assert isinstance(detail_resp2.data, dict)
         assert detail_resp2.data["vulnerability_level"] == "critical"
 
     def test_record_and_list_service_deliveries(self) -> None:
@@ -110,6 +112,7 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
         deliv_id = resp.data["delivery_id"]
 
         # Detail
@@ -118,6 +121,7 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["service_type"] == "medical_support"
         assert detail_resp.data["beneficiary_name"] == "Sara Ibrahim"
 
@@ -127,6 +131,7 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
         assert list_resp.data[0]["id"] == deliv_id
 
@@ -167,6 +172,7 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 0
 
         # 2. Detail access to Org B beneficiary as Org A returns 404
@@ -182,6 +188,7 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert deliv_list.status_code == status.HTTP_200_OK
+        assert isinstance(deliv_list.data, list)
         assert len(deliv_list.data) == 0
 
         # 4. Detail access to Org B delivery as Org A returns 404

@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 
 from django.test import RequestFactory
 
@@ -33,7 +34,7 @@ class TestAuthorizationEvaluator:
 class TestAuthorizationPermissions:
     def test_require_role_factory_grants_allowed_role(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.org_context = OrganizationContext(
             organization_id=uuid.uuid4(),
             role="admin",
@@ -41,11 +42,12 @@ class TestAuthorizationPermissions:
 
         perm_class = require_role("owner", "admin")
         perm = perm_class()
-        assert perm.has_permission(request, None) is True
+        dummy_view: Any = None
+        assert perm.has_permission(request, dummy_view) is True
 
     def test_require_role_factory_denies_disallowed_role(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.org_context = OrganizationContext(
             organization_id=uuid.uuid4(),
             role="member",
@@ -53,31 +55,34 @@ class TestAuthorizationPermissions:
 
         perm_class = require_role("owner", "admin")
         perm = perm_class()
-        assert perm.has_permission(request, None) is False
+        dummy_view: Any = None
+        assert perm.has_permission(request, dummy_view) is False
 
     def test_require_role_factory_denies_missing_org_context(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
 
         perm_class = require_role("owner")
         perm = perm_class()
-        assert perm.has_permission(request, None) is False
+        dummy_view: Any = None
+        assert perm.has_permission(request, dummy_view) is False
 
     def test_require_permission_factory_grants_and_denies(self) -> None:
         factory = RequestFactory()
         perm_class = require_permission("organizations:manage")
         perm = perm_class()
+        dummy_view: Any = None
 
         # Admin has permission
-        req1 = factory.get("/")
+        req1: Any = factory.get("/")
         req1.org_context = OrganizationContext(organization_id=uuid.uuid4(), role="admin")
-        assert perm.has_permission(req1, None) is True
+        assert perm.has_permission(req1, dummy_view) is True
 
         # Member does not have organizations:manage
-        req2 = factory.get("/")
+        req2: Any = factory.get("/")
         req2.org_context = OrganizationContext(organization_id=uuid.uuid4(), role="member")
-        assert perm.has_permission(req2, None) is False
+        assert perm.has_permission(req2, dummy_view) is False
 
         # Request without org_context
-        req3 = factory.get("/")
-        assert perm.has_permission(req3, None) is False
+        req3: Any = factory.get("/")
+        assert perm.has_permission(req3, dummy_view) is False

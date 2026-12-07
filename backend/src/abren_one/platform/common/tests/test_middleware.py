@@ -1,5 +1,6 @@
 import uuid
 from types import SimpleNamespace
+from typing import Any
 
 from django.http import HttpResponse
 from django.test import RequestFactory
@@ -12,7 +13,7 @@ from abren_one.platform.tenancy.context import OrganizationContext
 class TestCorrelationMiddleware:
     def test_generates_correlation_id_when_missing(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
 
         def get_response(req):
             return HttpResponse("ok")
@@ -27,7 +28,7 @@ class TestCorrelationMiddleware:
     def test_accepts_valid_correlation_id_header(self) -> None:
         factory = RequestFactory()
         custom_id = uuid.uuid4()
-        request = factory.get("/", HTTP_X_CORRELATION_ID=str(custom_id))
+        request: Any = factory.get("/", HTTP_X_CORRELATION_ID=str(custom_id))
 
         def get_response(req):
             return HttpResponse("ok")
@@ -40,7 +41,7 @@ class TestCorrelationMiddleware:
 
     def test_replaces_malformed_correlation_id(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/", HTTP_X_CORRELATION_ID="not-a-valid-uuid")
+        request: Any = factory.get("/", HTTP_X_CORRELATION_ID="not-a-valid-uuid")
 
         def get_response(req):
             return HttpResponse("ok")
@@ -56,7 +57,7 @@ class TestCorrelationMiddleware:
 class TestBuildExecutionContext:
     def test_unauthenticated_request(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.user = SimpleNamespace(is_authenticated=False)
         request.correlation_id = uuid.uuid4()
 
@@ -69,7 +70,7 @@ class TestBuildExecutionContext:
     def test_authenticated_user_without_org(self) -> None:
         factory = RequestFactory()
         user_id = uuid.uuid4()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.user = SimpleNamespace(is_authenticated=True, id=user_id)
         request.correlation_id = uuid.uuid4()
 
@@ -83,7 +84,7 @@ class TestBuildExecutionContext:
         factory = RequestFactory()
         user_id = uuid.uuid4()
         org_id = uuid.uuid4()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.user = SimpleNamespace(is_authenticated=True, id=user_id)
         request.org_context = OrganizationContext(organization_id=org_id, role="admin")
         request.correlation_id = uuid.uuid4()
@@ -97,7 +98,7 @@ class TestBuildExecutionContext:
     def test_authenticated_staff_or_superuser_is_administrator(self) -> None:
         factory = RequestFactory()
         user_id = uuid.uuid4()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.user = SimpleNamespace(is_authenticated=True, id=user_id, is_staff=True, is_superuser=False)
         request.correlation_id = uuid.uuid4()
 
@@ -107,7 +108,7 @@ class TestBuildExecutionContext:
 
     def test_system_actor_detected(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.user = SimpleNamespace(is_authenticated=False)
         request.is_system = True
         request.correlation_id = uuid.uuid4()
@@ -118,7 +119,7 @@ class TestBuildExecutionContext:
 
     def test_integration_actor_detected(self) -> None:
         factory = RequestFactory()
-        request = factory.get("/")
+        request: Any = factory.get("/")
         request.user = SimpleNamespace(is_authenticated=False)
         request.is_integration = True
         request.correlation_id = uuid.uuid4()

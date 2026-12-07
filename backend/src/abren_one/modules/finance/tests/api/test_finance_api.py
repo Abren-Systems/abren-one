@@ -2,7 +2,6 @@ import uuid
 from decimal import Decimal
 
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -11,8 +10,7 @@ from abren_one.modules.organizations.public import (
     create_organization,
 )
 from abren_one.platform.common.context import ActorType, ExecutionContext
-
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -52,6 +50,7 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
         acc_id = resp.data["account_id"]
 
         # Detail query
@@ -60,6 +59,7 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
+        assert isinstance(detail_resp.data, dict)
         assert detail_resp.data["code"] == "1010"
 
         # List query
@@ -68,6 +68,7 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
         assert len(list_resp.data) == 1
 
     def test_journal_entry_post_and_trial_balance_api(self) -> None:
@@ -85,6 +86,8 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
 
+        assert isinstance(cash_resp.data, dict)
+        assert isinstance(rev_resp.data, dict)
         cash_id = cash_resp.data["account_id"]
         rev_id = rev_resp.data["account_id"]
 
@@ -105,6 +108,7 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert je_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(je_resp.data, dict)
         entry_id = je_resp.data["journal_entry_id"]
         assert je_resp.data["entry_id"] == entry_id
         assert je_resp.data["status"] == "draft"
@@ -115,6 +119,7 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert post_resp.status_code == status.HTTP_200_OK
+        assert isinstance(post_resp.data, dict)
         assert post_resp.data["status"] == "posted"
 
         # Query Trial Balance
@@ -123,6 +128,7 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert tb_resp.status_code == status.HTTP_200_OK
+        assert isinstance(tb_resp.data, dict)
         assert tb_resp.data["is_balanced"] is True
         assert Decimal(tb_resp.data["total_debits"]) == Decimal("75000.00")
         assert Decimal(tb_resp.data["total_credits"]) == Decimal("75000.00")
@@ -135,6 +141,7 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert rev_resp.status_code == status.HTTP_200_OK
+        assert isinstance(rev_resp.data, dict)
         assert rev_resp.data["reversal_entry_number"].startswith("REV-")
 
     def test_unauthorized_without_organization_context(self) -> None:

@@ -1,11 +1,10 @@
 import uuid
 
 import pytest
-from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient
 
-User = get_user_model()
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -24,6 +23,7 @@ class TestIdentityAuthApi:
     def test_csrf_token_endpoint(self) -> None:
         response = self.client.get("/api/v1/auth/csrf/")
         assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, dict)
         assert "csrfToken" in response.data
         assert len(response.data["csrfToken"]) > 0
 
@@ -34,6 +34,7 @@ class TestIdentityAuthApi:
             format="json",
         )
         assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, dict)
         assert response.data["username"] == self.user.username
         assert response.data["email"] == "testuser@example.org"
         assert response.data["first_name"] == "Jane"
@@ -42,6 +43,7 @@ class TestIdentityAuthApi:
         # Verify session was created
         me_response = self.client.get("/api/v1/auth/me/")
         assert me_response.status_code == status.HTTP_200_OK
+        assert isinstance(me_response.data, dict)
         assert me_response.data["id"] == str(self.user.id)
 
     def test_login_invalid_credentials_fails(self) -> None:
@@ -67,6 +69,7 @@ class TestIdentityAuthApi:
         self.client.force_authenticate(user=self.user)
         response = self.client.post("/api/v1/auth/logout/")
         assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, dict)
         assert response.data["detail"] == "Successfully logged out."
 
     def test_logout_unauthenticated_fails(self) -> None:

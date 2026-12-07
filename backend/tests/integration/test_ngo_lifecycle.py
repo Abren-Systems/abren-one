@@ -17,7 +17,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from django.contrib.auth import get_user_model
 
 from abren_one.modules.beneficiaries.public import (
     RecordServiceDeliveryInput,
@@ -76,6 +75,7 @@ from abren_one.modules.programs.public import (
 )
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.common.context import ActorType, ExecutionContext
+from abren_one.platform.identity.models import User
 
 
 @pytest.mark.django_db
@@ -83,7 +83,7 @@ class TestNgoLifecycleWorkflow:
     """Verifies that an NGO can run its full operating lifecycle through public interfaces."""
 
     def test_full_ngo_lifecycle_and_audit_trail(self) -> None:
-        user = get_user_model().objects.create_user(
+        user = User.objects.create_user(
             username=f"director_{uuid.uuid4().hex[:8]}",
             password="testpassword123",
         )
@@ -391,7 +391,7 @@ class TestNgoLifecycleWorkflow:
 
     def test_cross_tenant_isolation_in_service_delivery(self) -> None:
         """Cross-tenant boundaries must block access and cross-module referencing."""
-        user = get_user_model().objects.create_user(
+        user = User.objects.create_user(
             username=f"officer_{uuid.uuid4().hex[:8]}",
             password="testpassword123",
         )

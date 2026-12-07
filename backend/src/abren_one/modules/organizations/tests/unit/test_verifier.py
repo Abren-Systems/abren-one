@@ -1,7 +1,6 @@
 import uuid
 
 import pytest
-from django.contrib.auth import get_user_model
 
 from abren_one.modules.organizations.domain.value_objects import (
     MembershipRole,
@@ -12,12 +11,11 @@ from abren_one.modules.organizations.infrastructure.verifier import (
     OrganizationMembershipVerifier,
 )
 from abren_one.modules.organizations.models import Membership, Organization
+from abren_one.platform.identity.models import User
 from abren_one.platform.tenancy.verifier import (
     get_membership_verifier,
     verify_user_membership,
 )
-
-User = get_user_model()
 
 
 @pytest.mark.django_db
