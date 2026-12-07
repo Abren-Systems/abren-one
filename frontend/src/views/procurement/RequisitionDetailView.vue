@@ -7,7 +7,11 @@ import { usePermissions } from "@/composables/usePermissions";
 import { handleRowClick } from "@/composables/useRowNavigation";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
-import type { PurchaseOrder, PurchaseRequisition } from "@/types/procurement";
+import type {
+  PurchaseOrder,
+  PurchaseRequisition,
+  RequisitionFulfillment,
+} from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
@@ -22,6 +26,7 @@ const { can } = usePermissions();
 
 const requisitionId = computed(() => String(route.params.id || ""));
 const requisition = ref<PurchaseRequisition | null>(null);
+const fulfillment = ref<RequisitionFulfillment | null>(null);
 const linkedOrders = ref<PurchaseOrder[]>([]);
 const activeTab = ref("items");
 const isLoading = ref(false);
@@ -30,8 +35,17 @@ const errorMessage = ref<string | null>(null);
 const showRejectModal = ref(false);
 const rejectReason = ref("");
 
+const canReturnToDraft = computed(() => {
+  const status = requisition.value?.authorization_status;
+  return (
+    (status === "rejected" && can("procurement:create_requisition")) ||
+    (status === "submitted" && can("procurement:approve_requisition"))
+  );
+});
+
 const tabs = computed<DetailTabItem[]>(() => [
   { id: "items", label: "Overview & Items", count: requisition.value?.items?.length || 0 },
+  { id: "fulfillment", label: "Fulfillment", count: fulfillment.value?.items?.length || 0 },
   { id: "orders", label: "Linked Orders", count: linkedOrders.value.length },
 ]);
 
@@ -40,11 +54,13 @@ async function loadRequisitionDetail() {
   isLoading.value = true;
   errorMessage.value = null;
   try {
-    const [reqRes, ordersRes] = await Promise.all([
+    const [reqRes, fulfillmentRes, ordersRes] = await Promise.all([
       procurementApi.getRequisition(requisitionId.value),
+      procurementApi.getRequisitionFulfillment(requisitionId.value).catch(() => null),
       procurementApi.getOrders().catch(() => []),
     ]);
     requisition.value = reqRes;
+    fulfillment.value = fulfillmentRes;
     linkedOrders.value = Array.isArray(ordersRes)
       ? ordersRes.filter((o) => o.requisition_id === requisitionId.value)
       : [];
@@ -106,6 +122,22 @@ async function confirmReject() {
   }
 }
 
+async function handleReturnToDraft() {
+  if (!requisition.value) return;
+  isLoading.value = true;
+  try {
+    await procurementApi.returnRequisition(requisition.value.id);
+    lookupsStore.invalidate("requisitions");
+    toastStore.success("Requisition returned to draft.");
+    await loadRequisitionDetail();
+  } catch (err: unknown) {
+    errorMessage.value =
+      err instanceof Error ? err.message : "Failed to return requisition.";
+  } finally {
+    isLoading.value = false;
+  }
+}
+
 function openOrder(id: string) {
   router?.push(`/procurement/orders/${id}`);
 }
@@ -125,7 +157,10 @@ onMounted(loadRequisitionDetail);
     @dismiss-error="errorMessage = null"
   >
     <template #title-badges>
-      <StatusBadge v-if="requisition" :status="requisition.authorization_status" />
+      <div v-if="requisition" class="flex items-center gap-2 flex-wrap">
+        <StatusBadge :status="requisition.authorization_status" />
+        <StatusBadge v-if="fulfillment" :status="fulfillment.fulfillment_position" />
+      </div>
     </template>
 
     <template #actions>
@@ -146,6 +181,15 @@ onMounted(loadRequisitionDetail);
         @click="handleApprove"
       >
         Approve
+      </button>
+      <button
+        v-if="canReturnToDraft"
+        type="button"
+        class="btn btn-secondary btn-sm"
+        :disabled="isLoading"
+        @click="handleReturnToDraft"
+      >
+        Return to Draft
       </button>
       <button
         v-if="requisition?.authorization_status === 'submitted' && can('procurement:approve_requisition')"
@@ -227,6 +271,42 @@ onMounted(loadRequisitionDetail);
                 <td class="num-col tabular-nums">{{ item.allocated_quantity || 0 }} {{ item.unit }}</td>
                 <td class="num-col tabular-nums">
                   <strong>{{ item.outstanding_quantity ?? item.quantity }} {{ item.unit }}</strong>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div v-else-if="activeTab === 'fulfillment'">
+        <EmptyState
+          v-if="!fulfillment || !fulfillment.items.length"
+          title="No Fulfillment Data"
+          message="No fulfillment progress has been recorded for this requisition yet."
+        />
+        <div v-else class="card table-card" tabindex="0" role="region" aria-label="Requisition fulfillment table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="num-col">Requested</th>
+                <th class="num-col">Ordered</th>
+                <th class="num-col">Accepted</th>
+                <th class="num-col">To Order</th>
+                <th class="num-col">Pending Delivery</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="fi in fulfillment.items" :key="fi.item_id">
+                <td><strong>{{ fi.description }}</strong></td>
+                <td class="num-col tabular-nums">{{ fi.quantity_requested }} {{ fi.unit }}</td>
+                <td class="num-col tabular-nums">{{ fi.quantity_ordered }} {{ fi.unit }}</td>
+                <td class="num-col tabular-nums text-success-700 font-semibold">
+                  {{ fi.quantity_accepted }} {{ fi.unit }}
+                </td>
+                <td class="num-col tabular-nums">{{ fi.quantity_outstanding_order }} {{ fi.unit }}</td>
+                <td class="num-col tabular-nums font-semibold">
+                  {{ fi.quantity_outstanding_delivery }} {{ fi.unit }}
                 </td>
               </tr>
             </tbody>

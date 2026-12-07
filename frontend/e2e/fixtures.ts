@@ -202,6 +202,37 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     },
   ];
 
+  const requisitions = [
+    {
+      id: "req-1",
+      requisition_number: "REQ-2026-001",
+      title: "Emergency Water Kits",
+      authorization_status: "submitted",
+      currency: "USD",
+      total_estimated_cost: "4500.00",
+      requested_by: "user-1",
+      approved_by: null,
+      approved_at: null,
+      notes: "Priority deployment",
+      created_at: "2026-05-08T10:00:00Z",
+      items: [
+        {
+          id: "ri-1",
+          description: "Clean Water Filters",
+          quantity: 100,
+          unit: "units",
+          estimated_unit_price: "45.00",
+          line_total: "4500.00",
+          program_id: null,
+          activity_id: null,
+          department_id: null,
+          allocated_quantity: 100,
+          outstanding_quantity: 0,
+        },
+      ],
+    },
+  ];
+
   const orders = [
     {
       id: "po-1",
@@ -766,6 +797,34 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
           body: JSON.stringify({ order_id: orderId, order_number: target?.order_number ?? "PO-2026-001", status: "closed" }),
         });
       }
+      const posMatch = path.match(/\/procurement\/orders\/([^/]+)\/delivery-position\/?$/);
+      if (posMatch) {
+        const orderId = posMatch[1];
+        const target = orders.find((o) => o.id === orderId);
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            order_id: orderId,
+            order_number: target?.order_number ?? "PO-2026-001",
+            status: target?.status ?? "issued",
+            delivery_position: "FULLY_DELIVERED",
+            items: [
+              {
+                po_item_id: "poi-1",
+                description: "Clean Water Filters",
+                quantity_ordered: "100.00",
+                unit: "units",
+                unit_price: "45.00",
+                quantity_received: "100.00",
+                quantity_accepted: "100.00",
+                quantity_rejected: "0.00",
+                quantity_outstanding: "0.00",
+              },
+            ],
+          }),
+        });
+      }
       const detailMatch = path.match(/\/procurement\/orders\/([^/]+)\/?$/);
       if (detailMatch && detailMatch[1] !== "orders") {
         const target = orders.find((o) => o.id === detailMatch[1]);
@@ -806,10 +865,63 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     }
 
     if (path.includes("/procurement/requisitions/")) {
+      const returnMatch = path.match(/\/procurement\/requisitions\/([^/]+)\/return\/?$/);
+      if (method === "POST" && returnMatch) {
+        const reqId = returnMatch[1];
+        const target = requisitions.find((r) => r.id === reqId);
+        if (target) target.authorization_status = "draft";
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            requisition_id: reqId,
+            requisition_number: target?.requisition_number ?? "REQ-2026-001",
+            authorization_status: "draft",
+          }),
+        });
+      }
+      const fulfillMatch = path.match(/\/procurement\/requisitions\/([^/]+)\/fulfillment\/?$/);
+      if (fulfillMatch) {
+        const reqId = fulfillMatch[1];
+        const target = requisitions.find((r) => r.id === reqId);
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            requisition_id: reqId,
+            requisition_number: target?.requisition_number ?? "REQ-2026-001",
+            authorization_status: target?.authorization_status ?? "submitted",
+            fulfillment_position: "FULLY_FULFILLED",
+            items: [
+              {
+                item_id: "ri-1",
+                description: "Clean Water Filters",
+                quantity_requested: "100.00",
+                unit: "units",
+                quantity_ordered: "100.00",
+                quantity_accepted: "100.00",
+                quantity_outstanding_order: "0.00",
+                quantity_outstanding_delivery: "0.00",
+              },
+            ],
+          }),
+        });
+      }
+      const detailMatch = path.match(/\/procurement\/requisitions\/([^/]+)\/?$/);
+      if (detailMatch && detailMatch[1] !== "requisitions") {
+        const target = requisitions.find((r) => r.id === detailMatch[1]);
+        if (target) {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(target),
+          });
+        }
+      }
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify([]),
+        body: JSON.stringify(requisitions),
       });
     }
 

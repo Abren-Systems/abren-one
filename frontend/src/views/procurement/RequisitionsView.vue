@@ -15,6 +15,7 @@ const {
   submitRequisition,
   approveRequisition,
   rejectRequisition,
+  returnRequisition,
   clearMessages,
 } = useProcurement("requisitions");
 
@@ -65,6 +66,7 @@ async function handleSubmit(payload: unknown) {
       @submit-requisition="submitRequisition"
       @approve-requisition="approveRequisition"
       @reject-requisition="openRejectModal"
+      @return-requisition="returnRequisition"
     />
 
     <CreateRequisitionModal

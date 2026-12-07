@@ -187,6 +187,22 @@ export function useProcurement(scope: ProcurementScope = "all") {
     }
   }
 
+  async function returnRequisition(id: string) {
+    isLoading.value = true;
+    try {
+      await procurementApi.returnRequisition(id);
+      lookupsStore.invalidate("requisitions");
+      successMessage.value = "Requisition returned to draft.";
+      await loadData();
+    } catch (err: unknown) {
+      const error = err as Error;
+      errorMessage.value = error.message || "Failed to return requisition.";
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   async function createOrder(data: unknown) {
     isLoading.value = true;
     try {
@@ -315,6 +331,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     submitRequisition,
     approveRequisition,
     rejectRequisition,
+    returnRequisition,
     createOrder,
     issueOrder,
     cancelOrder,

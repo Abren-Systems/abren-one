@@ -5,7 +5,11 @@ import { procurementApi } from "@/api/modules/procurement";
 import { usePermissions } from "@/composables/usePermissions";
 import { handleRowClick } from "@/composables/useRowNavigation";
 import { useToastStore } from "@/stores/toast";
-import type { GoodsReceiptNote, PurchaseOrder } from "@/types/procurement";
+import type {
+  GoodsReceiptNote,
+  OrderDeliveryPosition,
+  PurchaseOrder,
+} from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
@@ -21,6 +25,7 @@ const { can } = usePermissions();
 
 const orderId = computed(() => String(route.params.id || ""));
 const order = ref<PurchaseOrder | null>(null);
+const deliveryPosition = ref<OrderDeliveryPosition | null>(null);
 const receipts = ref<GoodsReceiptNote[]>([]);
 const activeTab = ref("items");
 const isLoading = ref(false);
@@ -35,6 +40,7 @@ const cancelReason = ref("");
 
 const tabs = computed<DetailTabItem[]>(() => [
   { id: "items", label: "Overview & Items", count: order.value?.items?.length || 0 },
+  { id: "delivery", label: "Delivery Position", count: deliveryPosition.value?.items?.length || 0 },
   { id: "receipts", label: "Goods Receipts", count: receipts.value.length },
 ]);
 
@@ -43,11 +49,13 @@ async function loadOrderDetail() {
   isLoading.value = true;
   errorMessage.value = null;
   try {
-    const [orderRes, receiptRes] = await Promise.all([
+    const [orderRes, posRes, receiptRes] = await Promise.all([
       procurementApi.getOrder(orderId.value),
+      procurementApi.getOrderDeliveryPosition(orderId.value).catch(() => null),
       procurementApi.getGoodsReceipts({ purchase_order_id: orderId.value }).catch(() => []),
     ]);
     order.value = orderRes;
+    deliveryPosition.value = posRes;
     receipts.value = Array.isArray(receiptRes) ? receiptRes : [];
   } catch (err: unknown) {
     errorMessage.value = err instanceof Error ? err.message : "Failed to load purchase order.";
@@ -139,7 +147,10 @@ onMounted(loadOrderDetail);
     @dismiss-error="errorMessage = null"
   >
     <template #title-badges>
-      <StatusBadge v-if="order" :status="order.status" />
+      <div v-if="order" class="flex items-center gap-2 flex-wrap">
+        <StatusBadge :status="order.status" />
+        <StatusBadge v-if="deliveryPosition" :status="deliveryPosition.delivery_position" />
+      </div>
     </template>
 
     <template #actions>
@@ -221,6 +232,44 @@ onMounted(loadOrderDetail);
                 <td class="num-col font-mono">{{ order.currency }} {{ Number(item.unit_price).toFixed(2) }}</td>
                 <td class="num-col font-mono font-semibold">
                   {{ order.currency }} {{ Number(item.line_total).toFixed(2) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div v-else-if="activeTab === 'delivery'">
+        <EmptyState
+          v-if="!deliveryPosition || !deliveryPosition.items.length"
+          title="No Delivery Position"
+          message="No line item delivery tracking is available for this order yet."
+        />
+        <div v-else class="card table-card" tabindex="0" role="region" aria-label="Order delivery position table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th class="num-col">Ordered</th>
+                <th class="num-col">Received</th>
+                <th class="num-col">Accepted</th>
+                <th class="num-col">Rejected</th>
+                <th class="num-col">Outstanding</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="di in deliveryPosition.items" :key="di.po_item_id">
+                <td><strong>{{ di.description }}</strong></td>
+                <td class="num-col tabular-nums">{{ di.quantity_ordered }} {{ di.unit }}</td>
+                <td class="num-col tabular-nums">{{ di.quantity_received }} {{ di.unit }}</td>
+                <td class="num-col tabular-nums text-success-700 font-semibold">
+                  {{ di.quantity_accepted }} {{ di.unit }}
+                </td>
+                <td class="num-col tabular-nums text-error-700 font-semibold">
+                  {{ di.quantity_rejected }} {{ di.unit }}
+                </td>
+                <td class="num-col tabular-nums font-semibold">
+                  {{ di.quantity_outstanding }} {{ di.unit }}
                 </td>
               </tr>
             </tbody>

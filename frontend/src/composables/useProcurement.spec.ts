@@ -83,4 +83,24 @@ describe("useProcurement composable", () => {
     expect(closeSpy).toHaveBeenCalledWith("po-5678");
     expect(proc.successMessage.value).toBe("Purchase Order closed.");
   });
+
+  it("returns requisition to draft and updates success message", async () => {
+    const returnSpy = vi
+      .spyOn(procurementApi, "returnRequisition")
+      .mockResolvedValue({
+        requisition_id: "req-1234",
+        requisition_number: "REQ-001",
+        authorization_status: "draft",
+      });
+    vi.spyOn(procurementApi, "getVendors").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+
+    const proc = useProcurement();
+    await proc.returnRequisition("req-1234");
+
+    expect(returnSpy).toHaveBeenCalledWith("req-1234");
+    expect(proc.successMessage.value).toBe("Requisition returned to draft.");
+  });
 });

@@ -58,6 +58,11 @@ test.describe("Procurement & Inventory Operations Workflow", () => {
     await page.locator("tbody tr", { hasText: "PO-2026-001" }).click();
     await expect(page).toHaveURL(/.*\/procurement\/orders\/po-1/);
     await expect(page.locator(".page-title")).toHaveText("PO PO-2026-001");
+    await expect(page.locator(".page-header")).toContainText("Fully Delivered");
+
+    // Check Delivery Position tab
+    await page.locator("[role='tab']", { hasText: "Delivery Position" }).click();
+    await expect(page.locator("[aria-label='Order delivery position table']")).toContainText("100.00 units");
 
     // Close Order flow
     await page.locator("button:has-text('Close Order')").first().click();
@@ -66,6 +71,21 @@ test.describe("Procurement & Inventory Operations Workflow", () => {
     await closeModal.locator("button:has-text('Close Order')").click();
     await expect(closeModal).not.toBeVisible();
     await expect(page.locator(".toast--success")).toContainText("Purchase Order closed.");
+
+    // Open Requisition detail view, inspect fulfillment, and return to draft
+    await page.locator("nav[aria-label='Main Navigation'] a[href='/procurement']").click();
+    await page.locator("tbody tr", { hasText: "REQ-2026-001" }).click();
+    await expect(page).toHaveURL(/.*\/procurement\/requisitions\/req-1/);
+    await expect(page.locator(".page-header")).toContainText("Fully Fulfilled");
+
+    await page.locator("[role='tab']", { hasText: "Fulfillment" }).click();
+    await expect(page.locator("[aria-label='Requisition fulfillment table']")).toContainText("Clean Water Filters");
+
+    await page.locator("button:has-text('Return to Draft')").click();
+    await expect(
+      page.locator(".toast--success", { hasText: "Requisition returned to draft." })
+    ).toBeVisible();
+    await expect(page.locator(".page-header")).toContainText("Draft");
 
     // Open Goods Receipts and view GRN detail modal
     await page.locator("nav[aria-label='Main Navigation'] a[href='/procurement/receipts']").click();

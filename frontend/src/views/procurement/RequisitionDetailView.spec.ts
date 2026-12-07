@@ -80,6 +80,29 @@ describe("RequisitionDetailView", () => {
         created_at: "2026-05-02T10:00:00Z",
       },
     ]);
+    vi.spyOn(procurementApi, "getRequisitionFulfillment").mockResolvedValue({
+      requisition_id: "req-1",
+      requisition_number: "REQ-2026-001",
+      authorization_status: "submitted",
+      fulfillment_position: "PARTIALLY_FULFILLED",
+      items: [
+        {
+          item_id: "ri-1",
+          description: "First Aid Kits",
+          quantity_requested: "30.00",
+          unit: "kits",
+          quantity_ordered: "20.00",
+          quantity_accepted: "10.00",
+          quantity_outstanding_order: "10.00",
+          quantity_outstanding_delivery: "10.00",
+        },
+      ],
+    });
+    const returnSpy = vi.spyOn(procurementApi, "returnRequisition").mockResolvedValue({
+      requisition_id: "req-1",
+      requisition_number: "REQ-2026-001",
+      authorization_status: "draft",
+    });
 
     const router = createRouter({
       history: createMemoryHistory(),
@@ -102,12 +125,22 @@ describe("RequisitionDetailView", () => {
     expect(wrapper.text()).toContain("REQ-2026-001");
     expect(wrapper.text()).toContain("Emergency Medical Supplies");
     expect(wrapper.text()).toContain("First Aid Kits");
+    expect(wrapper.text()).toContain("Partially Fulfilled");
     expect(wrapper.text()).toContain("Approve");
+    expect(wrapper.text()).toContain("Return to Draft");
     expect(wrapper.text()).toContain("Reject");
 
     const tabs = wrapper.findAll("[role='tab']");
     await tabs[1].trigger("click");
+    expect(wrapper.text()).toContain("10.00 kits");
+
+    await tabs[2].trigger("click");
     expect(wrapper.text()).toContain("PO-2026-009");
     expect(wrapper.text()).toContain("MedSupply Co");
+
+    const returnBtn = wrapper.findAll("button").find((b) => b.text() === "Return to Draft");
+    await returnBtn!.trigger("click");
+    await flushPromises();
+    expect(returnSpy).toHaveBeenCalledWith("req-1");
   });
 });

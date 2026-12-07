@@ -19,6 +19,9 @@ const variantClass = computed(() => {
     case "issued":
     case "adequate":
     case "delivered":
+    case "fully_ordered":
+    case "fully_fulfilled":
+    case "fully_delivered":
       return "badge-success bg-success-50 text-success-800 border-success-200";
 
     case "proposed":
@@ -30,6 +33,9 @@ const variantClass = computed(() => {
     case "invited":
     case "pending_inspection":
     case "low_stock":
+    case "partially_ordered":
+    case "partially_fulfilled":
+    case "partially_delivered":
       return "badge-warning bg-warning-50 text-warning-800 border-warning-200";
 
     case "rejected":
@@ -40,6 +46,7 @@ const variantClass = computed(() => {
     case "expired":
     case "damaged":
     case "deactivated":
+    case "over_delivered":
       return "badge-danger bg-error-50 text-error-800 border-error-200";
 
     case "closed":
@@ -53,6 +60,7 @@ const variantClass = computed(() => {
 const label = computed(() => {
   if (!props.status) return "";
   return props.status
+    .toLowerCase()
     .replace(/_/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase());
 });

@@ -1,8 +1,10 @@
 import { api, buildQueryString } from "../client";
 import type {
   GoodsReceiptNote,
+  OrderDeliveryPosition,
   PurchaseOrder,
   PurchaseRequisition,
+  RequisitionFulfillment,
   Vendor,
 } from "@/types/procurement";
 
@@ -79,6 +81,16 @@ export const procurementApi = {
     return api.post(`/api/v1/procurement/requisitions/${id}/reject/`, { reason });
   },
 
+  async returnRequisition(
+    id: string
+  ): Promise<{ requisition_id: string; requisition_number: string; authorization_status: string }> {
+    return api.post(`/api/v1/procurement/requisitions/${id}/return/`, {});
+  },
+
+  async getRequisitionFulfillment(id: string): Promise<RequisitionFulfillment> {
+    return api.get<RequisitionFulfillment>(`/api/v1/procurement/requisitions/${id}/fulfillment/`);
+  },
+
   // Purchase Orders
   async getOrders(params?: ListOrdersParams): Promise<PurchaseOrder[]> {
     return api.get<PurchaseOrder[]>(`/api/v1/procurement/orders/${buildQueryString(params)}`);
@@ -102,6 +114,10 @@ export const procurementApi = {
 
   async closeOrder(id: string): Promise<{ order_id: string; order_number: string; status: string }> {
     return api.post(`/api/v1/procurement/orders/${id}/close/`, {});
+  },
+
+  async getOrderDeliveryPosition(id: string): Promise<OrderDeliveryPosition> {
+    return api.get<OrderDeliveryPosition>(`/api/v1/procurement/orders/${id}/delivery-position/`);
   },
 
   // Goods Receipts

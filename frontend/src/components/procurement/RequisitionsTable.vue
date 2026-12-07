@@ -19,6 +19,7 @@ const emit = defineEmits<{
   (e: "submit-requisition", id: string): void;
   (e: "approve-requisition", id: string): void;
   (e: "reject-requisition", id: string): void;
+  (e: "return-requisition", id: string): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
@@ -165,10 +166,22 @@ function openRequisitionDetail(id: string) {
                   >
                     Reject
                   </button>
+                  <button
+                    v-if="
+                      (r.authorization_status === 'rejected' && can('procurement:create_requisition')) ||
+                      (r.authorization_status === 'submitted' && can('procurement:approve_requisition'))
+                    "
+                    type="button"
+                    class="btn btn-secondary btn-xs"
+                    @click="emit('return-requisition', r.id)"
+                  >
+                    Return
+                  </button>
                   <span
                     v-if="
                       !(r.authorization_status === 'draft' && can('procurement:submit_requisition')) &&
-                      !(r.authorization_status === 'submitted' && can('procurement:approve_requisition'))
+                      !(r.authorization_status === 'submitted' && can('procurement:approve_requisition')) &&
+                      !(r.authorization_status === 'rejected' && can('procurement:create_requisition'))
                     "
                     class="text-xs text-dimmed"
                   >
