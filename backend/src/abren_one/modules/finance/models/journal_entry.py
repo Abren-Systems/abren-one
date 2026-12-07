@@ -1,10 +1,16 @@
 import uuid
+from typing import TYPE_CHECKING
 
 from django.db import models
 
 from abren_one.modules.finance.domain.exceptions import ImmutableJournalEntryError
 from abren_one.modules.finance.domain.value_objects import JournalEntryStatus
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from abren_one.modules.finance.models.journal_line import JournalLine
 
 
 class JournalEntry(OrgOwnedMixin, TimestampMixin, models.Model):
@@ -36,6 +42,9 @@ class JournalEntry(OrgOwnedMixin, TimestampMixin, models.Model):
     program_id = models.UUIDField(null=True, blank=True, db_index=True)
     grant_id = models.UUIDField(null=True, blank=True, db_index=True)
     donation_id = models.UUIDField(null=True, blank=True, db_index=True)
+
+    if TYPE_CHECKING:
+        lines: RelatedManager[JournalLine]
 
     class Meta:
         db_table = "finance_journal_entry"

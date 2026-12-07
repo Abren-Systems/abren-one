@@ -202,7 +202,10 @@ def execute(input_data: IssueStockInput) -> IssueStockResult:
     )
 
     # ── Cross-module GL bridge (ADR-006) ──────────────────────────────
-    total_value = sum(line.quantity * item_costs.get(line.item_id, Decimal("0.00")) for line in input_data.lines)
+    total_value = sum(
+        (line.quantity * item_costs.get(line.item_id, Decimal("0.00")) for line in input_data.lines),
+        Decimal("0.00"),
+    )
     if total_value > Decimal("0.00"):
         post_stock_issue_gl(
             organization_id=ctx.organization_id,

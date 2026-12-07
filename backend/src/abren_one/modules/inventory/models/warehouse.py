@@ -1,9 +1,15 @@
 import uuid
+from typing import TYPE_CHECKING
 
 from django.db import models
 
 from abren_one.modules.inventory.domain.value_objects import WarehouseType
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from abren_one.modules.inventory.models.storage_location import StorageLocation
 
 
 class Warehouse(OrgOwnedMixin, TimestampMixin, models.Model):
@@ -22,6 +28,9 @@ class Warehouse(OrgOwnedMixin, TimestampMixin, models.Model):
     custodian_id = models.UUIDField(null=True, blank=True)
     address = models.TextField(blank=True, default="")
     is_active = models.BooleanField(default=True, db_index=True)
+
+    if TYPE_CHECKING:
+        locations: RelatedManager[StorageLocation]
 
     class Meta:
         db_table = "inventory_warehouse"

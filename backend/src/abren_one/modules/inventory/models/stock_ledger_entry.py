@@ -1,5 +1,6 @@
 import uuid
 from decimal import Decimal
+from typing import Any
 
 from django.db import models
 
@@ -82,5 +83,5 @@ class StockLedgerEntry(OrgOwnedMixin, TimestampMixin, models.Model):
             raise ImmutableStockTransactionError("Posted stock ledger entries cannot be modified.")
         super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs) -> None:
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
         raise ImmutableStockTransactionError("Posted stock ledger entries cannot be deleted.")

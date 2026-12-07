@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from abren_one.platform.tenancy.exceptions import TenantContextInvalidError
+from abren_one.platform.tenancy.exceptions import TenantContextInvalidError, TenantContextMissingError
 
 HEADER_ORGANIZATION_ID = "X-Organization-ID"
 DJANGO_META_HEADER = "HTTP_X_ORGANIZATION_ID"
@@ -20,6 +20,14 @@ class OrganizationContext:
     organization_id: UUID
     role: str | None = None
     branch_id: UUID | None = None
+
+
+def get_org_context(request: Any) -> OrganizationContext:
+    """Return the resolved OrganizationContext attached to *request*."""
+    org_context = getattr(request, "org_context", None)
+    if not isinstance(org_context, OrganizationContext):
+        raise TenantContextMissingError("Organization context is missing on request.")
+    return org_context
 
 
 def set_current_organization_id(org_id: UUID | None) -> None:

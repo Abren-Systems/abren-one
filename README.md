@@ -29,7 +29,7 @@ uv run pytest
 uv run lint-imports
 uv run ruff check .
 uv run ruff format .
-uv run pyright
+uv check
 ```
 
 ## Architecture

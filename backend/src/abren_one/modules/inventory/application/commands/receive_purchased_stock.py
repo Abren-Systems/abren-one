@@ -261,9 +261,12 @@ def execute(input_data: ReceivePurchasedStockInput) -> ReceivePurchasedStockResu
 
     # ── Cross-module GL bridge (ADR-006) ──────────────────────────────
     total_value = sum(
-        line.quantity
-        * (line.unit_cost if line.unit_cost is not None else grn_items_by_po_item[line.po_item_id].unit_price)
-        for line in input_data.lines
+        (
+            line.quantity
+            * (line.unit_cost if line.unit_cost is not None else grn_items_by_po_item[line.po_item_id].unit_price)
+            for line in input_data.lines
+        ),
+        Decimal("0.00"),
     )
     if total_value > Decimal("0.00"):
         post_purchase_receipt_gl(

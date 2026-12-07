@@ -1,10 +1,16 @@
 import uuid
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from django.db import models
 
 from abren_one.modules.procurement.domain.value_objects import AuthorizationStatus
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from abren_one.modules.procurement.models.order_line_allocation import OrderLineAllocation
 
 
 class PurchaseRequisition(OrgOwnedMixin, TimestampMixin, models.Model):
@@ -30,6 +36,9 @@ class PurchaseRequisition(OrgOwnedMixin, TimestampMixin, models.Model):
     rejection_reason = models.TextField(blank=True, default="")
     currency = models.CharField(max_length=3, default="USD")
     notes = models.TextField(blank=True, default="")
+
+    if TYPE_CHECKING:
+        items: RelatedManager[RequisitionItem]
 
     class Meta:
         db_table = "procurement_purchase_requisition"
@@ -65,6 +74,9 @@ class RequisitionItem(TimestampMixin, models.Model):
     program_id = models.UUIDField(null=True, blank=True, db_index=True)
     activity_id = models.UUIDField(null=True, blank=True, db_index=True)
     department_id = models.UUIDField(null=True, blank=True, db_index=True)
+
+    if TYPE_CHECKING:
+        allocations: RelatedManager[OrderLineAllocation]
 
     class Meta:
         db_table = "procurement_requisition_item"

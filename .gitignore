@@ -35,7 +35,7 @@ staticfiles/
 .ruff_cache/
 .import_linter_cache/
 .mypy_cache/
-.pyright/
+.ty_cache/
 htmlcov/
 .coverage
 .coverage.*

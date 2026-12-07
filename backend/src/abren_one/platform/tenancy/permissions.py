@@ -5,7 +5,6 @@ from uuid import UUID
 
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission
-from rest_framework.request import Request
 
 from abren_one.platform.tenancy.context import (
     HEADER_ORGANIZATION_ID,
@@ -30,7 +29,7 @@ class HasOrganizationContext(BasePermission):
 
     message = "Active organization membership is required."
 
-    def has_permission(self, request: Request | Any, view: Any) -> bool:
+    def has_permission(self, request: Any, view: Any) -> bool:
         user = getattr(request, "user", None)
         if not user or not user.is_authenticated:
             return False

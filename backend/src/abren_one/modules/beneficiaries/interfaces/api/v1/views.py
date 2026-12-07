@@ -46,6 +46,7 @@ from abren_one.modules.beneficiaries.interfaces.api.v1.serializers import (
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
 
@@ -78,7 +79,7 @@ class BeneficiaryListCreateView(APIView):
             offset = 0
 
         beneficiaries = list_beneficiaries(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             status=status_param,
             beneficiary_type=type_param,
             limit=limit,
@@ -129,7 +130,7 @@ class BeneficiaryDetailView(APIView):
 
     def get(self, request: Request, beneficiary_id: uuid.UUID) -> Response:
         beneficiary = get_beneficiary(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             beneficiary_id=beneficiary_id,
         )
         return Response(BeneficiaryDetailResponseSerializer(beneficiary).data)
@@ -189,7 +190,7 @@ class ServiceDeliveryListCreateView(APIView):
             offset = 0
 
         deliveries = list_service_deliveries(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             beneficiary_id=beneficiary_id,
             program_id=program_id,
             limit=limit,
@@ -231,7 +232,7 @@ class ServiceDeliveryDetailView(APIView):
 
     def get(self, request: Request, delivery_id: uuid.UUID) -> Response:
         delivery = get_service_delivery(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             delivery_id=delivery_id,
         )
         return Response(ServiceDeliveryResponseSerializer(delivery).data)

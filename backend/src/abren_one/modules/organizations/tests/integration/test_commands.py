@@ -109,7 +109,9 @@ class TestOrganizationCommandsAndQueries:
         # Verify audit trail
         audit_events = AuditEvent.objects.filter(target_id=result.organization_id)
         assert audit_events.exists()
-        assert audit_events.first().action == "organization.created"
+        audit_event = audit_events.first()
+        assert audit_event is not None
+        assert audit_event.action == "organization.created"
 
     def test_duplicate_organization_slug_fails(self) -> None:
         user = User.objects.create_user(username="founder2", password="password123")

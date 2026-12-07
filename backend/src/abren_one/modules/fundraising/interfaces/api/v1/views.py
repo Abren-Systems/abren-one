@@ -67,6 +67,7 @@ from abren_one.modules.fundraising.interfaces.api.v1.serializers import (
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
 
@@ -99,7 +100,7 @@ class DonorListCreateView(APIView):
             offset = 0
 
         donors = list_donors(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             donor_type=donor_type,
             status=status_param,
             limit=limit,
@@ -135,7 +136,7 @@ class DonorDetailView(APIView):
     ]
 
     def get(self, request: Request, donor_id: uuid.UUID) -> Response:
-        donor = get_donor(donor_id=donor_id, organization_id=request.org_context.organization_id)
+        donor = get_donor(donor_id=donor_id, organization_id=get_org_context(request).organization_id)
         return Response(DonorResponseSerializer(donor).data)
 
 
@@ -169,7 +170,7 @@ class GrantListCreateView(APIView):
             offset = 0
 
         grants = list_grants(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             donor_id=donor_id,
             status=status_param,
             limit=limit,
@@ -209,7 +210,7 @@ class GrantDetailView(APIView):
     ]
 
     def get(self, request: Request, grant_id: uuid.UUID) -> Response:
-        grant = get_grant(grant_id=grant_id, organization_id=request.org_context.organization_id)
+        grant = get_grant(grant_id=grant_id, organization_id=get_org_context(request).organization_id)
         return Response(GrantResponseSerializer(grant).data)
 
 
@@ -292,7 +293,7 @@ class DonationListCreateView(APIView):
             offset = 0
 
         donations = list_donations(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             donor_id=donor_id,
             payment_method=payment_method,
             status=status_param,

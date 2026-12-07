@@ -93,8 +93,8 @@ def execute(input_data: TransferStockInput) -> TransferStockResult:
         raise InventoryError("Transfer must include at least one item line.")
 
     validate_different_warehouses(
-        str(input_data.source_warehouse_id),
-        str(input_data.destination_warehouse_id),
+        input_data.source_warehouse_id,
+        input_data.destination_warehouse_id,
     )
 
     source_wh = Warehouse.objects.filter(

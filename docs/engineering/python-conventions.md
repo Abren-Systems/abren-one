@@ -3,7 +3,7 @@
 **Runtime:** Python 3.15  
 **Package manager:** uv (never pip, never `/usr/bin/python3`)  
 **Linter/formatter:** ruff  
-**Type checker:** pyright (strict mode)
+**Type checker:** ty (via `uv check`)
 
 ---
 
@@ -155,7 +155,7 @@ uv run ruff check --fix .
 uv run ruff format .
 
 # Type checking
-uv run pyright
+uv check
 
 # Tests
 uv run pytest

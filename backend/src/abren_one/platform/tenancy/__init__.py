@@ -3,6 +3,7 @@ from abren_one.platform.tenancy.context import (
     OrganizationContext,
     extract_organization_id,
     get_current_organization_id,
+    get_org_context,
     set_current_organization_id,
 )
 from abren_one.platform.tenancy.exceptions import (
@@ -36,6 +37,7 @@ __all__ = [
     "TenancyError",
     "extract_organization_id",
     "get_current_organization_id",
+    "get_org_context",
     "get_membership_verifier",
     "register_membership_verifier",
     "set_current_organization_id",

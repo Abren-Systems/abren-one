@@ -244,13 +244,13 @@ class ItemListCreateView(APIView):
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         category_id = None
-        if request.query_params.get("category_id"):
+        if category_id_raw := request.query_params.get("category_id"):
             with contextlib.suppress(ValueError):
-                category_id = uuid.UUID(request.query_params["category_id"])
+                category_id = uuid.UUID(category_id_raw)
 
         is_active = None
-        if "is_active" in request.query_params:
-            is_active = request.query_params["is_active"].lower() in ("true", "1")
+        if (is_active_raw := request.query_params.get("is_active")) is not None:
+            is_active = is_active_raw.lower() in ("true", "1")
 
         search = request.query_params.get("search")
 
@@ -416,13 +416,13 @@ class WarehouseListCreateView(APIView):
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         is_active = None
-        if "is_active" in request.query_params:
-            is_active = request.query_params["is_active"].lower() in ("true", "1")
+        if (is_active_raw := request.query_params.get("is_active")) is not None:
+            is_active = is_active_raw.lower() in ("true", "1")
 
         branch_id = None
-        if request.query_params.get("branch_id"):
+        if branch_id_raw := request.query_params.get("branch_id"):
             with contextlib.suppress(ValueError):
-                branch_id = uuid.UUID(request.query_params["branch_id"])
+                branch_id = uuid.UUID(branch_id_raw)
 
         try:
             limit = min(max(1, int(request.query_params.get("limit", 50))), 200)
@@ -573,14 +573,14 @@ class StockBalanceListView(APIView):
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         warehouse_id = None
-        if request.query_params.get("warehouse_id"):
+        if warehouse_id_raw := request.query_params.get("warehouse_id"):
             with contextlib.suppress(ValueError):
-                warehouse_id = uuid.UUID(request.query_params["warehouse_id"])
+                warehouse_id = uuid.UUID(warehouse_id_raw)
 
         item_id = None
-        if request.query_params.get("item_id"):
+        if item_id_raw := request.query_params.get("item_id"):
             with contextlib.suppress(ValueError):
-                item_id = uuid.UUID(request.query_params["item_id"])
+                item_id = uuid.UUID(item_id_raw)
 
         low_stock_only = request.query_params.get("low_stock_only", "").lower() in ("true", "1")
 
@@ -618,29 +618,29 @@ class StockLedgerListView(APIView):
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         warehouse_id = None
-        if request.query_params.get("warehouse_id"):
+        if warehouse_id_raw := request.query_params.get("warehouse_id"):
             with contextlib.suppress(ValueError):
-                warehouse_id = uuid.UUID(request.query_params["warehouse_id"])
+                warehouse_id = uuid.UUID(warehouse_id_raw)
 
         item_id = None
-        if request.query_params.get("item_id"):
+        if item_id_raw := request.query_params.get("item_id"):
             with contextlib.suppress(ValueError):
-                item_id = uuid.UUID(request.query_params["item_id"])
+                item_id = uuid.UUID(item_id_raw)
 
         transaction_id = None
-        if request.query_params.get("transaction_id"):
+        if transaction_id_raw := request.query_params.get("transaction_id"):
             with contextlib.suppress(ValueError):
-                transaction_id = uuid.UUID(request.query_params["transaction_id"])
+                transaction_id = uuid.UUID(transaction_id_raw)
 
         from_date = None
-        if request.query_params.get("from_date"):
+        if from_date_raw := request.query_params.get("from_date"):
             with contextlib.suppress(ValueError):
-                from_date = datetime.date.fromisoformat(request.query_params["from_date"])
+                from_date = datetime.date.fromisoformat(from_date_raw)
 
         to_date = None
-        if request.query_params.get("to_date"):
+        if to_date_raw := request.query_params.get("to_date"):
             with contextlib.suppress(ValueError):
-                to_date = datetime.date.fromisoformat(request.query_params["to_date"])
+                to_date = datetime.date.fromisoformat(to_date_raw)
 
         try:
             limit = min(max(1, int(request.query_params.get("limit", 50))), 200)
@@ -984,9 +984,9 @@ class StockAlertsView(APIView):
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         warehouse_id = None
-        if request.query_params.get("warehouse_id"):
+        if warehouse_id_raw := request.query_params.get("warehouse_id"):
             with contextlib.suppress(ValueError):
-                warehouse_id = uuid.UUID(request.query_params["warehouse_id"])
+                warehouse_id = uuid.UUID(warehouse_id_raw)
 
         try:
             days_ahead = int(request.query_params.get("days_ahead", 90))
@@ -1017,14 +1017,14 @@ class ReconciliationView(APIView):
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         warehouse_id = None
-        if request.query_params.get("warehouse_id"):
+        if warehouse_id_raw := request.query_params.get("warehouse_id"):
             with contextlib.suppress(ValueError):
-                warehouse_id = uuid.UUID(request.query_params["warehouse_id"])
+                warehouse_id = uuid.UUID(warehouse_id_raw)
 
         item_id = None
-        if request.query_params.get("item_id"):
+        if item_id_raw := request.query_params.get("item_id"):
             with contextlib.suppress(ValueError):
-                item_id = uuid.UUID(request.query_params["item_id"])
+                item_id = uuid.UUID(item_id_raw)
 
         report = reconcile_balances(ctx, warehouse_id=warehouse_id, item_id=item_id)
         return Response(

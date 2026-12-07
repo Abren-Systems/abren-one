@@ -1,6 +1,7 @@
 import uuid
 
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -79,6 +80,8 @@ from abren_one.modules.organizations.interfaces.api.v1.serializers import (
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.identity.models import User
+from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
 
@@ -99,6 +102,9 @@ class ProvisionOrganizationView(APIView):
             offset = max(0, int(request.query_params.get("offset", 0)))
         except ValueError, TypeError:
             offset = 0
+
+        if not isinstance(request.user, User):
+            raise PermissionDenied("Authentication is required.")
 
         orgs = list_user_organizations(
             user_id=request.user.id,
@@ -135,7 +141,7 @@ class CurrentOrganizationDetailView(APIView):
     permission_classes = [IsAuthenticated, HasOrganizationContext, require_permission("organizations:view")]
 
     def get(self, request: Request) -> Response:
-        result = get_organization(organization_id=request.org_context.organization_id)
+        result = get_organization(organization_id=get_org_context(request).organization_id)
         return Response(OrganizationResponseSerializer(result).data)
 
 
@@ -165,7 +171,7 @@ class BranchListCreateView(APIView):
             offset = 0
 
         branches = list_branches(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             is_active=is_active,
             limit=limit,
             offset=offset,
@@ -213,7 +219,7 @@ class DepartmentListCreateView(APIView):
             offset = 0
 
         departments = list_departments(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             branch_id=branch_id,
             limit=limit,
             offset=offset,
@@ -244,7 +250,7 @@ class DepartmentDetailView(APIView):
 
     def get(self, request: Request, department_id: uuid.UUID) -> Response:
         dept = get_department(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             department_id=department_id,
         )
         return Response(DepartmentResponseSerializer(dept).data)
@@ -274,7 +280,7 @@ class MemberListCreateView(APIView):
             offset = 0
 
         members = list_members(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             role=role,
             status=status_param,
             limit=limit,

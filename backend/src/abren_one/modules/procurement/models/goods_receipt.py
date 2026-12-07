@@ -1,9 +1,14 @@
 import uuid
+from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from django.db import models
 
 from abren_one.modules.procurement.domain.value_objects import ReceiptType
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
 
 
 class GoodsReceiptNote(OrgOwnedMixin, TimestampMixin, models.Model):
@@ -34,6 +39,9 @@ class GoodsReceiptNote(OrgOwnedMixin, TimestampMixin, models.Model):
         blank=True,
         related_name="corrections",
     )
+
+    if TYPE_CHECKING:
+        items: RelatedManager[GoodsReceiptItem]
 
     class Meta:
         db_table = "procurement_goods_receipt_note"
@@ -72,8 +80,8 @@ class GoodsReceiptItem(TimestampMixin, models.Model):
         related_name="receipt_items",
     )
     quantity_received = models.DecimalField(max_digits=12, decimal_places=2)
-    quantity_accepted = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    quantity_rejected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    quantity_accepted = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"))
+    quantity_rejected = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"))
     is_inspected = models.BooleanField(default=False)
     rejection_reason = models.CharField(max_length=500, blank=True, default="")
 

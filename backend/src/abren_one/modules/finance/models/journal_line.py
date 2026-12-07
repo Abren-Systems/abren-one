@@ -31,9 +31,7 @@ class JournalLine(models.Model):
         ordering = ["journal_entry", "id"]
         constraints = [
             models.CheckConstraint(
-                condition=(
-                    Q(debit__gt=0, credit=0) | Q(credit__gt=0, debit=0)  # pyright: ignore[reportOperatorIssue]
-                ),
+                condition=(Q(debit__gt=0, credit=0) | Q(credit__gt=0, debit=0)),
                 name="finance_line_debit_xor_credit",
             )
         ]

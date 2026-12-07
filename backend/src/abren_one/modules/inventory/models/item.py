@@ -1,10 +1,16 @@
 import uuid
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from django.db import models
 
 from abren_one.modules.inventory.domain.value_objects import ItemType
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from abren_one.modules.inventory.models.item_batch import ItemBatch
 
 
 class Item(OrgOwnedMixin, TimestampMixin, models.Model):
@@ -31,6 +37,9 @@ class Item(OrgOwnedMixin, TimestampMixin, models.Model):
     reorder_threshold = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     default_unit_cost = models.DecimalField(max_digits=15, decimal_places=2, default=Decimal("0.00"))
     is_active = models.BooleanField(default=True, db_index=True)
+
+    if TYPE_CHECKING:
+        batches: RelatedManager[ItemBatch]
 
     class Meta:
         db_table = "inventory_item"

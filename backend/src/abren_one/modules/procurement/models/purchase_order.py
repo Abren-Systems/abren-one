@@ -1,10 +1,17 @@
 import uuid
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from django.db import models
 
 from abren_one.modules.procurement.domain.value_objects import PurchaseOrderStatus
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from abren_one.modules.procurement.models.goods_receipt import GoodsReceiptItem
+    from abren_one.modules.procurement.models.order_line_allocation import OrderLineAllocation
 
 
 class PurchaseOrder(OrgOwnedMixin, TimestampMixin, models.Model):
@@ -44,6 +51,9 @@ class PurchaseOrder(OrgOwnedMixin, TimestampMixin, models.Model):
     cancelled_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True, default="")
 
+    if TYPE_CHECKING:
+        items: RelatedManager[PurchaseOrderItem]
+
     class Meta:
         db_table = "procurement_purchase_order"
         ordering = ["-created_at"]
@@ -75,6 +85,10 @@ class PurchaseOrderItem(TimestampMixin, models.Model):
     quantity = models.DecimalField(max_digits=12, decimal_places=2)
     unit = models.CharField(max_length=50, default="each")
     unit_price = models.DecimalField(max_digits=15, decimal_places=2)
+
+    if TYPE_CHECKING:
+        receipt_items: RelatedManager[GoodsReceiptItem]
+        allocations: RelatedManager[OrderLineAllocation]
 
     class Meta:
         db_table = "procurement_purchase_order_item"

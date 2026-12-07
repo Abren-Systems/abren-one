@@ -18,8 +18,8 @@ uv run ruff check .
 echo "==> 4. Ruff format check"
 uv run ruff format --check .
 
-echo "==> 5. Pyright type check"
-uv run pyright
+echo "==> 5. ty type check"
+uv check --no-sync --preview-features check-command
 
 echo "==> 6. Import linter"
 uv run lint-imports

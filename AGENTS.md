@@ -30,6 +30,6 @@ See [backend/AGENTS.md](backend/AGENTS.md) for Django-specific conventions.
 - **Package manager:** `uv` (never use pip directly)
 - **Python:** 3.15 via uv
 - **Linting:** `uv run ruff check .`
-- **Type checking:** `uv run pyright`
+- **Type checking:** `uv check` (or `uv run ty check`)
 - **Tests:** `uv run pytest`
 - **Import contracts:** `uv run lint-imports`

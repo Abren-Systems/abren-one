@@ -65,7 +65,7 @@ def execute(data: AddMemberInput) -> AddMemberResult:
         target_id=membership.id,
         correlation_id=data.context.correlation_id,
         outcome="success",
-        metadata={"user_id": str(user.id), "role": data.role},
+        metadata={"user_id": str(data.user_id), "role": data.role},
     )
 
     return AddMemberResult(membership_id=membership.id)

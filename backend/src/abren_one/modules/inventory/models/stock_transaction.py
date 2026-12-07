@@ -1,4 +1,5 @@
 import uuid
+from typing import TYPE_CHECKING, Any
 
 from django.db import models
 
@@ -11,6 +12,11 @@ from abren_one.modules.inventory.domain.value_objects import (
 )
 from abren_one.modules.inventory.models.warehouse import Warehouse
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from abren_one.modules.inventory.models.stock_ledger_entry import StockLedgerEntry
 
 
 class StockTransaction(OrgOwnedMixin, TimestampMixin, models.Model):
@@ -51,6 +57,9 @@ class StockTransaction(OrgOwnedMixin, TimestampMixin, models.Model):
     goods_receipt_id = models.UUIDField(null=True, blank=True, db_index=True)
     notes = models.TextField(blank=True, default="")
 
+    if TYPE_CHECKING:
+        entries: RelatedManager[StockLedgerEntry]
+
     class Meta:
         db_table = "inventory_stock_transaction"
         verbose_name = "Stock Transaction"
@@ -73,7 +82,7 @@ class StockTransaction(OrgOwnedMixin, TimestampMixin, models.Model):
                 raise ImmutableStockTransactionError("Posted stock transactions cannot be modified.")
         super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs) -> None:
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
         if self.status == TransactionStatus.POSTED.value:
             raise ImmutableStockTransactionError("Posted stock transactions cannot be deleted.")
-        super().delete(*args, **kwargs)
+        return super().delete(*args, **kwargs)

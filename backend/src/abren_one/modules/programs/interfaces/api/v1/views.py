@@ -76,6 +76,7 @@ from abren_one.modules.programs.interfaces.api.v1.serializers import (
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
 
@@ -107,7 +108,7 @@ class ProgramListCreateView(APIView):
             offset = 0
 
         programs = list_programs(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             status=status_param,
             limit=limit,
             offset=offset,
@@ -150,7 +151,7 @@ class ProgramDetailView(APIView):
 
     def get(self, request: Request, program_id: uuid.UUID) -> Response:
         result = get_program(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             program_id=program_id,
         )
         return Response(ProgramDetailResponseSerializer(result).data)
@@ -204,7 +205,7 @@ class ProjectListCreateView(APIView):
             offset = 0
 
         projects = list_projects(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             program_id=program_id,
             status=status_param,
             limit=limit,
@@ -247,7 +248,7 @@ class ProjectDetailView(APIView):
 
     def get(self, request: Request, project_id: uuid.UUID) -> Response:
         project = get_project(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             project_id=project_id,
         )
         return Response(ProjectDetailResponseSerializer(project).data)
@@ -300,7 +301,7 @@ class ActivityListCreateView(APIView):
             offset = 0
 
         activities = list_activities(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             project_id=project_id,
             status=status_param,
             limit=limit,
@@ -342,7 +343,7 @@ class ActivityDetailView(APIView):
 
     def get(self, request: Request, activity_id: uuid.UUID) -> Response:
         activity = get_activity(
-            organization_id=request.org_context.organization_id,
+            organization_id=get_org_context(request).organization_id,
             activity_id=activity_id,
         )
         return Response(ActivityDetailResponseSerializer(activity).data)
