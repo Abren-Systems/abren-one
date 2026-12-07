@@ -22,6 +22,7 @@ const variantClass = computed(() => {
     case "fully_ordered":
     case "fully_fulfilled":
     case "fully_delivered":
+    case "success":
       return "badge-success bg-success-50 text-success-800 border-success-200";
 
     case "proposed":
@@ -47,6 +48,8 @@ const variantClass = computed(() => {
     case "damaged":
     case "deactivated":
     case "over_delivered":
+    case "denied":
+    case "failed":
       return "badge-danger bg-error-50 text-error-800 border-error-200";
 
     case "closed":

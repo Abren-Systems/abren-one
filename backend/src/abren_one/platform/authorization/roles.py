@@ -15,6 +15,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     # Organizations permissions
     "organizations:view": {Role.OWNER, Role.ADMIN, Role.STAFF, Role.MEMBER},
     "organizations:manage": {Role.OWNER, Role.ADMIN},
+    "audit:view": {Role.OWNER, Role.ADMIN},
     "members:view": {Role.OWNER, Role.ADMIN, Role.STAFF, Role.MEMBER},
     "members:invite": {Role.OWNER, Role.ADMIN},
     "members:manage": {Role.OWNER, Role.ADMIN},

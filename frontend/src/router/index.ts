@@ -223,6 +223,12 @@ const router = createRouter({
       component: () => import("@/views/organizations/MembersView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Members" },
     },
+    {
+      path: "/organizations/audit",
+      name: "organizations-audit",
+      component: () => import("@/views/organizations/AuditView.vue"),
+      meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Audit Log" },
+    },
   ],
 });
 

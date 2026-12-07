@@ -25,6 +25,7 @@ export type PermissionAction =
   // Organisation-level
   | "org:manage_settings"
   | "org:manage_members"
+  | "org:view_audit"
   | "org:create_branch"
   | "org:create_department"
   // Programs
@@ -65,9 +66,10 @@ export type PermissionAction =
 // Minimum role required for each action.
 // Actions not listed here default to "member" (read-only operations need no gating).
 const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
-  // Org management — owner only
+  // Org management — owner / admin
   "org:manage_settings": "owner",
   "org:manage_members": "owner",
+  "org:view_audit": "admin",
 
   // Structural changes — admin+
   "org:create_branch": "admin",

@@ -35,6 +35,7 @@ const DESTINATIONS: DestinationItem[] = [
   { label: "Branches", group: "Organization", path: "/organizations", keywords: "offices hubs" },
   { label: "Departments", group: "Organization", path: "/organizations/departments", keywords: "units teams" },
   { label: "Members", group: "Organization", path: "/organizations/members", keywords: "users roles access" },
+  { label: "Audit Log", group: "Organization", path: "/organizations/audit", keywords: "history events trail security" },
 ];
 
 const props = defineProps<{

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/audit/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List immutable audit trail events for the active organization. */
+        get: operations["v1_audit_events_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf/": {
         parameters: {
             query?: never;
@@ -1467,6 +1484,30 @@ export interface components {
             /** Format: date-time */
             approved_at: string | null;
         };
+        /** @description Serialized immutable audit trail event. */
+        AuditEventResponse: {
+            /** Format: uuid */
+            id: string;
+            actor_type: string;
+            /** Format: uuid */
+            actor_id: string | null;
+            actor_username: string | null;
+            actor_role: string | null;
+            /** Format: uuid */
+            organization_id: string | null;
+            action: string;
+            target_type: string;
+            /** Format: uuid */
+            target_id: string;
+            /** Format: date-time */
+            timestamp: string;
+            /** Format: uuid */
+            correlation_id: string;
+            outcome: string;
+            metadata: {
+                [key: string]: unknown;
+            };
+        };
         AwardGrantResponse: {
             /** Format: uuid */
             grant_id: string;
@@ -2348,6 +2389,13 @@ export interface components {
             limit: number;
             offset: number;
             results: components["schemas"]["ActivitySummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedAuditEventResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["AuditEventResponse"][];
         };
         /** @description Base DRF response serializer for offset-paginated collections. */
         PaginatedBeneficiarySummaryResponse: {
@@ -3606,6 +3654,36 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    v1_audit_events_list: {
+        parameters: {
+            query?: {
+                action?: string;
+                limit?: number;
+                offset?: number;
+                /**
+                 * @description * `success` - success
+                 *     * `denied` - denied
+                 *     * `failed` - failed
+                 */
+                outcome?: "success" | "denied" | "failed" | null;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAuditEventResponse"];
+                };
+            };
+        };
+    };
     v1_auth_csrf_retrieve: {
         parameters: {
             query?: never;

@@ -20,6 +20,7 @@ urlpatterns = [
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     # Platform APIs
     path("api/v1/auth/", include("abren_one.platform.identity.interfaces.api.v1.urls")),
+    path("api/v1/audit/", include("abren_one.platform.audit.interfaces.api.v1.urls")),
     # Business Module APIs
     path("api/v1/organizations/", include("abren_one.modules.organizations.interfaces.api.v1.urls")),
     path("api/v1/programs/", include("abren_one.modules.programs.interfaces.api.v1.urls")),

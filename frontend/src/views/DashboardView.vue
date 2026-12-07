@@ -252,6 +252,7 @@ const quickTiles: QuickTile[] = [
       { label: "Branches", to: "/organizations" },
       { label: "Departments", to: "/organizations/departments" },
       { label: "Members", to: "/organizations/members" },
+      { label: "Audit Log", to: "/organizations/audit" },
     ],
   },
 ];

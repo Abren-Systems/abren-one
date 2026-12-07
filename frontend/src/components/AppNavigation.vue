@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, type Component } from "vue";
 import { useRoute } from "vue-router";
 import { useTenantStore } from "@/stores/tenant";
+import { usePermissions, type PermissionAction } from "@/composables/usePermissions";
 import {
   LayoutDashboard,
   Target,
@@ -26,6 +27,7 @@ import {
   GitBranch,
   Network,
   UserCheck,
+  History,
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
@@ -48,6 +50,7 @@ const emit = defineEmits<{
 
 const route = useRoute();
 const tenantStore = useTenantStore();
+const { can } = usePermissions();
 const isCollapsed = ref(false);
 const activeTenantName = computed(() => tenantStore.currentOrganization?.name || "No organization");
 
@@ -55,6 +58,7 @@ interface NavItem {
   label: string;
   path: string;
   icon: Component;
+  permission?: PermissionAction;
 }
 
 interface NavSection {
@@ -130,9 +134,19 @@ const navSections: NavSection[] = [
       { label: "Branches", path: "/organizations", icon: GitBranch },
       { label: "Departments", path: "/organizations/departments", icon: Network },
       { label: "Members", path: "/organizations/members", icon: UserCheck },
+      { label: "Audit Log", path: "/organizations/audit", icon: History, permission: "org:view_audit" },
     ],
   },
 ];
+
+const visibleNavSections = computed(() =>
+  navSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !item.permission || can(item.permission)),
+    }))
+    .filter((section) => section.items.length > 0)
+);
 
 const openSections = reactive<Record<string, boolean>>({
   programs: true,
@@ -255,7 +269,7 @@ onBeforeUnmount(() => {
     <!-- Scrollable Module & Register Groups -->
     <div class="flex-1 px-2.5 py-3 flex flex-col gap-2.5 overflow-y-auto overscroll-contain">
       <div
-        v-for="section in navSections"
+        v-for="section in visibleNavSections"
         :key="section.id"
         class="flex flex-col gap-0.5"
       >

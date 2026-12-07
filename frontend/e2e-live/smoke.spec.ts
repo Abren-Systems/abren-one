@@ -122,4 +122,24 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.reload();
     await expect(page.locator("table")).toContainText("Cash and Bank Balances");
   });
+
+  test("displays tenant-scoped audit trail events and inspects metadata", async ({ page }) => {
+    await loginAsE2eAdmin(page);
+    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+
+    await page.goto("/organizations/audit");
+    await expect(page.locator(".page-title")).toHaveText("Audit Log");
+    await expect(page.locator("table")).toContainText("program.created");
+
+    await page.locator("input[placeholder*='Search by action']").fill("program.created");
+    await expect(page.locator("tbody tr").first()).toContainText("program.created");
+
+    await page.locator("tbody tr").first().locator("button:has-text('Inspect')").click();
+    const modal = page.locator("dialog[open]");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText("Audit Event Details");
+    await expect(modal).toContainText("Correlation ID");
+    await modal.locator("button.btn-secondary:has-text('Close')").click();
+    await expect(modal).not.toBeVisible();
+  });
 });
