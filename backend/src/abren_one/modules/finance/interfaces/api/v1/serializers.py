@@ -2,6 +2,21 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from abren_one.platform.common.query_params import PaginationQuerySerializer
+
+
+class AccountListQuerySerializer(PaginationQuerySerializer):
+    account_type = serializers.CharField(required=False, allow_blank=False, default=None)
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
+
+
+class JournalEntryListQuerySerializer(PaginationQuerySerializer):
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class TrialBalanceQuerySerializer(serializers.Serializer):
+    currency = serializers.CharField(required=False, max_length=3, default="USD")
+
 
 class CreateAccountRequestSerializer(serializers.Serializer):
     code = serializers.CharField(max_length=50)

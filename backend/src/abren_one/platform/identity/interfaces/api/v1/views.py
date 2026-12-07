@@ -18,6 +18,7 @@ class LoginView(APIView):
     """Authenticate with username/password and establish a Django session."""
 
     permission_classes = [AllowAny]
+    throttle_scope = "auth"
 
     @extend_schema(
         request=LoginRequestSerializer,

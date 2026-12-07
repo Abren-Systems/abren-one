@@ -2,6 +2,18 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from abren_one.platform.common.query_params import PaginationQuerySerializer
+
+
+class BeneficiaryListQuerySerializer(PaginationQuerySerializer):
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+    beneficiary_type = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class ServiceDeliveryListQuerySerializer(PaginationQuerySerializer):
+    beneficiary_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    program_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
 
 class RegisterBeneficiaryRequestSerializer(serializers.Serializer):
     beneficiary_type = serializers.ChoiceField(

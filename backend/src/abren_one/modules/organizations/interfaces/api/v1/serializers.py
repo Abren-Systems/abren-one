@@ -1,5 +1,20 @@
 from rest_framework import serializers
 
+from abren_one.platform.common.query_params import PaginationQuerySerializer
+
+
+class BranchListQuerySerializer(PaginationQuerySerializer):
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
+
+
+class DepartmentListQuerySerializer(PaginationQuerySerializer):
+    branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
+class MemberListQuerySerializer(PaginationQuerySerializer):
+    role = serializers.CharField(required=False, allow_blank=False, default=None)
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+
 
 class CreateOrganizationRequestSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)

@@ -1,5 +1,54 @@
 from rest_framework import serializers
 
+from abren_one.platform.common.query_params import (
+    CompactPaginationQuerySerializer,
+    PaginationQuerySerializer,
+)
+
+
+class ItemCategoryListQuerySerializer(PaginationQuerySerializer):
+    pass
+
+
+class ItemListQuerySerializer(CompactPaginationQuerySerializer):
+    category_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
+    search = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class WarehouseListQuerySerializer(CompactPaginationQuerySerializer):
+    branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
+
+
+class StockBalanceListQuerySerializer(CompactPaginationQuerySerializer):
+    warehouse_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    item_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    low_stock_only = serializers.BooleanField(required=False, default=False)
+
+
+class StockLedgerListQuerySerializer(CompactPaginationQuerySerializer):
+    warehouse_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    item_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    transaction_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    from_date = serializers.DateField(required=False, allow_null=True, default=None)
+    to_date = serializers.DateField(required=False, allow_null=True, default=None)
+
+
+class StockAlertsQuerySerializer(serializers.Serializer):
+    warehouse_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    days_ahead = serializers.IntegerField(required=False, default=90, min_value=1, max_value=3650)
+
+
+class ReconciliationQuerySerializer(serializers.Serializer):
+    warehouse_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    item_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
+class PendingGRNListQuerySerializer(PaginationQuerySerializer):
+    pass
+
+
 ITEM_TYPE_CHOICES = [
     "consumable",
     "durable_asset",

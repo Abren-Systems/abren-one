@@ -1,6 +1,7 @@
 import uuid
 
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -58,15 +59,21 @@ from abren_one.modules.fundraising.application.queries.list_grants import (
     execute as list_grants,
 )
 from abren_one.modules.fundraising.interfaces.api.v1.serializers import (
+    CloseGrantRequestSerializer,
     CreateDonorRequestSerializer,
     CreateGrantRequestSerializer,
+    DonationListQuerySerializer,
     DonationResponseSerializer,
+    DonorListQuerySerializer,
     DonorResponseSerializer,
+    GrantListQuerySerializer,
     GrantResponseSerializer,
+    GrantTransitionRequestSerializer,
     RecordDonationRequestSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.common.query_params import parse_query_params
 from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
@@ -87,27 +94,27 @@ class DonorListCreateView(APIView):
             require_permission("donors:view")(),
         ]
 
+    @extend_schema(
+        tags=["Fundraising"],
+        parameters=[DonorListQuerySerializer],
+        responses={200: DonorResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        donor_type = request.query_params.get("donor_type")
-        status_param = request.query_params.get("status")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(DonorListQuerySerializer, request)
         donors = list_donors(
             organization_id=get_org_context(request).organization_id,
-            donor_type=donor_type,
-            status=status_param,
-            limit=limit,
-            offset=offset,
+            donor_type=query["donor_type"],
+            status=query["status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(DonorResponseSerializer(donors, many=True).data)
 
+    @extend_schema(
+        tags=["Fundraising"],
+        request=CreateDonorRequestSerializer,
+        responses={201: inline_serializer("CreateDonorResponse", fields={"donor_id": serializers.UUIDField()})},
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateDonorRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -135,6 +142,10 @@ class DonorDetailView(APIView):
         require_permission("donors:view"),
     ]
 
+    @extend_schema(
+        tags=["Fundraising"],
+        responses={200: DonorResponseSerializer},
+    )
     def get(self, request: Request, donor_id: uuid.UUID) -> Response:
         donor = get_donor(donor_id=donor_id, organization_id=get_org_context(request).organization_id)
         return Response(DonorResponseSerializer(donor).data)
@@ -156,28 +167,27 @@ class GrantListCreateView(APIView):
             require_permission("grants:view")(),
         ]
 
+    @extend_schema(
+        tags=["Fundraising"],
+        parameters=[GrantListQuerySerializer],
+        responses={200: GrantResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        donor_id_raw = request.query_params.get("donor_id")
-        donor_id = uuid.UUID(donor_id_raw) if donor_id_raw else None
-        status_param = request.query_params.get("status")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(GrantListQuerySerializer, request)
         grants = list_grants(
             organization_id=get_org_context(request).organization_id,
-            donor_id=donor_id,
-            status=status_param,
-            limit=limit,
-            offset=offset,
+            donor_id=query["donor_id"],
+            status=query["status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(GrantResponseSerializer(grants, many=True).data)
 
+    @extend_schema(
+        tags=["Fundraising"],
+        request=CreateGrantRequestSerializer,
+        responses={201: inline_serializer("CreateGrantResponse", fields={"grant_id": serializers.UUIDField()})},
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateGrantRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -209,6 +219,10 @@ class GrantDetailView(APIView):
         require_permission("grants:view"),
     ]
 
+    @extend_schema(
+        tags=["Fundraising"],
+        responses={200: GrantResponseSerializer},
+    )
     def get(self, request: Request, grant_id: uuid.UUID) -> Response:
         grant = get_grant(grant_id=grant_id, organization_id=get_org_context(request).organization_id)
         return Response(GrantResponseSerializer(grant).data)
@@ -223,10 +237,23 @@ class AwardGrantView(APIView):
         require_permission("grants:manage"),
     ]
 
+    @extend_schema(
+        tags=["Fundraising"],
+        request=GrantTransitionRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "AwardGrantResponse",
+                fields={"grant_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def post(self, request: Request, grant_id: uuid.UUID) -> Response:
+        serializer = GrantTransitionRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         context = build_execution_context(request)
-        notes = request.data.get("notes", "") if isinstance(request.data, dict) else ""
-        result = award_grant(AwardGrantInput(context=context, grant_id=grant_id, notes=notes))
+        result = award_grant(
+            AwardGrantInput(context=context, grant_id=grant_id, notes=serializer.validated_data["notes"])
+        )
         return Response({"grant_id": str(result.grant_id), "status": result.status}, status=status.HTTP_200_OK)
 
 
@@ -239,10 +266,23 @@ class ActivateGrantView(APIView):
         require_permission("grants:manage"),
     ]
 
+    @extend_schema(
+        tags=["Fundraising"],
+        request=GrantTransitionRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "ActivateGrantResponse",
+                fields={"grant_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def post(self, request: Request, grant_id: uuid.UUID) -> Response:
+        serializer = GrantTransitionRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         context = build_execution_context(request)
-        notes = request.data.get("notes", "") if isinstance(request.data, dict) else ""
-        result = activate_grant(ActivateGrantInput(context=context, grant_id=grant_id, notes=notes))
+        result = activate_grant(
+            ActivateGrantInput(context=context, grant_id=grant_id, notes=serializer.validated_data["notes"])
+        )
         return Response({"grant_id": str(result.grant_id), "status": result.status}, status=status.HTTP_200_OK)
 
 
@@ -255,10 +295,23 @@ class CloseGrantView(APIView):
         require_permission("grants:manage"),
     ]
 
+    @extend_schema(
+        tags=["Fundraising"],
+        request=CloseGrantRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "CloseGrantResponse",
+                fields={"grant_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def post(self, request: Request, grant_id: uuid.UUID) -> Response:
+        serializer = CloseGrantRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         context = build_execution_context(request)
-        reason = request.data.get("reason", "") if isinstance(request.data, dict) else ""
-        result = close_grant(CloseGrantInput(context=context, grant_id=grant_id, reason=reason))
+        result = close_grant(
+            CloseGrantInput(context=context, grant_id=grant_id, reason=serializer.validated_data["reason"])
+        )
         return Response({"grant_id": str(result.grant_id), "status": result.status}, status=status.HTTP_200_OK)
 
 
@@ -278,30 +331,28 @@ class DonationListCreateView(APIView):
             require_permission("donations:view")(),
         ]
 
+    @extend_schema(
+        tags=["Fundraising"],
+        parameters=[DonationListQuerySerializer],
+        responses={200: DonationResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        donor_id_raw = request.query_params.get("donor_id")
-        donor_id = uuid.UUID(donor_id_raw) if donor_id_raw else None
-        payment_method = request.query_params.get("payment_method")
-        status_param = request.query_params.get("status")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(DonationListQuerySerializer, request)
         donations = list_donations(
             organization_id=get_org_context(request).organization_id,
-            donor_id=donor_id,
-            payment_method=payment_method,
-            status=status_param,
-            limit=limit,
-            offset=offset,
+            donor_id=query["donor_id"],
+            payment_method=query["payment_method"],
+            status=query["status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(DonationResponseSerializer(donations, many=True).data)
 
+    @extend_schema(
+        tags=["Fundraising"],
+        request=RecordDonationRequestSerializer,
+        responses={201: inline_serializer("RecordDonationResponse", fields={"donation_id": serializers.UUIDField()})},
+    )
     def post(self, request: Request) -> Response:
         serializer = RecordDonationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

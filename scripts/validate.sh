@@ -9,7 +9,10 @@ set -euo pipefail
 echo "==> 1. Django system check"
 uv run python backend/manage.py check --settings=config.settings.test
 
-echo "==> 2. Database migrations sync check"
+echo "==> 2. OpenAPI schema validation"
+uv run python backend/manage.py spectacular --settings=config.settings.test --validate --fail-on-warn --file /dev/null
+
+echo "==> 3. Database migrations sync check"
 uv run python backend/manage.py makemigrations --check --dry-run
 
 echo "==> 3. Ruff linter"

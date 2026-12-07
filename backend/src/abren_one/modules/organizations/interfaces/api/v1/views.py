@@ -1,6 +1,7 @@
 import uuid
 
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
@@ -69,17 +70,21 @@ from abren_one.modules.organizations.application.queries.list_user_organizations
 )
 from abren_one.modules.organizations.interfaces.api.v1.serializers import (
     AddMemberRequestSerializer,
+    BranchListQuerySerializer,
     BranchResponseSerializer,
     CreateBranchRequestSerializer,
     CreateDepartmentRequestSerializer,
     CreateOrganizationRequestSerializer,
+    DepartmentListQuerySerializer,
     DepartmentResponseSerializer,
+    MemberListQuerySerializer,
     MemberResponseSerializer,
     OrganizationResponseSerializer,
     UserOrganizationResponseSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.common.query_params import PaginationQuerySerializer, parse_query_params
 from abren_one.platform.identity.models import User
 from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
@@ -93,29 +98,36 @@ class ProvisionOrganizationView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=["Organizations"],
+        parameters=[PaginationQuerySerializer],
+        responses={200: UserOrganizationResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(PaginationQuerySerializer, request)
         if not isinstance(request.user, User):
             raise PermissionDenied("Authentication is required.")
 
         orgs = list_user_organizations(
             user_id=request.user.id,
-            limit=limit,
-            offset=offset,
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(
             UserOrganizationResponseSerializer(orgs, many=True).data,
             status=status.HTTP_200_OK,
         )
 
+    @extend_schema(
+        tags=["Organizations"],
+        request=CreateOrganizationRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateOrganizationResponse",
+                fields={"organization_id": serializers.UUIDField(), "slug": serializers.CharField()},
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateOrganizationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -140,6 +152,10 @@ class CurrentOrganizationDetailView(APIView):
 
     permission_classes = [IsAuthenticated, HasOrganizationContext, require_permission("organizations:view")]
 
+    @extend_schema(
+        tags=["Organizations"],
+        responses={200: OrganizationResponseSerializer},
+    )
     def get(self, request: Request) -> Response:
         result = get_organization(organization_id=get_org_context(request).organization_id)
         return Response(OrganizationResponseSerializer(result).data)
@@ -156,28 +172,26 @@ class BranchListCreateView(APIView):
             perms.append(require_permission("organizations:view")())
         return perms
 
+    @extend_schema(
+        tags=["Organizations"],
+        parameters=[BranchListQuerySerializer],
+        responses={200: BranchResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        is_active_param = request.query_params.get("is_active")
-        is_active = None
-        if is_active_param is not None:
-            is_active = is_active_param.lower() in ("true", "1")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(BranchListQuerySerializer, request)
         branches = list_branches(
             organization_id=get_org_context(request).organization_id,
-            is_active=is_active,
-            limit=limit,
-            offset=offset,
+            is_active=query["is_active"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(BranchResponseSerializer(branches, many=True).data)
 
+    @extend_schema(
+        tags=["Organizations"],
+        request=CreateBranchRequestSerializer,
+        responses={201: inline_serializer("CreateBranchResponse", fields={"branch_id": serializers.UUIDField()})},
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateBranchRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -206,26 +220,28 @@ class DepartmentListCreateView(APIView):
             perms.append(require_permission("organizations:view")())
         return perms
 
+    @extend_schema(
+        tags=["Organizations"],
+        parameters=[DepartmentListQuerySerializer],
+        responses={200: DepartmentResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        branch_id_raw = request.query_params.get("branch_id")
-        branch_id = uuid.UUID(branch_id_raw) if branch_id_raw else None
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(DepartmentListQuerySerializer, request)
         departments = list_departments(
             organization_id=get_org_context(request).organization_id,
-            branch_id=branch_id,
-            limit=limit,
-            offset=offset,
+            branch_id=query["branch_id"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(DepartmentResponseSerializer(departments, many=True).data)
 
+    @extend_schema(
+        tags=["Organizations"],
+        request=CreateDepartmentRequestSerializer,
+        responses={
+            201: inline_serializer("CreateDepartmentResponse", fields={"department_id": serializers.UUIDField()})
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateDepartmentRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -248,6 +264,10 @@ class DepartmentDetailView(APIView):
 
     permission_classes = [IsAuthenticated, HasOrganizationContext, require_permission("organizations:view")]
 
+    @extend_schema(
+        tags=["Organizations"],
+        responses={200: DepartmentResponseSerializer},
+    )
     def get(self, request: Request, department_id: uuid.UUID) -> Response:
         dept = get_department(
             organization_id=get_org_context(request).organization_id,
@@ -267,27 +287,27 @@ class MemberListCreateView(APIView):
             perms.append(require_permission("members:view")())
         return perms
 
+    @extend_schema(
+        tags=["Organizations"],
+        parameters=[MemberListQuerySerializer],
+        responses={200: MemberResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        role = request.query_params.get("role")
-        status_param = request.query_params.get("status")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(MemberListQuerySerializer, request)
         members = list_members(
             organization_id=get_org_context(request).organization_id,
-            role=role,
-            status=status_param,
-            limit=limit,
-            offset=offset,
+            role=query["role"],
+            status=query["status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(MemberResponseSerializer(members, many=True).data)
 
+    @extend_schema(
+        tags=["Organizations"],
+        request=AddMemberRequestSerializer,
+        responses={201: inline_serializer("AddMemberResponse", fields={"membership_id": serializers.UUIDField()})},
+    )
     def post(self, request: Request) -> Response:
         serializer = AddMemberRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -307,6 +327,16 @@ class MemberListCreateView(APIView):
 class ActivateMemberView(APIView):
     permission_classes = [IsAuthenticated, HasOrganizationContext, require_permission("members:manage")]
 
+    @extend_schema(
+        tags=["Organizations"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "ActivateMemberResponse",
+                fields={"membership_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def post(self, request: Request, membership_id: uuid.UUID) -> Response:
         context = build_execution_context(request)
         result = activate_membership(ActivateMembershipInput(context=context, membership_id=membership_id))
@@ -316,6 +346,16 @@ class ActivateMemberView(APIView):
 class SuspendMemberView(APIView):
     permission_classes = [IsAuthenticated, HasOrganizationContext, require_permission("members:manage")]
 
+    @extend_schema(
+        tags=["Organizations"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "SuspendMemberResponse",
+                fields={"membership_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def post(self, request: Request, membership_id: uuid.UUID) -> Response:
         context = build_execution_context(request)
         result = suspend_membership(SuspendMembershipInput(context=context, membership_id=membership_id))
@@ -325,6 +365,16 @@ class SuspendMemberView(APIView):
 class RevokeMemberView(APIView):
     permission_classes = [IsAuthenticated, HasOrganizationContext, require_permission("members:manage")]
 
+    @extend_schema(
+        tags=["Organizations"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "RevokeMemberResponse",
+                fields={"membership_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def post(self, request: Request, membership_id: uuid.UUID) -> Response:
         context = build_execution_context(request)
         result = revoke_membership(RevokeMembershipInput(context=context, membership_id=membership_id))

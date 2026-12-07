@@ -2,6 +2,29 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
+from abren_one.platform.common.query_params import PaginationQuerySerializer
+
+
+class VendorListQuerySerializer(PaginationQuerySerializer):
+    vendor_type = serializers.CharField(required=False, allow_blank=False, default=None)
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
+    verification_status = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class RequisitionListQuerySerializer(PaginationQuerySerializer):
+    authorization_status = serializers.CharField(required=False, allow_blank=False, default=None)
+    requested_by = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
+class PurchaseOrderListQuerySerializer(PaginationQuerySerializer):
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+    vendor_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
+class GoodsReceiptListQuerySerializer(PaginationQuerySerializer):
+    purchase_order_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
 # ── Vendor Serializers ────────────────────────────────────────────────────────
 
 

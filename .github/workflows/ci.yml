@@ -34,6 +34,9 @@ jobs:
       - name: Django system check
         run: uv run python backend/manage.py check --settings=config.settings.test
 
+      - name: OpenAPI schema validation
+        run: uv run python backend/manage.py spectacular --settings=config.settings.test --validate --fail-on-warn --file /dev/null
+
       - name: Database migrations sync check
         run: uv run python backend/manage.py makemigrations --check --dry-run
 

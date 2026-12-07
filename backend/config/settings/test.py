@@ -43,6 +43,14 @@ STORAGES = {
 }
 
 # ---------------------------------------------------------------------------
+# DRF — disable throttling during general test runs (opt-in per test)
+# ---------------------------------------------------------------------------
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,  # noqa: F405
+    "DEFAULT_THROTTLE_CLASSES": [],
+}
+
+# ---------------------------------------------------------------------------
 # Disable migrations in tests for speed (use --create-db when needed)
 # ---------------------------------------------------------------------------
 # Uncomment to skip migrations and create tables directly:

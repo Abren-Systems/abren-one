@@ -1,6 +1,7 @@
 import uuid
 
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -144,24 +145,29 @@ from abren_one.modules.procurement.interfaces.api.v1.serializers import (
     CreateVendorRequestSerializer,
     DeactivateVendorRequestSerializer,
     GoodsReceiptDetailResponseSerializer,
+    GoodsReceiptListQuerySerializer,
     GoodsReceiptSummaryResponseSerializer,
     InspectGoodsReceiptRequestSerializer,
     OrderDeliveryPositionResponseSerializer,
     PurchaseOrderDetailResponseSerializer,
+    PurchaseOrderListQuerySerializer,
     PurchaseOrderSummaryResponseSerializer,
     RecordGoodsReceiptRequestSerializer,
     RejectRequisitionRequestSerializer,
     RequisitionDetailResponseSerializer,
     RequisitionFulfillmentResponseSerializer,
+    RequisitionListQuerySerializer,
     RequisitionSummaryResponseSerializer,
     UpdateDraftPurchaseOrderRequestSerializer,
     UpdateDraftRequisitionRequestSerializer,
     UpdateVendorRequestSerializer,
     VendorDetailResponseSerializer,
+    VendorListQuerySerializer,
     VendorSummaryResponseSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.common.query_params import parse_query_params
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
 # ── Vendor Views ──────────────────────────────────────────────────────────────
@@ -183,35 +189,41 @@ class VendorListCreateView(APIView):
             require_permission("procurement:vendors:view")(),
         ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        parameters=[VendorListQuerySerializer],
+        responses={200: VendorSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        vendor_type = request.query_params.get("vendor_type")
-        is_active_param = request.query_params.get("is_active")
-        is_active = None
-        if is_active_param is not None:
-            is_active = is_active_param.lower() in ("true", "1")
-        verification_status = request.query_params.get("verification_status")
-
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(VendorListQuerySerializer, request)
         vendors = list_vendors(
             context=ctx,
-            vendor_type=vendor_type,
-            is_active=is_active,
-            verification_status=verification_status,
-            limit=limit,
-            offset=offset,
+            vendor_type=query["vendor_type"],
+            is_active=query["is_active"],
+            verification_status=query["verification_status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = VendorSummaryResponseSerializer(vendors, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=CreateVendorRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateVendorResponse",
+                fields={
+                    "vendor_id": serializers.UUIDField(),
+                    "name": serializers.CharField(),
+                    "vendor_type": serializers.CharField(),
+                    "is_active": serializers.BooleanField(),
+                    "verification_status": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateVendorRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -262,12 +274,32 @@ class VendorDetailUpdateView(APIView):
             require_permission("procurement:vendors:view")(),
         ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        responses={200: VendorDetailResponseSerializer},
+    )
     def get(self, request: Request, vendor_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         vendor = get_vendor(ctx, vendor_id)
         serializer = VendorDetailResponseSerializer(vendor)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=UpdateVendorRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateVendorResponse",
+                fields={
+                    "vendor_id": serializers.UUIDField(),
+                    "name": serializers.CharField(),
+                    "vendor_type": serializers.CharField(),
+                    "is_active": serializers.BooleanField(),
+                    "verification_status": serializers.CharField(),
+                },
+            )
+        },
+    )
     def put(self, request: Request, vendor_id: uuid.UUID) -> Response:
         serializer = UpdateVendorRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -313,6 +345,20 @@ class DeactivateVendorView(APIView):
         require_permission("procurement:vendors:manage"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=DeactivateVendorRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "DeactivateVendorResponse",
+                fields={
+                    "vendor_id": serializers.UUIDField(),
+                    "is_active": serializers.BooleanField(),
+                    "deactivation_reason": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request, vendor_id: uuid.UUID) -> Response:
         serializer = DeactivateVendorRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -354,31 +400,40 @@ class RequisitionListCreateView(APIView):
             require_permission("procurement:requisitions:view")(),
         ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        parameters=[RequisitionListQuerySerializer],
+        responses={200: RequisitionSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        auth_status = request.query_params.get("authorization_status")
-        req_by_param = request.query_params.get("requested_by")
-        requested_by = uuid.UUID(req_by_param) if req_by_param else None
-
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(RequisitionListQuerySerializer, request)
         reqs = list_purchase_requisitions(
             context=ctx,
-            authorization_status=auth_status,
-            requested_by=requested_by,
-            limit=limit,
-            offset=offset,
+            authorization_status=query["authorization_status"],
+            requested_by=query["requested_by"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = RequisitionSummaryResponseSerializer(reqs, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=CreateRequisitionRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateRequisitionResponse",
+                fields={
+                    "requisition_id": serializers.UUIDField(),
+                    "requisition_number": serializers.CharField(),
+                    "title": serializers.CharField(),
+                    "authorization_status": serializers.CharField(),
+                    "total_estimated_cost": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateRequisitionRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -435,12 +490,32 @@ class RequisitionDetailUpdateView(APIView):
             require_permission("procurement:requisitions:view")(),
         ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        responses={200: RequisitionDetailResponseSerializer},
+    )
     def get(self, request: Request, requisition_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         req = get_purchase_requisition(ctx, requisition_id)
         serializer = RequisitionDetailResponseSerializer(req)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=UpdateDraftRequisitionRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateDraftRequisitionResponse",
+                fields={
+                    "requisition_id": serializers.UUIDField(),
+                    "requisition_number": serializers.CharField(),
+                    "title": serializers.CharField(),
+                    "authorization_status": serializers.CharField(),
+                    "total_estimated_cost": serializers.CharField(),
+                },
+            )
+        },
+    )
     def put(self, request: Request, requisition_id: uuid.UUID) -> Response:
         serializer = UpdateDraftRequisitionRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -494,6 +569,20 @@ class SubmitRequisitionView(APIView):
         require_permission("procurement:requisitions:create"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "SubmitRequisitionResponse",
+                fields={
+                    "requisition_id": serializers.UUIDField(),
+                    "requisition_number": serializers.CharField(),
+                    "authorization_status": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request, requisition_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         result = submit_purchase_requisition(
@@ -521,6 +610,22 @@ class ApproveRequisitionView(APIView):
         require_permission("procurement:requisitions:approve"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "ApproveRequisitionResponse",
+                fields={
+                    "requisition_id": serializers.UUIDField(),
+                    "requisition_number": serializers.CharField(),
+                    "authorization_status": serializers.CharField(),
+                    "approved_by": serializers.UUIDField(allow_null=True),
+                    "approved_at": serializers.DateTimeField(allow_null=True),
+                },
+            )
+        },
+    )
     def post(self, request: Request, requisition_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         result = approve_purchase_requisition(
@@ -550,6 +655,21 @@ class RejectRequisitionView(APIView):
         require_permission("procurement:requisitions:approve"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=RejectRequisitionRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "RejectRequisitionResponse",
+                fields={
+                    "requisition_id": serializers.UUIDField(),
+                    "requisition_number": serializers.CharField(),
+                    "authorization_status": serializers.CharField(),
+                    "rejection_reason": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request, requisition_id: uuid.UUID) -> Response:
         serializer = RejectRequisitionRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -582,6 +702,20 @@ class ReturnRequisitionView(APIView):
         require_permission("procurement:requisitions:create"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "ReturnRequisitionResponse",
+                fields={
+                    "requisition_id": serializers.UUIDField(),
+                    "requisition_number": serializers.CharField(),
+                    "authorization_status": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request, requisition_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         result = return_requisition_to_draft(
@@ -609,6 +743,10 @@ class RequisitionFulfillmentView(APIView):
         require_permission("procurement:requisitions:view"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        responses={200: RequisitionFulfillmentResponseSerializer},
+    )
     def get(self, request: Request, requisition_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         result = get_requisition_fulfillment(ctx, requisition_id)
@@ -635,31 +773,40 @@ class PurchaseOrderListCreateView(APIView):
             require_permission("procurement:orders:view")(),
         ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        parameters=[PurchaseOrderListQuerySerializer],
+        responses={200: PurchaseOrderSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        po_status = request.query_params.get("status")
-        vendor_id_param = request.query_params.get("vendor_id")
-        vendor_id = uuid.UUID(vendor_id_param) if vendor_id_param else None
-
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(PurchaseOrderListQuerySerializer, request)
         orders = list_purchase_orders(
             context=ctx,
-            status=po_status,
-            vendor_id=vendor_id,
-            limit=limit,
-            offset=offset,
+            status=query["status"],
+            vendor_id=query["vendor_id"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = PurchaseOrderSummaryResponseSerializer(orders, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=CreatePurchaseOrderRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreatePurchaseOrderResponse",
+                fields={
+                    "order_id": serializers.UUIDField(),
+                    "order_number": serializers.CharField(),
+                    "vendor_id": serializers.UUIDField(),
+                    "status": serializers.CharField(),
+                    "total_amount": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreatePurchaseOrderRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -726,12 +873,31 @@ class PurchaseOrderDetailUpdateView(APIView):
             require_permission("procurement:orders:view")(),
         ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        responses={200: PurchaseOrderDetailResponseSerializer},
+    )
     def get(self, request: Request, order_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         order = get_purchase_order(ctx, order_id)
         serializer = PurchaseOrderDetailResponseSerializer(order)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=UpdateDraftPurchaseOrderRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateDraftPurchaseOrderResponse",
+                fields={
+                    "order_id": serializers.UUIDField(),
+                    "order_number": serializers.CharField(),
+                    "status": serializers.CharField(),
+                    "total_amount": serializers.CharField(),
+                },
+            )
+        },
+    )
     def put(self, request: Request, order_id: uuid.UUID) -> Response:
         serializer = UpdateDraftPurchaseOrderRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -793,6 +959,22 @@ class IssuePurchaseOrderView(APIView):
         require_permission("procurement:orders:manage"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "IssuePurchaseOrderResponse",
+                fields={
+                    "order_id": serializers.UUIDField(),
+                    "order_number": serializers.CharField(),
+                    "status": serializers.CharField(),
+                    "issued_at": serializers.DateTimeField(allow_null=True),
+                    "payment_terms": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request, order_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         result = issue_purchase_order(
@@ -822,6 +1004,23 @@ class CancelPurchaseOrderView(APIView):
         require_permission("procurement:orders:manage"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=CancelPurchaseOrderRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "CancelPurchaseOrderResponse",
+                fields={
+                    "order_id": serializers.UUIDField(),
+                    "order_number": serializers.CharField(),
+                    "status": serializers.CharField(),
+                    "cancellation_reason": serializers.CharField(),
+                    "cancelled_by": serializers.UUIDField(allow_null=True),
+                    "cancelled_at": serializers.DateTimeField(allow_null=True),
+                },
+            )
+        },
+    )
     def post(self, request: Request, order_id: uuid.UUID) -> Response:
         serializer = CancelPurchaseOrderRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -856,6 +1055,20 @@ class ClosePurchaseOrderView(APIView):
         require_permission("procurement:orders:manage"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "ClosePurchaseOrderResponse",
+                fields={
+                    "order_id": serializers.UUIDField(),
+                    "order_number": serializers.CharField(),
+                    "status": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request, order_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         result = close_purchase_order(
@@ -883,6 +1096,10 @@ class OrderDeliveryPositionView(APIView):
         require_permission("procurement:orders:view"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        responses={200: OrderDeliveryPositionResponseSerializer},
+    )
     def get(self, request: Request, order_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         result = get_order_delivery_position(ctx, order_id)
@@ -909,29 +1126,40 @@ class GoodsReceiptListCreateView(APIView):
             require_permission("procurement:receipts:view")(),
         ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        parameters=[GoodsReceiptListQuerySerializer],
+        responses={200: GoodsReceiptSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        po_id_param = request.query_params.get("purchase_order_id")
-        po_id = uuid.UUID(po_id_param) if po_id_param else None
-
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(GoodsReceiptListQuerySerializer, request)
         grns = list_goods_receipts(
             context=ctx,
-            purchase_order_id=po_id,
-            limit=limit,
-            offset=offset,
+            purchase_order_id=query["purchase_order_id"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = GoodsReceiptSummaryResponseSerializer(grns, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=RecordGoodsReceiptRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "RecordGoodsReceiptResponse",
+                fields={
+                    "receipt_id": serializers.UUIDField(),
+                    "goods_receipt_id": serializers.UUIDField(),
+                    "receipt_number": serializers.CharField(),
+                    "purchase_order_id": serializers.UUIDField(),
+                    "receipt_type": serializers.CharField(),
+                    "is_fully_inspected": serializers.BooleanField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = RecordGoodsReceiptRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -980,6 +1208,10 @@ class GoodsReceiptDetailView(APIView):
         require_permission("procurement:receipts:view"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        responses={200: GoodsReceiptDetailResponseSerializer},
+    )
     def get(self, request: Request, receipt_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         grn = get_goods_receipt(ctx, receipt_id)
@@ -996,6 +1228,21 @@ class InspectGoodsReceiptView(APIView):
         require_permission("procurement:receipts:inspect"),
     ]
 
+    @extend_schema(
+        tags=["Procurement"],
+        request=InspectGoodsReceiptRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "InspectGoodsReceiptResponse",
+                fields={
+                    "receipt_id": serializers.UUIDField(),
+                    "receipt_number": serializers.CharField(),
+                    "is_fully_inspected": serializers.BooleanField(),
+                    "has_rejections": serializers.BooleanField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request, receipt_id: uuid.UUID) -> Response:
         serializer = InspectGoodsReceiptRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

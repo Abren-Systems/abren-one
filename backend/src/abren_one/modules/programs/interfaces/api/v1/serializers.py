@@ -1,5 +1,21 @@
 from rest_framework import serializers
 
+from abren_one.platform.common.query_params import PaginationQuerySerializer
+
+
+class ProgramListQuerySerializer(PaginationQuerySerializer):
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class ProjectListQuerySerializer(PaginationQuerySerializer):
+    program_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class ActivityListQuerySerializer(PaginationQuerySerializer):
+    project_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+
 
 class CreateProgramRequestSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)

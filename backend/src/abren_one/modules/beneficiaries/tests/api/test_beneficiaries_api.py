@@ -241,3 +241,20 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_create.status_code == status.HTTP_403_FORBIDDEN
+        assert isinstance(resp_create.data, dict)
+        assert resp_create.data["code"] == "permission_denied"
+        assert isinstance(resp_create.data["message"], str)
+        assert resp_create.data["details"] == []
+
+    def test_invalid_query_params_return_standard_validation_envelope(self) -> None:
+        resp = self.client.get(
+            "/api/v1/beneficiaries/deliveries/?beneficiary_id=not-a-uuid&limit=0",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert isinstance(resp.data, dict)
+        assert resp.data["code"] == "validation_error"
+        assert resp.data["message"] == "Validation failed."
+        details = resp.data["details"]
+        assert isinstance(details, list)
+        assert {item["field"] for item in details} == {"beneficiary_id", "limit"}

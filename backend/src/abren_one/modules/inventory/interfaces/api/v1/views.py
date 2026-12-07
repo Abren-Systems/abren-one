@@ -1,8 +1,7 @@
-import contextlib
-import datetime
 import uuid
 
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -144,27 +143,36 @@ from abren_one.modules.inventory.interfaces.api.v1.serializers import (
     CreateWarehouseRequestSerializer,
     ExpiringBatchResponseSerializer,
     IssueStockRequestSerializer,
+    ItemCategoryListQuerySerializer,
     ItemCategoryResponseSerializer,
     ItemDetailResponseSerializer,
+    ItemListQuerySerializer,
     ItemSummaryResponseSerializer,
+    PendingGRNListQuerySerializer,
     PendingGRNResponseSerializer,
     ReceiveDonationRequestSerializer,
     ReceiveOpeningStockRequestSerializer,
     ReceivePurchasedStockRequestSerializer,
     ReceivePurchasedStockResponseSerializer,
+    ReconciliationQuerySerializer,
     ReorderAlertResponseSerializer,
+    StockAlertsQuerySerializer,
+    StockBalanceListQuerySerializer,
     StockBalanceResponseSerializer,
+    StockLedgerListQuerySerializer,
     StockLedgerResponseSerializer,
     TransactionDetailResponseSerializer,
     TransferStockRequestSerializer,
     UpdateItemRequestSerializer,
     UpdateWarehouseRequestSerializer,
     WarehouseDetailResponseSerializer,
+    WarehouseListQuerySerializer,
     WarehouseSummaryResponseSerializer,
     WriteOffStockRequestSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.common.query_params import parse_query_params
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
 
@@ -184,21 +192,33 @@ class ItemCategoryListCreateView(APIView):
             require_permission("inventory:items:view")(),
         ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        parameters=[ItemCategoryListQuerySerializer],
+        responses={200: ItemCategoryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        try:
-            limit = min(max(1, int(request.query_params.get("limit", 100))), 500)
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
-        categories = list_item_categories(ctx, limit=limit, offset=offset)
+        query = parse_query_params(ItemCategoryListQuerySerializer, request)
+        categories = list_item_categories(ctx, limit=query["limit"], offset=query["offset"])
         serializer = ItemCategoryResponseSerializer(categories, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=CreateItemCategoryRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateItemCategoryResponse",
+                fields={
+                    "category_id": serializers.UUIDField(),
+                    "name": serializers.CharField(),
+                    "code": serializers.CharField(),
+                    "parent_id": serializers.UUIDField(allow_null=True),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateItemCategoryRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -241,40 +261,41 @@ class ItemListCreateView(APIView):
             require_permission("inventory:items:view")(),
         ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        parameters=[ItemListQuerySerializer],
+        responses={200: ItemSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        category_id = None
-        if category_id_raw := request.query_params.get("category_id"):
-            with contextlib.suppress(ValueError):
-                category_id = uuid.UUID(category_id_raw)
-
-        is_active = None
-        if (is_active_raw := request.query_params.get("is_active")) is not None:
-            is_active = is_active_raw.lower() in ("true", "1")
-
-        search = request.query_params.get("search")
-
-        try:
-            limit = min(max(1, int(request.query_params.get("limit", 50))), 200)
-        except ValueError, TypeError:
-            limit = 50
-
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(ItemListQuerySerializer, request)
         items = list_items(
             context=ctx,
-            category_id=category_id,
-            search=search,
-            is_active=is_active,
-            limit=limit,
-            offset=offset,
+            category_id=query["category_id"],
+            search=query["search"],
+            is_active=query["is_active"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = ItemSummaryResponseSerializer(items, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=CreateItemRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateItemResponse",
+                fields={
+                    "item_id": serializers.UUIDField(),
+                    "item_code": serializers.CharField(),
+                    "name": serializers.CharField(),
+                    "unit_of_measure": serializers.CharField(),
+                    "item_type": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateItemRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -324,12 +345,30 @@ class ItemDetailView(APIView):
             require_permission("inventory:items:view")(),
         ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        responses={200: ItemDetailResponseSerializer},
+    )
     def get(self, request: Request, item_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         item = get_item(ctx, item_id)
         serializer = ItemDetailResponseSerializer(item)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=UpdateItemRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateItemResponse",
+                fields={
+                    "item_id": serializers.UUIDField(),
+                    "name": serializers.CharField(),
+                    "is_active": serializers.BooleanField(),
+                },
+            )
+        },
+    )
     def put(self, request: Request, item_id: uuid.UUID) -> Response:
         serializer = UpdateItemRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -371,6 +410,21 @@ class ItemBatchCreateView(APIView):
         require_permission("inventory:items:manage"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=CreateItemBatchRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateItemBatchResponse",
+                fields={
+                    "batch_id": serializers.UUIDField(),
+                    "item_id": serializers.UUIDField(),
+                    "batch_number": serializers.CharField(),
+                    "expiry_date": serializers.DateField(allow_null=True),
+                },
+            )
+        },
+    )
     def post(self, request: Request, item_id: uuid.UUID) -> Response:
         serializer = CreateItemBatchRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -413,37 +467,39 @@ class WarehouseListCreateView(APIView):
             require_permission("inventory:warehouses:view")(),
         ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        parameters=[WarehouseListQuerySerializer],
+        responses={200: WarehouseSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        is_active = None
-        if (is_active_raw := request.query_params.get("is_active")) is not None:
-            is_active = is_active_raw.lower() in ("true", "1")
-
-        branch_id = None
-        if branch_id_raw := request.query_params.get("branch_id"):
-            with contextlib.suppress(ValueError):
-                branch_id = uuid.UUID(branch_id_raw)
-
-        try:
-            limit = min(max(1, int(request.query_params.get("limit", 50))), 200)
-        except ValueError, TypeError:
-            limit = 50
-
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(WarehouseListQuerySerializer, request)
         warehouses = list_warehouses(
             context=ctx,
-            branch_id=branch_id,
-            is_active=is_active,
-            limit=limit,
-            offset=offset,
+            branch_id=query["branch_id"],
+            is_active=query["is_active"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = WarehouseSummaryResponseSerializer(warehouses, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=CreateWarehouseRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateWarehouseResponse",
+                fields={
+                    "warehouse_id": serializers.UUIDField(),
+                    "name": serializers.CharField(),
+                    "code": serializers.CharField(),
+                    "warehouse_type": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateWarehouseRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -488,12 +544,31 @@ class WarehouseDetailView(APIView):
             require_permission("inventory:warehouses:view")(),
         ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        responses={200: WarehouseDetailResponseSerializer},
+    )
     def get(self, request: Request, warehouse_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         wh = get_warehouse(ctx, warehouse_id)
         serializer = WarehouseDetailResponseSerializer(wh)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=UpdateWarehouseRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateWarehouseResponse",
+                fields={
+                    "warehouse_id": serializers.UUIDField(),
+                    "name": serializers.CharField(),
+                    "code": serializers.CharField(),
+                    "is_active": serializers.BooleanField(),
+                },
+            )
+        },
+    )
     def put(self, request: Request, warehouse_id: uuid.UUID) -> Response:
         serializer = UpdateWarehouseRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -532,6 +607,22 @@ class StorageLocationCreateView(APIView):
         require_permission("inventory:warehouses:manage"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=CreateStorageLocationRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateStorageLocationResponse",
+                fields={
+                    "location_id": serializers.UUIDField(),
+                    "warehouse_id": serializers.UUIDField(),
+                    "name": serializers.CharField(),
+                    "code": serializers.CharField(),
+                    "is_active": serializers.BooleanField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request, warehouse_id: uuid.UUID) -> Response:
         serializer = CreateStorageLocationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -570,37 +661,21 @@ class StockBalanceListView(APIView):
         require_permission("inventory:stock:view"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        parameters=[StockBalanceListQuerySerializer],
+        responses={200: StockBalanceResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        warehouse_id = None
-        if warehouse_id_raw := request.query_params.get("warehouse_id"):
-            with contextlib.suppress(ValueError):
-                warehouse_id = uuid.UUID(warehouse_id_raw)
-
-        item_id = None
-        if item_id_raw := request.query_params.get("item_id"):
-            with contextlib.suppress(ValueError):
-                item_id = uuid.UUID(item_id_raw)
-
-        low_stock_only = request.query_params.get("low_stock_only", "").lower() in ("true", "1")
-
-        try:
-            limit = min(max(1, int(request.query_params.get("limit", 50))), 200)
-        except ValueError, TypeError:
-            limit = 50
-
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(StockBalanceListQuerySerializer, request)
         balances = get_stock_balances(
             context=ctx,
-            warehouse_id=warehouse_id,
-            item_id=item_id,
-            low_stock_only=low_stock_only,
-            limit=limit,
-            offset=offset,
+            warehouse_id=query["warehouse_id"],
+            item_id=query["item_id"],
+            low_stock_only=query["low_stock_only"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = StockBalanceResponseSerializer(balances, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -615,52 +690,23 @@ class StockLedgerListView(APIView):
         require_permission("inventory:stock:view"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        parameters=[StockLedgerListQuerySerializer],
+        responses={200: StockLedgerResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        warehouse_id = None
-        if warehouse_id_raw := request.query_params.get("warehouse_id"):
-            with contextlib.suppress(ValueError):
-                warehouse_id = uuid.UUID(warehouse_id_raw)
-
-        item_id = None
-        if item_id_raw := request.query_params.get("item_id"):
-            with contextlib.suppress(ValueError):
-                item_id = uuid.UUID(item_id_raw)
-
-        transaction_id = None
-        if transaction_id_raw := request.query_params.get("transaction_id"):
-            with contextlib.suppress(ValueError):
-                transaction_id = uuid.UUID(transaction_id_raw)
-
-        from_date = None
-        if from_date_raw := request.query_params.get("from_date"):
-            with contextlib.suppress(ValueError):
-                from_date = datetime.date.fromisoformat(from_date_raw)
-
-        to_date = None
-        if to_date_raw := request.query_params.get("to_date"):
-            with contextlib.suppress(ValueError):
-                to_date = datetime.date.fromisoformat(to_date_raw)
-
-        try:
-            limit = min(max(1, int(request.query_params.get("limit", 50))), 200)
-        except ValueError, TypeError:
-            limit = 50
-
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(StockLedgerListQuerySerializer, request)
         entries = get_stock_ledger(
             context=ctx,
-            warehouse_id=warehouse_id,
-            item_id=item_id,
-            transaction_id=transaction_id,
-            from_date=from_date,
-            to_date=to_date,
-            limit=limit,
-            offset=offset,
+            warehouse_id=query["warehouse_id"],
+            item_id=query["item_id"],
+            transaction_id=query["transaction_id"],
+            from_date=query["from_date"],
+            to_date=query["to_date"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = StockLedgerResponseSerializer(entries, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -675,6 +721,10 @@ class StockTransactionDetailView(APIView):
         require_permission("inventory:stock:view"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        responses={200: TransactionDetailResponseSerializer},
+    )
     def get(self, request: Request, pk: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         detail = get_transaction_detail(ctx, pk)
@@ -691,6 +741,21 @@ class ReceiveOpeningStockView(APIView):
         require_permission("inventory:stock:receive"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=ReceiveOpeningStockRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "ReceiveOpeningStockResponse",
+                fields={
+                    "transaction_id": serializers.UUIDField(),
+                    "transaction_number": serializers.CharField(),
+                    "total_lines": serializers.IntegerField(),
+                    "total_quantity": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = ReceiveOpeningStockRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -738,6 +803,22 @@ class ReceiveDonationView(APIView):
         require_permission("inventory:stock:receive"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=ReceiveDonationRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "ReceiveDonationResponse",
+                fields={
+                    "transaction_id": serializers.UUIDField(),
+                    "transaction_number": serializers.CharField(),
+                    "donor_name": serializers.CharField(),
+                    "total_lines": serializers.IntegerField(),
+                    "total_quantity": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = ReceiveDonationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -787,6 +868,21 @@ class TransferStockView(APIView):
         require_permission("inventory:stock:transfer"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=TransferStockRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "TransferStockResponse",
+                fields={
+                    "transaction_id": serializers.UUIDField(),
+                    "transaction_number": serializers.CharField(),
+                    "total_lines": serializers.IntegerField(),
+                    "total_quantity_transferred": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = TransferStockRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -835,6 +931,22 @@ class IssueStockView(APIView):
         require_permission("inventory:stock:issue"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=IssueStockRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "IssueStockResponse",
+                fields={
+                    "transaction_id": serializers.UUIDField(),
+                    "transaction_number": serializers.CharField(),
+                    "transaction_type": serializers.CharField(),
+                    "total_lines": serializers.IntegerField(),
+                    "total_quantity_issued": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = IssueStockRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -886,6 +998,21 @@ class AdjustStockView(APIView):
         require_permission("inventory:stock:adjust"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=AdjustStockRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "AdjustStockResponse",
+                fields={
+                    "transaction_id": serializers.UUIDField(),
+                    "transaction_number": serializers.CharField(),
+                    "lines_adjusted": serializers.IntegerField(),
+                    "net_quantity_delta": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = AdjustStockRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -933,6 +1060,22 @@ class WriteOffStockView(APIView):
         require_permission("inventory:stock:adjust"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=WriteOffStockRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "WriteOffStockResponse",
+                fields={
+                    "transaction_id": serializers.UUIDField(),
+                    "transaction_number": serializers.CharField(),
+                    "approval_reference": serializers.CharField(),
+                    "total_lines": serializers.IntegerField(),
+                    "total_quantity_written_off": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = WriteOffStockRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -981,20 +1124,29 @@ class StockAlertsView(APIView):
         require_permission("inventory:stock:view"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        parameters=[StockAlertsQuerySerializer],
+        responses={
+            200: inline_serializer(
+                "StockAlertsResponse",
+                fields={
+                    "reorder_alerts": ReorderAlertResponseSerializer(many=True),
+                    "expiring_batches": ExpiringBatchResponseSerializer(many=True),
+                },
+            )
+        },
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        warehouse_id = None
-        if warehouse_id_raw := request.query_params.get("warehouse_id"):
-            with contextlib.suppress(ValueError):
-                warehouse_id = uuid.UUID(warehouse_id_raw)
+        query = parse_query_params(StockAlertsQuerySerializer, request)
 
-        try:
-            days_ahead = int(request.query_params.get("days_ahead", 90))
-        except ValueError, TypeError:
-            days_ahead = 90
-
-        reorder_alerts = get_reorder_alerts(ctx, warehouse_id=warehouse_id)
-        expiring_batches = get_expiring_batches(ctx, days_ahead=days_ahead, warehouse_id=warehouse_id)
+        reorder_alerts = get_reorder_alerts(ctx, warehouse_id=query["warehouse_id"])
+        expiring_batches = get_expiring_batches(
+            ctx,
+            days_ahead=query["days_ahead"],
+            warehouse_id=query["warehouse_id"],
+        )
 
         return Response(
             {
@@ -1014,19 +1166,43 @@ class ReconciliationView(APIView):
         require_permission("inventory:stock:view"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        parameters=[ReconciliationQuerySerializer],
+        responses={
+            200: inline_serializer(
+                "ReconciliationResponse",
+                fields={
+                    "total_balances_checked": serializers.IntegerField(),
+                    "discrepancies_count": serializers.IntegerField(),
+                    "is_healthy": serializers.BooleanField(),
+                    "discrepancies": inline_serializer(
+                        "ReconciliationDiscrepancy",
+                        fields={
+                            "warehouse_id": serializers.UUIDField(),
+                            "warehouse_name": serializers.CharField(),
+                            "item_id": serializers.UUIDField(),
+                            "item_name": serializers.CharField(),
+                            "location_id": serializers.UUIDField(allow_null=True),
+                            "batch_id": serializers.UUIDField(allow_null=True),
+                            "materialized_quantity": serializers.CharField(),
+                            "ledger_sum_quantity": serializers.CharField(),
+                            "difference": serializers.CharField(),
+                        },
+                        many=True,
+                    ),
+                },
+            )
+        },
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        warehouse_id = None
-        if warehouse_id_raw := request.query_params.get("warehouse_id"):
-            with contextlib.suppress(ValueError):
-                warehouse_id = uuid.UUID(warehouse_id_raw)
-
-        item_id = None
-        if item_id_raw := request.query_params.get("item_id"):
-            with contextlib.suppress(ValueError):
-                item_id = uuid.UUID(item_id_raw)
-
-        report = reconcile_balances(ctx, warehouse_id=warehouse_id, item_id=item_id)
+        query = parse_query_params(ReconciliationQuerySerializer, request)
+        report = reconcile_balances(
+            ctx,
+            warehouse_id=query["warehouse_id"],
+            item_id=query["item_id"],
+        )
         return Response(
             {
                 "total_balances_checked": report.total_balances_checked,
@@ -1060,10 +1236,14 @@ class ReceivePurchasedStockView(APIView):
         require_permission("inventory:stock:receive"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        request=ReceivePurchasedStockRequestSerializer,
+        responses={201: ReceivePurchasedStockResponseSerializer},
+    )
     def post(self, request: Request) -> Response:
         serializer = ReceivePurchasedStockRequestSerializer(data=request.data)
-        if not serializer.is_valid():
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer.is_valid(raise_exception=True)
 
         ctx = build_execution_context(request)
         vdata = serializer.validated_data
@@ -1092,10 +1272,7 @@ class ReceivePurchasedStockView(APIView):
             notes=vdata.get("notes", ""),
         )
 
-        try:
-            result = receive_purchased_stock(input_data)
-        except Exception as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        result = receive_purchased_stock(input_data)
 
         return Response(
             ReceivePurchasedStockResponseSerializer(result).data,
@@ -1112,19 +1289,15 @@ class PendingGRNsListView(APIView):
         require_permission("inventory:stock:view"),
     ]
 
+    @extend_schema(
+        tags=["Inventory"],
+        parameters=[PendingGRNListQuerySerializer],
+        responses={200: PendingGRNResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        try:
-            limit = int(request.query_params.get("limit", 100))
-        except ValueError, TypeError:
-            limit = 100
-
-        try:
-            offset = int(request.query_params.get("offset", 0))
-        except ValueError, TypeError:
-            offset = 0
-
-        pending = list_pending_grns(ctx, limit=limit, offset=offset)
+        query = parse_query_params(PendingGRNListQuerySerializer, request)
+        pending = list_pending_grns(ctx, limit=query["limit"], offset=query["offset"])
         return Response(
             PendingGRNResponseSerializer(pending, many=True).data,
             status=status.HTTP_200_OK,

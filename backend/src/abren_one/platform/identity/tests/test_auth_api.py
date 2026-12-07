@@ -1,6 +1,7 @@
 import uuid
 
 import pytest
+from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -79,3 +80,32 @@ class TestIdentityAuthApi:
     def test_me_unauthenticated_fails(self) -> None:
         response = self.client.get("/api/v1/auth/me/")
         assert response.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+
+    def test_login_is_rate_limited(self) -> None:
+        from unittest.mock import patch
+
+        from rest_framework.throttling import ScopedRateThrottle
+
+        from abren_one.platform.identity.interfaces.api.v1.views import LoginView
+
+        cache.clear()
+        with (
+            patch.object(LoginView, "throttle_classes", [ScopedRateThrottle]),
+            patch.object(ScopedRateThrottle, "THROTTLE_RATES", {"auth": "2/minute"}),
+        ):
+            for _ in range(2):
+                resp = self.client.post(
+                    "/api/v1/auth/login/",
+                    {"username": self.user.username, "password": "wrongpassword"},
+                    format="json",
+                )
+                assert resp.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+
+            throttled_resp = self.client.post(
+                "/api/v1/auth/login/",
+                {"username": self.user.username, "password": "wrongpassword"},
+                format="json",
+            )
+            assert throttled_resp.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+            assert isinstance(throttled_resp.data, dict)
+            assert throttled_resp.data["code"] == "throttled"

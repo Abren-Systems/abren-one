@@ -1,6 +1,7 @@
 import uuid
 
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -38,14 +39,17 @@ from abren_one.modules.beneficiaries.application.queries.list_service_deliveries
 )
 from abren_one.modules.beneficiaries.interfaces.api.v1.serializers import (
     BeneficiaryDetailResponseSerializer,
+    BeneficiaryListQuerySerializer,
     BeneficiarySummaryResponseSerializer,
     RecordServiceDeliveryRequestSerializer,
     RegisterBeneficiaryRequestSerializer,
+    ServiceDeliveryListQuerySerializer,
     ServiceDeliveryResponseSerializer,
     UpdateBeneficiaryRequestSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.common.query_params import parse_query_params
 from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
@@ -66,27 +70,29 @@ class BeneficiaryListCreateView(APIView):
             require_permission("beneficiaries:view")(),
         ]
 
+    @extend_schema(
+        tags=["Beneficiaries"],
+        parameters=[BeneficiaryListQuerySerializer],
+        responses={200: BeneficiarySummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        status_param = request.query_params.get("status")
-        type_param = request.query_params.get("beneficiary_type")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(BeneficiaryListQuerySerializer, request)
         beneficiaries = list_beneficiaries(
             organization_id=get_org_context(request).organization_id,
-            status=status_param,
-            beneficiary_type=type_param,
-            limit=limit,
-            offset=offset,
+            status=query["status"],
+            beneficiary_type=query["beneficiary_type"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(BeneficiarySummaryResponseSerializer(beneficiaries, many=True).data)
 
+    @extend_schema(
+        tags=["Beneficiaries"],
+        request=RegisterBeneficiaryRequestSerializer,
+        responses={
+            201: inline_serializer("RegisterBeneficiaryResponse", fields={"beneficiary_id": serializers.UUIDField()})
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = RegisterBeneficiaryRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -128,6 +134,10 @@ class BeneficiaryDetailView(APIView):
             require_permission("beneficiaries:view")(),
         ]
 
+    @extend_schema(
+        tags=["Beneficiaries"],
+        responses={200: BeneficiaryDetailResponseSerializer},
+    )
     def get(self, request: Request, beneficiary_id: uuid.UUID) -> Response:
         beneficiary = get_beneficiary(
             organization_id=get_org_context(request).organization_id,
@@ -135,6 +145,16 @@ class BeneficiaryDetailView(APIView):
         )
         return Response(BeneficiaryDetailResponseSerializer(beneficiary).data)
 
+    @extend_schema(
+        tags=["Beneficiaries"],
+        request=UpdateBeneficiaryRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateBeneficiaryResponse",
+                fields={"beneficiary_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def patch(self, request: Request, beneficiary_id: uuid.UUID) -> Response:
         serializer = UpdateBeneficiaryRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -174,30 +194,29 @@ class ServiceDeliveryListCreateView(APIView):
             require_permission("service_deliveries:view")(),
         ]
 
+    @extend_schema(
+        tags=["Beneficiaries"],
+        parameters=[ServiceDeliveryListQuerySerializer],
+        responses={200: ServiceDeliveryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        beneficiary_id_raw = request.query_params.get("beneficiary_id")
-        beneficiary_id = uuid.UUID(beneficiary_id_raw) if beneficiary_id_raw else None
-        program_id_raw = request.query_params.get("program_id")
-        program_id = uuid.UUID(program_id_raw) if program_id_raw else None
-
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(ServiceDeliveryListQuerySerializer, request)
         deliveries = list_service_deliveries(
             organization_id=get_org_context(request).organization_id,
-            beneficiary_id=beneficiary_id,
-            program_id=program_id,
-            limit=limit,
-            offset=offset,
+            beneficiary_id=query["beneficiary_id"],
+            program_id=query["program_id"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(ServiceDeliveryResponseSerializer(deliveries, many=True).data)
 
+    @extend_schema(
+        tags=["Beneficiaries"],
+        request=RecordServiceDeliveryRequestSerializer,
+        responses={
+            201: inline_serializer("RecordServiceDeliveryResponse", fields={"delivery_id": serializers.UUIDField()})
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = RecordServiceDeliveryRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -230,6 +249,10 @@ class ServiceDeliveryDetailView(APIView):
         require_permission("service_deliveries:view"),
     ]
 
+    @extend_schema(
+        tags=["Beneficiaries"],
+        responses={200: ServiceDeliveryResponseSerializer},
+    )
     def get(self, request: Request, delivery_id: uuid.UUID) -> Response:
         delivery = get_service_delivery(
             organization_id=get_org_context(request).organization_id,

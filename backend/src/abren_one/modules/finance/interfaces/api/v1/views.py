@@ -1,6 +1,7 @@
 import uuid
 
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -48,16 +49,20 @@ from abren_one.modules.finance.application.queries.list_journal_entries import (
 )
 from abren_one.modules.finance.interfaces.api.v1.serializers import (
     AccountDetailResponseSerializer,
+    AccountListQuerySerializer,
     AccountSummaryResponseSerializer,
     CreateAccountRequestSerializer,
     CreateJournalEntryRequestSerializer,
     JournalEntryDetailResponseSerializer,
+    JournalEntryListQuerySerializer,
     JournalEntrySummaryResponseSerializer,
     ReverseJournalEntryRequestSerializer,
+    TrialBalanceQuerySerializer,
     TrialBalanceResponseSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.common.query_params import parse_query_params
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
 
@@ -77,33 +82,40 @@ class AccountListCreateView(APIView):
             require_permission("finance:accounts:view")(),
         ]
 
+    @extend_schema(
+        tags=["Finance"],
+        parameters=[AccountListQuerySerializer],
+        responses={200: AccountSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        account_type = request.query_params.get("account_type")
-        is_active_param = request.query_params.get("is_active")
-        is_active = None
-        if is_active_param is not None:
-            is_active = is_active_param.lower() in ("true", "1")
-
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(AccountListQuerySerializer, request)
         accounts = list_accounts(
             context=ctx,
-            account_type=account_type,
-            is_active=is_active,
-            limit=limit,
-            offset=offset,
+            account_type=query["account_type"],
+            is_active=query["is_active"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = AccountSummaryResponseSerializer(accounts, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Finance"],
+        request=CreateAccountRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateAccountResponse",
+                fields={
+                    "account_id": serializers.UUIDField(),
+                    "code": serializers.CharField(),
+                    "name": serializers.CharField(),
+                    "account_type": serializers.CharField(),
+                    "currency": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateAccountRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -142,6 +154,10 @@ class AccountDetailView(APIView):
         require_permission("finance:accounts:view"),
     ]
 
+    @extend_schema(
+        tags=["Finance"],
+        responses={200: AccountDetailResponseSerializer},
+    )
     def get(self, request: Request, account_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         account = get_account(account_id=account_id, context=ctx)
@@ -165,27 +181,40 @@ class JournalEntryListCreateView(APIView):
             require_permission("finance:journal_entries:view")(),
         ]
 
+    @extend_schema(
+        tags=["Finance"],
+        parameters=[JournalEntryListQuerySerializer],
+        responses={200: JournalEntrySummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        status_param = request.query_params.get("status")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(JournalEntryListQuerySerializer, request)
         entries = list_journal_entries(
             context=ctx,
-            status=status_param,
-            limit=limit,
-            offset=offset,
+            status=query["status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         serializer = JournalEntrySummaryResponseSerializer(entries, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(
+        tags=["Finance"],
+        request=CreateJournalEntryRequestSerializer,
+        responses={
+            201: inline_serializer(
+                "CreateJournalEntryResponse",
+                fields={
+                    "journal_entry_id": serializers.UUIDField(),
+                    "entry_id": serializers.UUIDField(),
+                    "entry_number": serializers.CharField(),
+                    "status": serializers.CharField(),
+                    "total_debits": serializers.CharField(),
+                    "total_credits": serializers.CharField(),
+                },
+            )
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateJournalEntryRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -239,6 +268,10 @@ class JournalEntryDetailView(APIView):
         require_permission("finance:journal_entries:view"),
     ]
 
+    @extend_schema(
+        tags=["Finance"],
+        responses={200: JournalEntryDetailResponseSerializer},
+    )
     def get(self, request: Request, journal_entry_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         entry = get_journal_entry(journal_entry_id=journal_entry_id, context=ctx)
@@ -255,6 +288,21 @@ class JournalEntryPostView(APIView):
         require_permission("finance:journal_entries:post"),
     ]
 
+    @extend_schema(
+        tags=["Finance"],
+        request=None,
+        responses={
+            200: inline_serializer(
+                "PostJournalEntryResponse",
+                fields={
+                    "journal_entry_id": serializers.UUIDField(),
+                    "entry_number": serializers.CharField(),
+                    "status": serializers.CharField(),
+                    "posted_at": serializers.DateTimeField(allow_null=True),
+                },
+            )
+        },
+    )
     def post(self, request: Request, journal_entry_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
         result = post_journal_entry(
@@ -283,6 +331,22 @@ class JournalEntryReverseView(APIView):
         require_permission("finance:journal_entries:reverse"),
     ]
 
+    @extend_schema(
+        tags=["Finance"],
+        request=ReverseJournalEntryRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "ReverseJournalEntryResponse",
+                fields={
+                    "original_entry_id": serializers.UUIDField(),
+                    "original_entry_number": serializers.CharField(),
+                    "reversal_entry_id": serializers.UUIDField(),
+                    "reversal_entry_number": serializers.CharField(),
+                    "reversed_at": serializers.DateTimeField(allow_null=True),
+                },
+            )
+        },
+    )
     def post(self, request: Request, journal_entry_id: uuid.UUID) -> Response:
         serializer = ReverseJournalEntryRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -317,9 +381,14 @@ class TrialBalanceView(APIView):
         require_permission("finance:trial_balance:view"),
     ]
 
+    @extend_schema(
+        tags=["Finance"],
+        parameters=[TrialBalanceQuerySerializer],
+        responses={200: TrialBalanceResponseSerializer},
+    )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        currency = request.query_params.get("currency", "USD")
-        tb = get_trial_balance(context=ctx, currency=currency)
+        query = parse_query_params(TrialBalanceQuerySerializer, request)
+        tb = get_trial_balance(context=ctx, currency=query["currency"])
         serializer = TrialBalanceResponseSerializer(tb)
         return Response(serializer.data, status=status.HTTP_200_OK)

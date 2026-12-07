@@ -1,6 +1,7 @@
 import uuid
 
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -62,13 +63,16 @@ from abren_one.modules.programs.application.queries.list_projects import (
 )
 from abren_one.modules.programs.interfaces.api.v1.serializers import (
     ActivityDetailResponseSerializer,
+    ActivityListQuerySerializer,
     ActivitySummaryResponseSerializer,
     CreateActivityRequestSerializer,
     CreateProgramRequestSerializer,
     CreateProjectRequestSerializer,
     ProgramDetailResponseSerializer,
+    ProgramListQuerySerializer,
     ProgramSummaryResponseSerializer,
     ProjectDetailResponseSerializer,
+    ProjectListQuerySerializer,
     ProjectSummaryResponseSerializer,
     UpdateActivityRequestSerializer,
     UpdateProgramRequestSerializer,
@@ -76,6 +80,7 @@ from abren_one.modules.programs.interfaces.api.v1.serializers import (
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
+from abren_one.platform.common.query_params import parse_query_params
 from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
@@ -96,25 +101,26 @@ class ProgramListCreateView(APIView):
             require_permission("programs:view")(),
         ]
 
+    @extend_schema(
+        tags=["Programs"],
+        parameters=[ProgramListQuerySerializer],
+        responses={200: ProgramSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        status_param = request.query_params.get("status")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(ProgramListQuerySerializer, request)
         programs = list_programs(
             organization_id=get_org_context(request).organization_id,
-            status=status_param,
-            limit=limit,
-            offset=offset,
+            status=query["status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(ProgramSummaryResponseSerializer(programs, many=True).data)
 
+    @extend_schema(
+        tags=["Programs"],
+        request=CreateProgramRequestSerializer,
+        responses={201: inline_serializer("CreateProgramResponse", fields={"program_id": serializers.UUIDField()})},
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateProgramRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -149,6 +155,10 @@ class ProgramDetailView(APIView):
             require_permission("programs:view")(),
         ]
 
+    @extend_schema(
+        tags=["Programs"],
+        responses={200: ProgramDetailResponseSerializer},
+    )
     def get(self, request: Request, program_id: uuid.UUID) -> Response:
         result = get_program(
             organization_id=get_org_context(request).organization_id,
@@ -156,6 +166,16 @@ class ProgramDetailView(APIView):
         )
         return Response(ProgramDetailResponseSerializer(result).data)
 
+    @extend_schema(
+        tags=["Programs"],
+        request=UpdateProgramRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateProgramResponse",
+                fields={"program_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def patch(self, request: Request, program_id: uuid.UUID) -> Response:
         serializer = UpdateProgramRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -191,28 +211,27 @@ class ProjectListCreateView(APIView):
             require_permission("programs:view")(),
         ]
 
+    @extend_schema(
+        tags=["Programs"],
+        parameters=[ProjectListQuerySerializer],
+        responses={200: ProjectSummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        program_id_raw = request.query_params.get("program_id")
-        program_id = uuid.UUID(program_id_raw) if program_id_raw else None
-        status_param = request.query_params.get("status")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(ProjectListQuerySerializer, request)
         projects = list_projects(
             organization_id=get_org_context(request).organization_id,
-            program_id=program_id,
-            status=status_param,
-            limit=limit,
-            offset=offset,
+            program_id=query["program_id"],
+            status=query["status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(ProjectSummaryResponseSerializer(projects, many=True).data)
 
+    @extend_schema(
+        tags=["Programs"],
+        request=CreateProjectRequestSerializer,
+        responses={201: inline_serializer("CreateProjectResponse", fields={"project_id": serializers.UUIDField()})},
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateProjectRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -246,6 +265,10 @@ class ProjectDetailView(APIView):
             require_permission("programs:view")(),
         ]
 
+    @extend_schema(
+        tags=["Programs"],
+        responses={200: ProjectDetailResponseSerializer},
+    )
     def get(self, request: Request, project_id: uuid.UUID) -> Response:
         project = get_project(
             organization_id=get_org_context(request).organization_id,
@@ -253,6 +276,16 @@ class ProjectDetailView(APIView):
         )
         return Response(ProjectDetailResponseSerializer(project).data)
 
+    @extend_schema(
+        tags=["Programs"],
+        request=UpdateProjectRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateProjectResponse",
+                fields={"project_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def patch(self, request: Request, project_id: uuid.UUID) -> Response:
         serializer = UpdateProjectRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -287,28 +320,27 @@ class ActivityListCreateView(APIView):
             require_permission("programs:view")(),
         ]
 
+    @extend_schema(
+        tags=["Programs"],
+        parameters=[ActivityListQuerySerializer],
+        responses={200: ActivitySummaryResponseSerializer(many=True)},
+    )
     def get(self, request: Request) -> Response:
-        project_id_raw = request.query_params.get("project_id")
-        project_id = uuid.UUID(project_id_raw) if project_id_raw else None
-        status_param = request.query_params.get("status")
-        try:
-            limit = max(1, min(int(request.query_params.get("limit", 100)), 500))
-        except ValueError, TypeError:
-            limit = 100
-        try:
-            offset = max(0, int(request.query_params.get("offset", 0)))
-        except ValueError, TypeError:
-            offset = 0
-
+        query = parse_query_params(ActivityListQuerySerializer, request)
         activities = list_activities(
             organization_id=get_org_context(request).organization_id,
-            project_id=project_id,
-            status=status_param,
-            limit=limit,
-            offset=offset,
+            project_id=query["project_id"],
+            status=query["status"],
+            limit=query["limit"],
+            offset=query["offset"],
         )
         return Response(ActivitySummaryResponseSerializer(activities, many=True).data)
 
+    @extend_schema(
+        tags=["Programs"],
+        request=CreateActivityRequestSerializer,
+        responses={201: inline_serializer("CreateActivityResponse", fields={"activity_id": serializers.UUIDField()})},
+    )
     def post(self, request: Request) -> Response:
         serializer = CreateActivityRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -341,6 +373,10 @@ class ActivityDetailView(APIView):
             require_permission("programs:view")(),
         ]
 
+    @extend_schema(
+        tags=["Programs"],
+        responses={200: ActivityDetailResponseSerializer},
+    )
     def get(self, request: Request, activity_id: uuid.UUID) -> Response:
         activity = get_activity(
             organization_id=get_org_context(request).organization_id,
@@ -348,6 +384,16 @@ class ActivityDetailView(APIView):
         )
         return Response(ActivityDetailResponseSerializer(activity).data)
 
+    @extend_schema(
+        tags=["Programs"],
+        request=UpdateActivityRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "UpdateActivityResponse",
+                fields={"activity_id": serializers.UUIDField(), "status": serializers.CharField()},
+            )
+        },
+    )
     def patch(self, request: Request, activity_id: uuid.UUID) -> Response:
         serializer = UpdateActivityRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

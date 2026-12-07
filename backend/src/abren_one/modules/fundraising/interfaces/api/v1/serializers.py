@@ -1,5 +1,31 @@
 from rest_framework import serializers
 
+from abren_one.platform.common.query_params import PaginationQuerySerializer
+
+
+class DonorListQuerySerializer(PaginationQuerySerializer):
+    donor_type = serializers.CharField(required=False, allow_blank=False, default=None)
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class GrantListQuerySerializer(PaginationQuerySerializer):
+    donor_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class DonationListQuerySerializer(PaginationQuerySerializer):
+    donor_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    payment_method = serializers.CharField(required=False, allow_blank=False, default=None)
+    status = serializers.CharField(required=False, allow_blank=False, default=None)
+
+
+class GrantTransitionRequestSerializer(serializers.Serializer):
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class CloseGrantRequestSerializer(serializers.Serializer):
+    reason = serializers.CharField(required=False, allow_blank=True, default="")
+
 
 class CreateDonorRequestSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
