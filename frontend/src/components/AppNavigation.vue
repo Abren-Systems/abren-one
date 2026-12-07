@@ -49,7 +49,7 @@ const emit = defineEmits<{
 const route = useRoute();
 const tenantStore = useTenantStore();
 const isCollapsed = ref(false);
-const activeTenantName = computed(() => tenantStore.currentOrganization?.name || "No Tenant");
+const activeTenantName = computed(() => tenantStore.currentOrganization?.name || "No organization");
 
 interface NavItem {
   label: string;

@@ -37,7 +37,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Add Operational Branch" @close="emit('close')">
+  <ModalDialog :show="open" title="Add Branch" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="branch-name">Branch Name *</label>

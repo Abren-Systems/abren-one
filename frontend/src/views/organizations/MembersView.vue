@@ -10,7 +10,7 @@ const { members, isLoading, errorMessage, successMessage, clearMessages } =
 <template>
   <PageShell
     title="Members"
-    subtitle="Team access and tenant role assignments."
+    subtitle="Team members and role assignments."
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"

@@ -22,14 +22,14 @@ const accountTypeClasses: Record<string, string> = {
     <div v-if="!trialBalance || trialBalance.items.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Trial Balance Data"
-        message="No posted journal entries have been recorded yet. The trial balance is calculated from authoritative posted ledger transactions."
+        message="No posted journal entries have been recorded yet. The trial balance is calculated from posted journal transactions."
       />
     </div>
 
     <div v-else class="card table-card flex flex-col">
       <div class="flex justify-between items-center px-6 py-5 border-b border-default flex-wrap gap-4">
         <div>
-          <h3 class="m-0 text-lg font-bold text-highlighted">Authoritative Trial Balance</h3>
+          <h3 class="m-0 text-lg font-bold text-highlighted">Trial Balance</h3>
           <p class="mt-1 mb-0 text-[0.8125rem] text-muted">
             Cumulative posted debits and credits across all active accounts.
           </p>

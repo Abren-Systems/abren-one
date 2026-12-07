@@ -31,7 +31,7 @@ async function handleCreate(payload: CreateActivityPayload) {
 <template>
   <PageShell
     title="Activities"
-    subtitle="Operational field tasks, deliverables, and due dates."
+    subtitle="Field tasks, deliverables, and due dates."
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"

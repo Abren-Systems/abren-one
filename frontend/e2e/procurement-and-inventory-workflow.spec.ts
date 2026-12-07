@@ -8,7 +8,7 @@ test.describe("Procurement & Inventory Operations Workflow", () => {
 
   test("can navigate from dashboard to procurement and switch registers via sidebar", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".page-title")).toHaveText("Operations Overview");
+    await expect(page.locator(".page-title")).toHaveText("Overview");
 
     await page.locator(".tile[href='/procurement']").click();
     await expect(page).toHaveURL(/.*\/procurement/);
@@ -30,7 +30,7 @@ test.describe("Procurement & Inventory Operations Workflow", () => {
 
   test("can navigate from dashboard to inventory and switch inventory registers", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".page-title")).toHaveText("Operations Overview");
+    await expect(page.locator(".page-title")).toHaveText("Overview");
 
     await page.locator(".tile[href='/inventory']").click();
     await expect(page).toHaveURL(/.*\/inventory/);

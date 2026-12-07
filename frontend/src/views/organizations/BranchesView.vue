@@ -20,7 +20,7 @@ async function handleCreate(payload: CreateBranchPayload) {
 <template>
   <PageShell
     title="Branches"
-    subtitle="Operational offices, regional hubs, and headquarters."
+    subtitle="Offices, regional hubs, and headquarters."
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"

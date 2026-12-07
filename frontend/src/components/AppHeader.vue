@@ -93,11 +93,11 @@ async function createOrg() {
   try {
     isCreatingOrg.value = true;
     await tenantStore.provisionOrganization(newOrgName.value.trim(), newOrgSlug.value.trim());
-    toastStore.success(`Organization "${newOrgName.value.trim()}" provisioned successfully.`);
+    toastStore.success(`Organization "${newOrgName.value.trim()}" created.`);
     closeOrgModal();
     window.location.reload();
   } catch (err: any) {
-    orgError.value = err?.data?.detail || err?.message || "Failed to provision organization.";
+    orgError.value = err?.data?.detail || err?.message || "Failed to create organization.";
   } finally {
     isCreatingOrg.value = false;
   }
@@ -190,7 +190,7 @@ async function createOrg() {
           >
             {{ org.name }} ({{ org.role }})
           </option>
-          <option value="__NEW__">+ Provision New Organization...</option>
+          <option value="__NEW__">+ New Organization...</option>
         </select>
         <ChevronDown class="text-dimmed pointer-events-none shrink-0" :size="14" />
       </div>
@@ -224,11 +224,11 @@ async function createOrg() {
 
     <CommandPalette :show="showQuickJump" @close="showQuickJump = false" />
 
-    <!-- Provision Org Modal -->
-    <ModalDialog :show="showOrgModal" title="Provision New Organization" @close="closeOrgModal">
+    <!-- Create Org Modal -->
+    <ModalDialog :show="showOrgModal" title="New Organization" @close="closeOrgModal">
       <form @submit.prevent="createOrg" class="flex flex-col gap-5">
         <p class="text-sm text-muted leading-snug">
-          Create a new organizational tenant boundary for your operations and humanitarian teams.
+          Create a separate organization to manage its programs, finances, and inventory.
         </p>
 
         <div
@@ -282,7 +282,7 @@ async function createOrg() {
             class="btn btn-primary"
             :disabled="isCreatingOrg || !newOrgName.trim() || !newOrgSlug.trim()"
           >
-            {{ isCreatingOrg ? "Creating..." : "Provision Organization" }}
+            {{ isCreatingOrg ? "Creating..." : "Create Organization" }}
           </button>
         </div>
       </form>

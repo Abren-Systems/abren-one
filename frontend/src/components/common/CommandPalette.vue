@@ -12,7 +12,7 @@ interface DestinationItem {
 }
 
 const DESTINATIONS: DestinationItem[] = [
-  { label: "Operations Overview", group: "General", path: "/", keywords: "dashboard home kpi" },
+  { label: "Overview", group: "General", path: "/", keywords: "dashboard home kpi" },
   { label: "Programs", group: "Programs", path: "/programs", keywords: "portfolio strategic" },
   { label: "Projects", group: "Programs", path: "/programs/projects", keywords: "budget deliverable" },
   { label: "Activities", group: "Programs", path: "/programs/activities", keywords: "field tasks" },

@@ -248,7 +248,7 @@ function handleSubmit() {
       <div class="flex items-center">
         <label class="flex items-center gap-2 text-sm text-toned cursor-pointer">
           <input v-model="postImmediately" type="checkbox" />
-          <span>Post immediately to General Ledger (Authoritative)</span>
+          <span>Post immediately to General Ledger</span>
         </label>
       </div>
 

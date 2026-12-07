@@ -10,7 +10,7 @@ const { trialBalance, isLoading, errorMessage, successMessage, clearMessages } =
 <template>
   <PageShell
     title="Trial Balance"
-    subtitle="Authoritative posted debits and credits across all active accounts."
+    subtitle="Posted debits and credits across all active accounts."
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"

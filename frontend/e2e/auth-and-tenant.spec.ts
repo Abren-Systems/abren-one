@@ -36,7 +36,7 @@ test.describe("Authentication and Multi-Tenant Boundaries", () => {
 
     // Verify redirection to dashboard
     await expect(page).toHaveURL((url) => url.pathname === "/");
-    await expect(page.locator(".page-title")).toHaveText("Operations Overview");
+    await expect(page.locator(".page-title")).toHaveText("Overview");
 
     // Verify toast notification appeared
     const toast = page.locator(".toast--success");
@@ -48,7 +48,7 @@ test.describe("Authentication and Multi-Tenant Boundaries", () => {
     await setupMockApi(page, { authenticated: true });
 
     await page.goto("/");
-    await expect(page.locator(".page-title")).toHaveText("Operations Overview");
+    await expect(page.locator(".page-title")).toHaveText("Overview");
 
     // Verify current tenant in header
     const orgSelect = page.locator("select#org-select");
@@ -60,7 +60,7 @@ test.describe("Authentication and Multi-Tenant Boundaries", () => {
 
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText("Provision New Organization");
+    await expect(modal).toContainText("New Organization");
 
     // Fill form and provision
     await page.locator("input#org-name").fill("Horn of Africa Nutrition Mission");

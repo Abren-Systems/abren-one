@@ -71,7 +71,7 @@ describe("AppHeader.vue", () => {
     expect(wrapper.find("select#org-select").exists()).toBe(true);
   });
 
-  it("opens provision modal when '+ Provision New Organization...' is selected", async () => {
+  it("opens create org modal when '+ New Organization...' is selected", async () => {
     const authStore = useAuthStore();
     const tenantStore = useTenantStore();
 
@@ -108,7 +108,7 @@ describe("AppHeader.vue", () => {
     const select = wrapper.find("select#org-select");
     await select.setValue("__NEW__");
 
-    expect(wrapper.text()).toContain("Provision New Organization");
+    expect(wrapper.text()).toContain("New Organization");
     expect(wrapper.find("input#org-name").exists()).toBe(true);
     expect(wrapper.find("input#org-slug").exists()).toBe(true);
   });

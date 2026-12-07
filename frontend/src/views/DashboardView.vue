@@ -187,7 +187,7 @@ const quickTiles: QuickTile[] = [
   {
     to: "/organizations",
     title: "Organization",
-    desc: "Operational branches, departments, and tenant members.",
+    desc: "Branches, departments, and team members.",
     icon: Building2,
     toneClass: "bg-info-50 text-info-600",
     registers: [
@@ -238,18 +238,11 @@ onMounted(() => {
   <div class="page-container gap-6">
     <div class="page-header items-center">
       <div>
-        <h1 class="page-title">Operations Overview</h1>
+        <h1 class="page-title">Overview</h1>
         <p class="page-subtitle" v-if="tenantStore.currentOrganization">
-          Active tenant: <strong class="text-highlighted">{{ tenantStore.currentOrganization.name }}</strong>
-          ({{ tenantStore.currentOrganization.role }})
+          <strong class="text-highlighted">{{ tenantStore.currentOrganization.name }}</strong>
+          · {{ tenantStore.currentOrganization.role }}
         </p>
-      </div>
-      <div
-        v-if="tenantStore.currentOrganizationId"
-        class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-success-50 border border-success-200 text-success-800 text-xs font-semibold tracking-wide"
-      >
-        <span class="size-1.5 rounded-full bg-success" aria-hidden="true"></span>
-        <span>Tenant Active</span>
       </div>
     </div>
 
@@ -262,7 +255,7 @@ onMounted(() => {
       </div>
       <h2 class="text-lg font-semibold text-highlighted">No Organization Selected</h2>
       <p class="text-muted text-sm max-w-md">
-        Please select or provision an organization in the top bar to access operational registers.
+        Select or create an organization in the header to get started.
       </p>
     </div>
 
@@ -272,7 +265,7 @@ onMounted(() => {
         <SkeletonLoader :rows="3" :header="true" header-width="240px" />
       </div>
 
-      <section aria-label="Operational metrics" v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <section aria-label="Key metrics" v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div
           v-for="kpi in kpis"
           :key="kpi.to"
@@ -306,13 +299,13 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- Workspace Registers Directory -->
-      <section aria-label="Operational workspaces" class="flex flex-col gap-3.5">
+      <!-- Workspaces Directory -->
+      <section aria-label="Workspaces" class="flex flex-col gap-3.5">
         <div class="flex items-baseline justify-between gap-2">
           <div>
             <h2 class="text-base font-semibold text-highlighted tracking-tight">Workspaces</h2>
             <p class="text-[0.8125rem] text-muted">
-              Jump directly to any module register.
+              Jump directly to any area.
             </p>
           </div>
         </div>

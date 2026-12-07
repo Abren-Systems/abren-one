@@ -69,7 +69,7 @@ describe("TrialBalanceReport", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Authoritative Trial Balance");
+    expect(wrapper.text()).toContain("Trial Balance");
     expect(wrapper.text()).toContain("LEDGER BALANCED");
     expect(wrapper.findAll("tbody tr").length).toBe(3);
     expect(wrapper.text()).toContain("15000.00");

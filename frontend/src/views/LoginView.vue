@@ -66,7 +66,7 @@ async function onSubmit() {
           Abren One
         </h1>
         <p class="text-[0.84375rem] text-muted">
-          Nonprofit Operations & Humanitarian Platform
+          Sign in to your account
         </p>
       </div>
 
@@ -134,13 +134,9 @@ async function onSubmit() {
           :disabled="authStore.isLoading"
         >
           <Lock :size="16" />
-          <span>{{ authStore.isLoading ? "Signing in..." : "Sign In to Operations" }}</span>
+          <span>{{ authStore.isLoading ? "Signing in..." : "Sign In" }}</span>
         </button>
       </form>
-
-      <div class="mt-7 pt-5 border-t border-default text-center text-xs font-medium text-muted tracking-wide">
-        <span>Protected Multi-Tenant Boundary</span>
-      </div>
     </div>
   </div>
 </template>

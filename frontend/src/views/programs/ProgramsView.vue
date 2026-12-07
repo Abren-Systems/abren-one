@@ -24,7 +24,7 @@ async function handleCreate(payload: CreateProgramPayload) {
 <template>
   <PageShell
     title="Programs"
-    subtitle="Strategic multi-year programs and humanitarian scope."
+    subtitle="Multi-year programs and strategic initiatives."
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"

@@ -68,7 +68,7 @@ async function handleMovementSubmit(payload: { endpoint: string; data: Record<st
   <PageShell
     class="inventory-view"
     title="Movements"
-    subtitle="Immutable stock ledger transactions, receipts, transfers, and issues."
+    subtitle="Stock receipts, transfers, issuances, and count adjustments."
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"

@@ -55,7 +55,7 @@ describe("DashboardView.vue", () => {
     // Wait for promises to settle
     await new Promise((r) => setTimeout(r, 10));
 
-    expect(wrapper.text()).toContain("Operations Overview");
+    expect(wrapper.text()).toContain("Overview");
     expect(wrapper.text()).toContain("Active Programs");
     expect(wrapper.text()).toContain("Tracked Inventory Items");
     expect(wrapper.text()).toContain("Procurement Requisitions");
