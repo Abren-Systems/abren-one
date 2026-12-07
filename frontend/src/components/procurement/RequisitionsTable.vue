@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Search } from "lucide-vue-next";
-import type {
-  PurchaseRequisition,
-  RequisitionFulfillment,
-} from "@/types/procurement";
+import { useRouter } from "vue-router";
+import { ArrowUpRight, Search } from "lucide-vue-next";
+import type { PurchaseRequisition } from "@/types/procurement";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
@@ -14,17 +12,13 @@ import PaginationBar from "@/components/common/PaginationBar.vue";
 
 const props = defineProps<{
   requisitions: PurchaseRequisition[];
-  selectedRequisition: PurchaseRequisition | null;
-  selectedFulfillment: RequisitionFulfillment | null;
 }>();
 
 const emit = defineEmits<{
   (e: "create-requisition"): void;
-  (e: "view-requisition", id: string): void;
   (e: "submit-requisition", id: string): void;
   (e: "approve-requisition", id: string): void;
   (e: "reject-requisition", id: string): void;
-  (e: "close-detail"): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
@@ -54,14 +48,12 @@ const pagedRequisitions = computed(() => {
   return filteredRequisitions.value.slice(start, start + pageSize.value);
 });
 
-const authStatusClasses: Record<string, string> = {
-  draft: "bg-warning-50 text-warning-800 border-warning-200",
-  submitted: "bg-secondary-50 text-secondary-800 border-secondary-200",
-  approved: "bg-success-50 text-success-800 border-success-200",
-  rejected: "bg-error-50 text-error-800 border-error-200",
-};
-
 const { can } = usePermissions();
+const router = useRouter();
+
+function openRequisitionDetail(id: string) {
+  router?.push(`/procurement/requisitions/${id}`);
+}
 </script>
 
 <template>
@@ -124,10 +116,23 @@ const { can } = usePermissions();
             <tr
               v-for="r in pagedRequisitions"
               :key="r.id"
-              class="cursor-pointer"
-              @click="handleRowClick($event, () => emit('view-requisition', r.id))"
+              class="group/row cursor-pointer"
+              @click="handleRowClick($event, () => openRequisitionDetail(r.id))"
             >
-              <td class="code-cell">{{ r.requisition_number }}</td>
+              <td class="code-cell">
+                <a
+                  :href="`/procurement/requisitions/${r.id}`"
+                  class="inline-flex items-center gap-1 font-bold text-highlighted hover:text-primary no-underline transition-colors"
+                  @click.prevent="openRequisitionDetail(r.id)"
+                >
+                  <span>{{ r.requisition_number }}</span>
+                  <ArrowUpRight
+                    :size="12"
+                    class="opacity-40 group-hover/row:opacity-100 group-hover/row:text-primary transition-all"
+                    aria-hidden="true"
+                  />
+                </a>
+              </td>
               <td><strong>{{ r.title }}</strong></td>
               <td>
                 <StatusBadge :status="r.authorization_status" />
@@ -136,13 +141,6 @@ const { can } = usePermissions();
               <td class="tabular-nums">{{ new Date(r.created_at).toLocaleDateString() }}</td>
               <td>
                 <div class="flex gap-1.5 flex-wrap">
-                  <button
-                    type="button"
-                    class="btn btn-secondary btn-xs"
-                    @click="emit('view-requisition', r.id)"
-                  >
-                    View
-                  </button>
                   <button
                     v-if="r.authorization_status === 'draft' && can('procurement:submit_requisition')"
                     type="button"
@@ -167,6 +165,15 @@ const { can } = usePermissions();
                   >
                     Reject
                   </button>
+                  <span
+                    v-if="
+                      !(r.authorization_status === 'draft' && can('procurement:submit_requisition')) &&
+                      !(r.authorization_status === 'submitted' && can('procurement:approve_requisition'))
+                    "
+                    class="text-xs text-dimmed"
+                  >
+                    —
+                  </span>
                 </div>
               </td>
             </tr>
@@ -179,74 +186,6 @@ const { can } = usePermissions();
         v-model:page-size="pageSize"
         :total-items="filteredRequisitions.length"
       />
-    </div>
-
-    <div v-if="selectedRequisition" class="card mt-6 p-5">
-      <div class="flex justify-between items-center mb-4">
-        <div class="flex items-center flex-wrap gap-2">
-          <h3 class="m-0 text-base font-semibold text-highlighted">
-            {{ selectedRequisition.requisition_number }}:
-            {{ selectedRequisition.title }}
-          </h3>
-          <span
-            class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold"
-            :class="authStatusClasses[selectedRequisition.authorization_status] || 'bg-elevated text-toned border-default'"
-          >
-            {{ selectedRequisition.authorization_status.toUpperCase() }}
-          </span>
-          <span
-            v-if="selectedFulfillment"
-            class="inline-flex px-2 py-0.5 rounded-full border border-default text-muted text-xs font-semibold"
-          >
-            Fulfillment: {{ selectedFulfillment.fulfillment_position }}
-          </span>
-        </div>
-        <button
-          type="button"
-          class="bg-transparent border-0 cursor-pointer text-base text-muted hover:text-highlighted"
-          @click="emit('close-detail')"
-        >
-          ✕
-        </button>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Description</th>
-              <th>Requested</th>
-              <th>Est. Unit Price</th>
-              <th>Line Total</th>
-              <th>Ordered</th>
-              <th>Outstanding</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="item in selectedRequisition.items || []"
-              :key="item.id"
-            >
-              <td>{{ item.description }}</td>
-              <td>{{ item.quantity }} {{ item.unit }}</td>
-              <td class="font-mono">
-                {{ selectedRequisition.currency }}
-                {{ Number(item.estimated_unit_price).toFixed(2) }}
-              </td>
-              <td class="font-mono">
-                {{ selectedRequisition.currency }}
-                {{ Number(item.line_total).toFixed(2) }}
-              </td>
-              <td>{{ item.allocated_quantity || 0 }} {{ item.unit }}</td>
-              <td>
-                <strong>
-                  {{ item.outstanding_quantity ?? item.quantity }}
-                  {{ item.unit }}
-                </strong>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
     </div>
   </div>
 </template>

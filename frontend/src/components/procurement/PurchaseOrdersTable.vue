@@ -140,13 +140,6 @@ function openOrderDetail(id: string) {
               <td>
                 <div class="flex gap-1.5 flex-wrap">
                   <button
-                    type="button"
-                    class="btn btn-secondary btn-xs"
-                    @click="openOrderDetail(o.id)"
-                  >
-                    Details
-                  </button>
-                  <button
                     v-if="o.status === 'draft' && can('procurement:issue_order')"
                     type="button"
                     class="btn btn-soft-success btn-xs"
@@ -170,6 +163,15 @@ function openOrderDetail(id: string) {
                   >
                     Cancel
                   </button>
+                  <span
+                    v-if="
+                      !(o.status === 'draft' && can('procurement:issue_order')) &&
+                      !(o.status === 'issued' && (can('procurement:record_receipt') || can('procurement:cancel_order')))
+                    "
+                    class="text-xs text-dimmed"
+                  >
+                    —
+                  </span>
                 </div>
               </td>
             </tr>

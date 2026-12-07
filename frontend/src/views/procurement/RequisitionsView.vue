@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
@@ -9,7 +8,6 @@ import CreateRequisitionModal from "@/components/procurement/modals/CreateRequis
 
 const {
   requisitions,
-  selectedRequisition,
   isLoading,
   errorMessage,
   successMessage,
@@ -23,14 +21,6 @@ const {
 const isCreating = ref(false);
 const reqPendingRejectId = ref<string | null>(null);
 const rejectReason = ref("");
-
-async function onViewRequisition(id: string) {
-  try {
-    selectedRequisition.value = await procurementApi.getRequisition(id);
-  } catch {
-    selectedRequisition.value = requisitions.value.find((r) => r.id === id) ?? null;
-  }
-}
 
 function openRejectModal(id: string) {
   reqPendingRejectId.value = id;
@@ -71,14 +61,10 @@ async function handleSubmit(payload: unknown) {
   >
     <RequisitionsTable
       :requisitions="requisitions"
-      :selected-requisition="selectedRequisition"
-      :selected-fulfillment="null"
       @create-requisition="isCreating = true"
-      @view-requisition="onViewRequisition"
       @submit-requisition="submitRequisition"
       @approve-requisition="approveRequisition"
       @reject-requisition="openRejectModal"
-      @close-detail="selectedRequisition = null"
     />
 
     <CreateRequisitionModal

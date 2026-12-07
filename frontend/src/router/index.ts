@@ -136,6 +136,18 @@ const router = createRouter({
       meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Requisitions" },
     },
     {
+      path: "/procurement/requisitions/:id",
+      name: "requisition-detail",
+      component: () => import("@/views/procurement/RequisitionDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Procurement",
+        modulePath: "/procurement",
+        registerLabel: "Requisition Details",
+        activeNavPath: "/procurement",
+      },
+    },
+    {
       path: "/procurement/orders",
       name: "procurement-orders",
       component: () => import("@/views/procurement/OrdersView.vue"),
