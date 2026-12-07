@@ -5,7 +5,9 @@ import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import type { Branch, Department, Member } from "@/types/organization";
 
-export function useOrganizations() {
+export type OrganizationsScope = "all" | "branches" | "departments" | "members";
+
+export function useOrganizations(scope: OrganizationsScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
 
@@ -22,15 +24,19 @@ export function useOrganizations() {
     isLoading.value = true;
     errorMessage.value = null;
 
+    const needBranches = scope === "all" || scope === "branches";
+    const needDepartments = scope === "all" || scope === "departments";
+    const needMembers = scope === "all" || scope === "members";
+
     try {
       const [branchRes, deptRes, memberRes] = await Promise.all([
-        organizationsApi.getBranches().catch(() => []),
-        organizationsApi.getDepartments().catch(() => []),
-        organizationsApi.getMembers().catch(() => []),
+        needBranches ? organizationsApi.getBranches().catch(() => []) : Promise.resolve(null),
+        needDepartments ? organizationsApi.getDepartments().catch(() => []) : Promise.resolve(null),
+        needMembers ? organizationsApi.getMembers().catch(() => []) : Promise.resolve(null),
       ]);
-      branches.value = branchRes;
-      departments.value = deptRes;
-      members.value = memberRes;
+      if (branchRes !== null) branches.value = branchRes;
+      if (deptRes !== null) departments.value = deptRes;
+      if (memberRes !== null) members.value = memberRes;
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Failed to load organizational data.";

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { useTenantStore } from "@/stores/tenant";
-import BranchesTab from "./tabs/BranchesTab.vue";
+import BranchesTable from "./BranchesTable.vue";
 
 const mockBranches = [
   {
@@ -25,7 +25,7 @@ const mockBranches = [
 
 let pinia: ReturnType<typeof createPinia>;
 
-describe("BranchesTab.vue", () => {
+describe("BranchesTable.vue", () => {
   beforeEach(() => {
     pinia = createPinia();
     setActivePinia(pinia);
@@ -44,7 +44,7 @@ describe("BranchesTab.vue", () => {
   });
 
   it("renders all branches in a table", () => {
-    const wrapper = mount(BranchesTab, {
+    const wrapper = mount(BranchesTable, {
       props: { branches: mockBranches },
       global: { plugins: [pinia] },
     });
@@ -57,7 +57,7 @@ describe("BranchesTab.vue", () => {
   });
 
   it("filters branches by search query", async () => {
-    const wrapper = mount(BranchesTab, {
+    const wrapper = mount(BranchesTable, {
       props: { branches: mockBranches },
       global: { plugins: [pinia] },
     });
@@ -71,7 +71,7 @@ describe("BranchesTab.vue", () => {
   });
 
   it("shows empty state when no branches exist", () => {
-    const wrapper = mount(BranchesTab, {
+    const wrapper = mount(BranchesTable, {
       props: { branches: [] },
       global: { plugins: [pinia] },
     });
@@ -81,7 +81,7 @@ describe("BranchesTab.vue", () => {
   });
 
   it("emits openCreateBranch when button clicked", async () => {
-    const wrapper = mount(BranchesTab, {
+    const wrapper = mount(BranchesTable, {
       props: { branches: mockBranches },
       global: { plugins: [pinia] },
     });
@@ -94,7 +94,7 @@ describe("BranchesTab.vue", () => {
     const store = useTenantStore();
     store.organizations[0].role = "member";
 
-    const wrapper = mount(BranchesTab, {
+    const wrapper = mount(BranchesTable, {
       props: { branches: mockBranches },
       global: { plugins: [pinia] },
     });

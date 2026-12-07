@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import AccountsTab from "./tabs/AccountsTab.vue";
+import AccountsTable from "./AccountsTable.vue";
 import type { Account } from "@/types/finance";
 
 const mockAccounts: Account[] = [
@@ -30,9 +30,9 @@ const mockAccounts: Account[] = [
   },
 ];
 
-describe("AccountsTab", () => {
+describe("AccountsTable", () => {
   it("renders accounts table with all accounts", () => {
-    const wrapper = mount(AccountsTab, {
+    const wrapper = mount(AccountsTable, {
       props: {
         accounts: mockAccounts,
       },
@@ -46,7 +46,7 @@ describe("AccountsTab", () => {
   });
 
   it("filters accounts by search query", async () => {
-    const wrapper = mount(AccountsTab, {
+    const wrapper = mount(AccountsTable, {
       props: {
         accounts: mockAccounts,
       },
@@ -61,7 +61,7 @@ describe("AccountsTab", () => {
   });
 
   it("filters accounts by account type", async () => {
-    const wrapper = mount(AccountsTab, {
+    const wrapper = mount(AccountsTable, {
       props: {
         accounts: mockAccounts,
       },
@@ -76,7 +76,7 @@ describe("AccountsTab", () => {
   });
 
   it("shows empty state when no accounts match filters", async () => {
-    const wrapper = mount(AccountsTab, {
+    const wrapper = mount(AccountsTable, {
       props: {
         accounts: mockAccounts,
       },
@@ -90,7 +90,7 @@ describe("AccountsTab", () => {
   });
 
   it("emits openCreateAccount event when button clicked", async () => {
-    const wrapper = mount(AccountsTab, {
+    const wrapper = mount(AccountsTable, {
       props: {
         accounts: mockAccounts,
       },

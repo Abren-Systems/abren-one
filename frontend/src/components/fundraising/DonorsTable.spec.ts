@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import DonorsTab from "./tabs/DonorsTab.vue";
+import DonorsTable from "./DonorsTable.vue";
 import type { Donor } from "@/types/fundraising";
 
 const mockDonors: Donor[] = [
@@ -26,9 +26,9 @@ const mockDonors: Donor[] = [
   },
 ];
 
-describe("DonorsTab", () => {
+describe("DonorsTable", () => {
   it("renders list of donors", () => {
-    const wrapper = mount(DonorsTab, {
+    const wrapper = mount(DonorsTable, {
       props: {
         donors: mockDonors,
       },
@@ -40,7 +40,7 @@ describe("DonorsTab", () => {
   });
 
   it("filters donors by search query", async () => {
-    const wrapper = mount(DonorsTab, {
+    const wrapper = mount(DonorsTable, {
       props: {
         donors: mockDonors,
       },
@@ -55,7 +55,7 @@ describe("DonorsTab", () => {
   });
 
   it("filters donors by type", async () => {
-    const wrapper = mount(DonorsTab, {
+    const wrapper = mount(DonorsTable, {
       props: {
         donors: mockDonors,
       },
@@ -69,7 +69,7 @@ describe("DonorsTab", () => {
   });
 
   it("emits openCreateDonor when Add Donor clicked", async () => {
-    const wrapper = mount(DonorsTab, {
+    const wrapper = mount(DonorsTable, {
       props: {
         donors: mockDonors,
       },

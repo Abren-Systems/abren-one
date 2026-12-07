@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import BeneficiariesTab from "./tabs/BeneficiariesTab.vue";
+import BeneficiariesTable from "./BeneficiariesTable.vue";
 import type { Beneficiary } from "@/types/beneficiary";
 
 const mockBens: Beneficiary[] = [
@@ -36,9 +36,9 @@ const mockBens: Beneficiary[] = [
   },
 ];
 
-describe("BeneficiariesTab", () => {
+describe("BeneficiariesTable", () => {
   it("renders list of beneficiaries", () => {
-    const wrapper = mount(BeneficiariesTab, {
+    const wrapper = mount(BeneficiariesTable, {
       props: {
         beneficiaries: mockBens,
       },
@@ -50,7 +50,7 @@ describe("BeneficiariesTab", () => {
   });
 
   it("filters beneficiaries by search query", async () => {
-    const wrapper = mount(BeneficiariesTab, {
+    const wrapper = mount(BeneficiariesTable, {
       props: {
         beneficiaries: mockBens,
       },
@@ -65,7 +65,7 @@ describe("BeneficiariesTab", () => {
   });
 
   it("filters beneficiaries by vulnerability level", async () => {
-    const wrapper = mount(BeneficiariesTab, {
+    const wrapper = mount(BeneficiariesTable, {
       props: {
         beneficiaries: mockBens,
       },
@@ -79,7 +79,7 @@ describe("BeneficiariesTab", () => {
   });
 
   it("emits openRegister when Register Beneficiary button is clicked", async () => {
-    const wrapper = mount(BeneficiariesTab, {
+    const wrapper = mount(BeneficiariesTable, {
       props: {
         beneficiaries: mockBens,
       },

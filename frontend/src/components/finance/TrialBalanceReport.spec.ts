@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import TrialBalanceTab from "./tabs/TrialBalanceTab.vue";
+import TrialBalanceReport from "./TrialBalanceReport.vue";
 import type { TrialBalance } from "@/types/finance";
 
 const mockBalancedTB: TrialBalance = {
@@ -51,9 +51,9 @@ const mockUnbalancedTB: TrialBalance = {
   is_balanced: false,
 };
 
-describe("TrialBalanceTab", () => {
+describe("TrialBalanceReport", () => {
   it("renders empty state when trialBalance is null", () => {
-    const wrapper = mount(TrialBalanceTab, {
+    const wrapper = mount(TrialBalanceReport, {
       props: {
         trialBalance: null,
       },
@@ -63,7 +63,7 @@ describe("TrialBalanceTab", () => {
   });
 
   it("renders balanced trial balance table and status badge", () => {
-    const wrapper = mount(TrialBalanceTab, {
+    const wrapper = mount(TrialBalanceReport, {
       props: {
         trialBalance: mockBalancedTB,
       },
@@ -76,7 +76,7 @@ describe("TrialBalanceTab", () => {
   });
 
   it("renders unbalanced warning status badge when not balanced", () => {
-    const wrapper = mount(TrialBalanceTab, {
+    const wrapper = mount(TrialBalanceReport, {
       props: {
         trialBalance: mockUnbalancedTB,
       },

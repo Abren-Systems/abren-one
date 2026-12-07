@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
-import JournalEntriesTab from "./tabs/JournalEntriesTab.vue";
+import JournalEntriesTable from "./JournalEntriesTable.vue";
 import type { JournalEntry } from "@/types/finance";
 
 const mockEntries: JournalEntry[] = [
@@ -26,9 +26,9 @@ const mockEntries: JournalEntry[] = [
   },
 ];
 
-describe("JournalEntriesTab", () => {
+describe("JournalEntriesTable", () => {
   it("renders journal entries and their lines", () => {
-    const wrapper = mount(JournalEntriesTab, {
+    const wrapper = mount(JournalEntriesTable, {
       props: {
         journalEntries: mockEntries,
       },
@@ -42,7 +42,7 @@ describe("JournalEntriesTab", () => {
   });
 
   it("filters journal entries by search query", async () => {
-    const wrapper = mount(JournalEntriesTab, {
+    const wrapper = mount(JournalEntriesTable, {
       props: {
         journalEntries: mockEntries,
       },
@@ -57,7 +57,7 @@ describe("JournalEntriesTab", () => {
   });
 
   it("filters journal entries by status", async () => {
-    const wrapper = mount(JournalEntriesTab, {
+    const wrapper = mount(JournalEntriesTable, {
       props: {
         journalEntries: mockEntries,
       },
@@ -72,7 +72,7 @@ describe("JournalEntriesTab", () => {
   });
 
   it("emits postEntry when Post to Ledger button is clicked", async () => {
-    const wrapper = mount(JournalEntriesTab, {
+    const wrapper = mount(JournalEntriesTable, {
       props: {
         journalEntries: mockEntries,
       },
@@ -87,7 +87,7 @@ describe("JournalEntriesTab", () => {
   });
 
   it("emits reverseEntry when Reverse Entry button is clicked", async () => {
-    const wrapper = mount(JournalEntriesTab, {
+    const wrapper = mount(JournalEntriesTable, {
       props: {
         journalEntries: mockEntries,
       },
@@ -102,7 +102,7 @@ describe("JournalEntriesTab", () => {
   });
 
   it("emits openCreateEntry when Record Journal Entry button is clicked", async () => {
-    const wrapper = mount(JournalEntriesTab, {
+    const wrapper = mount(JournalEntriesTable, {
       props: {
         journalEntries: mockEntries,
       },

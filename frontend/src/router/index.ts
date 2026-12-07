@@ -2,14 +2,6 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useTenantStore } from "@/stores/tenant";
 
-const OrganizationsView = () => import("@/views/OrganizationsView.vue");
-const ProgramsView = () => import("@/views/ProgramsView.vue");
-const FundraisingView = () => import("@/views/FundraisingView.vue");
-const BeneficiariesView = () => import("@/views/BeneficiariesView.vue");
-const FinanceView = () => import("@/views/FinanceView.vue");
-const ProcurementView = () => import("@/views/ProcurementView.vue");
-const InventoryView = () => import("@/views/InventoryView.vue");
-
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -30,22 +22,19 @@ const router = createRouter({
     {
       path: "/programs",
       name: "programs",
-      component: ProgramsView,
-      props: { section: "programs" },
+      component: () => import("@/views/programs/ProgramsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Programs" },
     },
     {
       path: "/programs/projects",
       name: "programs-projects",
-      component: ProgramsView,
-      props: { section: "projects" },
+      component: () => import("@/views/programs/ProjectsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Projects" },
     },
     {
       path: "/programs/activities",
       name: "programs-activities",
-      component: ProgramsView,
-      props: { section: "activities" },
+      component: () => import("@/views/programs/ActivitiesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Activities" },
     },
 
@@ -53,15 +42,13 @@ const router = createRouter({
     {
       path: "/beneficiaries",
       name: "beneficiaries",
-      component: BeneficiariesView,
-      props: { section: "beneficiaries" },
+      component: () => import("@/views/beneficiaries/BeneficiariesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Beneficiaries", modulePath: "/beneficiaries", registerLabel: "Profiles" },
     },
     {
       path: "/beneficiaries/deliveries",
       name: "beneficiaries-deliveries",
-      component: BeneficiariesView,
-      props: { section: "deliveries" },
+      component: () => import("@/views/beneficiaries/DeliveriesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Beneficiaries", modulePath: "/beneficiaries", registerLabel: "Deliveries" },
     },
 
@@ -69,22 +56,19 @@ const router = createRouter({
     {
       path: "/fundraising",
       name: "fundraising",
-      component: FundraisingView,
-      props: { section: "donors" },
+      component: () => import("@/views/fundraising/DonorsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Fundraising", modulePath: "/fundraising", registerLabel: "Donors" },
     },
     {
       path: "/fundraising/grants",
       name: "fundraising-grants",
-      component: FundraisingView,
-      props: { section: "grants" },
+      component: () => import("@/views/fundraising/GrantsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Fundraising", modulePath: "/fundraising", registerLabel: "Grants" },
     },
     {
       path: "/fundraising/donations",
       name: "fundraising-donations",
-      component: FundraisingView,
-      props: { section: "donations" },
+      component: () => import("@/views/fundraising/DonationsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Fundraising", modulePath: "/fundraising", registerLabel: "Donations" },
     },
 
@@ -92,22 +76,19 @@ const router = createRouter({
     {
       path: "/finance",
       name: "finance",
-      component: FinanceView,
-      props: { section: "accounts" },
+      component: () => import("@/views/finance/AccountsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Accounts" },
     },
     {
       path: "/finance/journal",
       name: "finance-journal",
-      component: FinanceView,
-      props: { section: "entries" },
+      component: () => import("@/views/finance/JournalEntriesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Journal" },
     },
     {
       path: "/finance/trial-balance",
       name: "finance-trial-balance",
-      component: FinanceView,
-      props: { section: "trial_balance" },
+      component: () => import("@/views/finance/TrialBalanceView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Trial Balance" },
     },
 
@@ -115,29 +96,25 @@ const router = createRouter({
     {
       path: "/procurement",
       name: "procurement",
-      component: ProcurementView,
-      props: { section: "requisitions" },
+      component: () => import("@/views/procurement/RequisitionsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Requisitions" },
     },
     {
       path: "/procurement/orders",
       name: "procurement-orders",
-      component: ProcurementView,
-      props: { section: "orders" },
+      component: () => import("@/views/procurement/OrdersView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Orders" },
     },
     {
       path: "/procurement/receipts",
       name: "procurement-receipts",
-      component: ProcurementView,
-      props: { section: "receipts" },
+      component: () => import("@/views/procurement/ReceiptsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Receipts" },
     },
     {
       path: "/procurement/vendors",
       name: "procurement-vendors",
-      component: ProcurementView,
-      props: { section: "vendors" },
+      component: () => import("@/views/procurement/VendorsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Vendors" },
     },
 
@@ -145,29 +122,25 @@ const router = createRouter({
     {
       path: "/inventory",
       name: "inventory",
-      component: InventoryView,
-      props: { section: "balances" },
+      component: () => import("@/views/inventory/BalancesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Balances" },
     },
     {
       path: "/inventory/movements",
       name: "inventory-movements",
-      component: InventoryView,
-      props: { section: "movements" },
+      component: () => import("@/views/inventory/MovementsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Movements" },
     },
     {
       path: "/inventory/items",
       name: "inventory-items",
-      component: InventoryView,
-      props: { section: "items" },
+      component: () => import("@/views/inventory/ItemsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Items" },
     },
     {
       path: "/inventory/warehouses",
       name: "inventory-warehouses",
-      component: InventoryView,
-      props: { section: "warehouses" },
+      component: () => import("@/views/inventory/WarehousesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Warehouses" },
     },
 
@@ -175,22 +148,19 @@ const router = createRouter({
     {
       path: "/organizations",
       name: "organizations",
-      component: OrganizationsView,
-      props: { section: "branches" },
+      component: () => import("@/views/organizations/BranchesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Branches" },
     },
     {
       path: "/organizations/departments",
       name: "organizations-departments",
-      component: OrganizationsView,
-      props: { section: "departments" },
+      component: () => import("@/views/organizations/DepartmentsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Departments" },
     },
     {
       path: "/organizations/members",
       name: "organizations-members",
-      component: OrganizationsView,
-      props: { section: "members" },
+      component: () => import("@/views/organizations/MembersView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Members" },
     },
   ],

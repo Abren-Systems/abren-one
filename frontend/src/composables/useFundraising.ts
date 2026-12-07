@@ -11,7 +11,9 @@ import type {
   RecordDonationPayload,
 } from "@/types/fundraising";
 
-export function useFundraising() {
+export type FundraisingScope = "all" | "donors" | "grants" | "donations";
+
+export function useFundraising(scope: FundraisingScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
 
@@ -28,15 +30,20 @@ export function useFundraising() {
     isLoading.value = true;
     errorMessage.value = null;
 
+    const needDonors =
+      scope === "all" || scope === "donors" || scope === "grants" || scope === "donations";
+    const needGrants = scope === "all" || scope === "grants" || scope === "donations";
+    const needDonations = scope === "all" || scope === "donations";
+
     try {
       const [d, g, don] = await Promise.all([
-        fundraisingApi.getDonors().catch(() => []),
-        fundraisingApi.getGrants().catch(() => []),
-        fundraisingApi.getDonations().catch(() => []),
+        needDonors ? fundraisingApi.getDonors().catch(() => []) : Promise.resolve(null),
+        needGrants ? fundraisingApi.getGrants().catch(() => []) : Promise.resolve(null),
+        needDonations ? fundraisingApi.getDonations().catch(() => []) : Promise.resolve(null),
       ]);
-      donors.value = d;
-      grants.value = g;
-      donations.value = don;
+      if (d !== null) donors.value = d;
+      if (g !== null) grants.value = g;
+      if (don !== null) donations.value = don;
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Failed to load fundraising data.";

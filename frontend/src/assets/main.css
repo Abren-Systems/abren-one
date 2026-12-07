@@ -332,56 +332,6 @@
     margin: 0.25rem 0 0 0;
   }
 
-  .tabs-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    border-bottom: 1px solid var(--ui-border);
-  }
-
-  .tab-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1.15rem;
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--ui-text-muted);
-    cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-  }
-  .tab-btn:hover {
-    color: var(--ui-text-highlighted);
-    background-color: var(--ui-bg-elevated);
-  }
-  .tab-btn.active {
-    color: var(--ui-primary);
-    border-bottom-color: var(--ui-primary);
-  }
-
-  .count-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 0.4rem;
-    border-radius: var(--radius-full);
-    background-color: var(--ui-bg-elevated);
-    color: var(--ui-text-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-  .tab-btn.active .count-pill {
-    background-color: var(--ui-color-primary-50);
-    color: var(--ui-primary);
-  }
-
   .alert {
     display: flex;
     align-items: center;

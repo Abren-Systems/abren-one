@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { useTenantStore } from "@/stores/tenant";
-import ProgramsTab from "./tabs/ProgramsTab.vue";
+import ProgramsTable from "./ProgramsTable.vue";
 
 const mockPrograms = [
   {
@@ -29,7 +29,7 @@ const mockPrograms = [
 
 let pinia: ReturnType<typeof createPinia>;
 
-describe("ProgramsTab.vue", () => {
+describe("ProgramsTable.vue", () => {
   beforeEach(() => {
     pinia = createPinia();
     setActivePinia(pinia);
@@ -48,7 +48,7 @@ describe("ProgramsTab.vue", () => {
   });
 
   it("renders all programs in a table", () => {
-    const wrapper = mount(ProgramsTab, {
+    const wrapper = mount(ProgramsTable, {
       props: { programs: mockPrograms },
       global: { plugins: [pinia] },
     });
@@ -60,7 +60,7 @@ describe("ProgramsTab.vue", () => {
   });
 
   it("filters programs by search query", async () => {
-    const wrapper = mount(ProgramsTab, {
+    const wrapper = mount(ProgramsTable, {
       props: { programs: mockPrograms },
       global: { plugins: [pinia] },
     });
@@ -74,7 +74,7 @@ describe("ProgramsTab.vue", () => {
   });
 
   it("shows empty state when no programs exist", () => {
-    const wrapper = mount(ProgramsTab, {
+    const wrapper = mount(ProgramsTable, {
       props: { programs: [] },
       global: { plugins: [pinia] },
     });
@@ -84,7 +84,7 @@ describe("ProgramsTab.vue", () => {
   });
 
   it("emits openCreateProgram when button clicked", async () => {
-    const wrapper = mount(ProgramsTab, {
+    const wrapper = mount(ProgramsTable, {
       props: { programs: mockPrograms },
       global: { plugins: [pinia] },
     });
@@ -97,7 +97,7 @@ describe("ProgramsTab.vue", () => {
     const store = useTenantStore();
     store.organizations[0].role = "member";
 
-    const wrapper = mount(ProgramsTab, {
+    const wrapper = mount(ProgramsTable, {
       props: { programs: mockPrograms },
       global: { plugins: [pinia] },
     });

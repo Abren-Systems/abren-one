@@ -9,7 +9,9 @@ import type {
   Vendor,
 } from "@/types/procurement";
 
-export function useProcurement() {
+export type ProcurementScope = "all" | "requisitions" | "orders" | "receipts" | "vendors";
+
+export function useProcurement(scope: ProcurementScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
 
@@ -31,18 +33,23 @@ export function useProcurement() {
     isLoading.value = true;
     errorMessage.value = null;
 
+    const needVendors = scope === "all" || scope === "vendors" || scope === "orders";
+    const needRequisitions = scope === "all" || scope === "requisitions" || scope === "orders";
+    const needOrders = scope === "all" || scope === "orders";
+    const needReceipts = scope === "all" || scope === "receipts";
+
     try {
       const [vRes, rRes, oRes, grnRes] = await Promise.all([
-        procurementApi.getVendors().catch(() => []),
-        procurementApi.getRequisitions().catch(() => []),
-        procurementApi.getOrders().catch(() => []),
-        procurementApi.getGoodsReceipts().catch(() => []),
+        needVendors ? procurementApi.getVendors().catch(() => []) : Promise.resolve(null),
+        needRequisitions ? procurementApi.getRequisitions().catch(() => []) : Promise.resolve(null),
+        needOrders ? procurementApi.getOrders().catch(() => []) : Promise.resolve(null),
+        needReceipts ? procurementApi.getGoodsReceipts().catch(() => []) : Promise.resolve(null),
       ]);
 
-      vendors.value = vRes;
-      requisitions.value = rRes;
-      orders.value = oRes;
-      goodsReceipts.value = grnRes;
+      if (vRes !== null) vendors.value = vRes;
+      if (rRes !== null) requisitions.value = rRes;
+      if (oRes !== null) orders.value = oRes;
+      if (grnRes !== null) goodsReceipts.value = grnRes;
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Failed to load procurement data.";

@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import { ref } from "vue";
+import { useInventory } from "@/composables/useInventory";
+import PageShell from "@/components/common/PageShell.vue";
+import StockMovementsTable from "@/components/inventory/StockMovementsTable.vue";
+import StockMovementModal, {
+  type MovementType,
+} from "@/components/inventory/modals/StockMovementModal.vue";
+import ReceivePurchaseModal from "@/components/inventory/ReceivePurchaseModal.vue";
+import TransactionDetailModal from "@/components/inventory/TransactionDetailModal.vue";
+
+const {
+  items,
+  warehouses,
+  ledgerEntries,
+  pendingGrns,
+  selectedTransaction,
+  isLoading,
+  errorMessage,
+  successMessage,
+  loadPendingGrns,
+  fetchTransactionDetail,
+  recordMovement,
+  intakeGrn,
+  clearMessages,
+} = useInventory("movements");
+
+const showReceiveModal = ref(false);
+const showMovementModal = ref(false);
+const showTransactionModal = ref(false);
+const activeMovementType = ref<MovementType>("donation");
+
+function openMovement(type: MovementType) {
+  activeMovementType.value = type;
+  showMovementModal.value = true;
+}
+
+async function openReceivePurchase() {
+  await loadPendingGrns();
+  showReceiveModal.value = true;
+}
+
+async function handleViewTransaction(id: string) {
+  await fetchTransactionDetail(id);
+  showTransactionModal.value = true;
+}
+
+async function handleReceiveSubmit(payload: unknown) {
+  try {
+    await intakeGrn(payload);
+    showReceiveModal.value = false;
+  } catch {
+    // Handled by composable
+  }
+}
+
+async function handleMovementSubmit(payload: { endpoint: string; data: Record<string, unknown> }) {
+  try {
+    await recordMovement(payload.endpoint, payload.data);
+    showMovementModal.value = false;
+  } catch {
+    // Handled by composable
+  }
+}
+</script>
+
+<template>
+  <PageShell
+    class="inventory-view"
+    title="Movements"
+    subtitle="Immutable stock ledger transactions, receipts, transfers, and issues."
+    :error-message="errorMessage"
+    :success-message="successMessage"
+    :is-loading="isLoading"
+    :is-empty="ledgerEntries.length === 0 && warehouses.length === 0"
+    @dismiss-error="clearMessages"
+    @dismiss-success="clearMessages"
+  >
+    <StockMovementsTable
+      :ledger-entries="ledgerEntries"
+      :warehouses="warehouses"
+      @view-transaction="handleViewTransaction"
+      @open-receive-purchase="openReceivePurchase"
+      @open-donation="openMovement('donation')"
+      @open-transfer="openMovement('transfer')"
+      @open-issue="openMovement('issue')"
+      @open-adjust="openMovement('adjust')"
+      @open-write-off="openMovement('write_off')"
+    />
+
+    <StockMovementModal
+      :show="showMovementModal"
+      :type="activeMovementType"
+      :warehouses="warehouses"
+      :items="items"
+      :is-loading="isLoading"
+      @close="showMovementModal = false"
+      @submit="handleMovementSubmit"
+    />
+
+    <ReceivePurchaseModal
+      :show="showReceiveModal"
+      :pending-grns="pendingGrns"
+      :warehouses="warehouses"
+      :items="items"
+      :is-loading="isLoading"
+      @close="showReceiveModal = false"
+      @submit="handleReceiveSubmit"
+    />
+
+    <TransactionDetailModal
+      :show="showTransactionModal"
+      :transaction="selectedTransaction"
+      @close="showTransactionModal = false"
+    />
+  </PageShell>
+</template>

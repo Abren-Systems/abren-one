@@ -16,7 +16,9 @@ import type {
   WarehouseSummary,
 } from "@/types/inventory";
 
-export function useInventory() {
+export type InventoryScope = "all" | "balances" | "movements" | "items" | "warehouses";
+
+export function useInventory(scope: InventoryScope = "all") {
   const tenantStore = useTenantStore();
 
   const categories = ref<ItemCategory[]>([]);
@@ -42,28 +44,37 @@ export function useInventory() {
     isLoading.value = true;
     errorMessage.value = null;
 
+    const needCategories = scope === "all" || scope === "items";
+    const needItems = scope === "all" || scope === "items" || scope === "balances" || scope === "movements";
+    const needWarehouses = scope === "all" || scope === "warehouses" || scope === "balances" || scope === "movements";
+    const needBalances = scope === "all" || scope === "balances";
+    const needLedger = scope === "all" || scope === "movements";
+    const needAlerts = scope === "all" || scope === "balances";
+
     try {
       const [catRes, itemRes, whRes, balRes, ledgerRes, alertsRes] =
         await Promise.all([
-          inventoryApi.getCategories(),
-          inventoryApi.getItems(),
-          inventoryApi.getWarehouses(),
-          inventoryApi.getBalances(),
-          inventoryApi.getLedgerEntries(),
-          inventoryApi.getAlerts(),
+          needCategories ? inventoryApi.getCategories() : Promise.resolve(null),
+          needItems ? inventoryApi.getItems() : Promise.resolve(null),
+          needWarehouses ? inventoryApi.getWarehouses() : Promise.resolve(null),
+          needBalances ? inventoryApi.getBalances() : Promise.resolve(null),
+          needLedger ? inventoryApi.getLedgerEntries() : Promise.resolve(null),
+          needAlerts ? inventoryApi.getAlerts() : Promise.resolve(null),
         ]);
 
-      categories.value = Array.isArray(catRes) ? catRes : [];
-      items.value = Array.isArray(itemRes) ? itemRes : [];
-      warehouses.value = Array.isArray(whRes) ? whRes : [];
-      balances.value = Array.isArray(balRes) ? balRes : [];
-      ledgerEntries.value = Array.isArray(ledgerRes) ? ledgerRes : [];
-      reorderAlerts.value = Array.isArray(alertsRes?.reorder_alerts)
-        ? alertsRes.reorder_alerts
-        : [];
-      expiringBatches.value = Array.isArray(alertsRes?.expiring_batches)
-        ? alertsRes.expiring_batches
-        : [];
+      if (catRes !== null) categories.value = Array.isArray(catRes) ? catRes : [];
+      if (itemRes !== null) items.value = Array.isArray(itemRes) ? itemRes : [];
+      if (whRes !== null) warehouses.value = Array.isArray(whRes) ? whRes : [];
+      if (balRes !== null) balances.value = Array.isArray(balRes) ? balRes : [];
+      if (ledgerRes !== null) ledgerEntries.value = Array.isArray(ledgerRes) ? ledgerRes : [];
+      if (alertsRes !== null) {
+        reorderAlerts.value = Array.isArray(alertsRes?.reorder_alerts)
+          ? alertsRes.reorder_alerts
+          : [];
+        expiringBatches.value = Array.isArray(alertsRes?.expiring_batches)
+          ? alertsRes.expiring_batches
+          : [];
+      }
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Failed to load inventory data.";

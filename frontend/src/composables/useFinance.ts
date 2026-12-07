@@ -10,7 +10,9 @@ import type {
   TrialBalance,
 } from "@/types/finance";
 
-export function useFinance() {
+export type FinanceScope = "all" | "accounts" | "entries" | "trial_balance";
+
+export function useFinance(scope: FinanceScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
 
@@ -28,16 +30,20 @@ export function useFinance() {
     isLoading.value = true;
     errorMessage.value = null;
 
+    const needAccounts = scope === "all" || scope === "accounts" || scope === "entries";
+    const needEntries = scope === "all" || scope === "entries";
+    const needTrialBalance = scope === "all" || scope === "trial_balance";
+
     try {
       const [accsRes, entriesRes, tbRes] = await Promise.all([
-        financeApi.getAccounts().catch(() => []),
-        financeApi.getJournalEntries().catch(() => []),
-        financeApi.getTrialBalance().catch(() => null),
+        needAccounts ? financeApi.getAccounts().catch(() => []) : Promise.resolve(null),
+        needEntries ? financeApi.getJournalEntries().catch(() => []) : Promise.resolve(null),
+        needTrialBalance ? financeApi.getTrialBalance().catch(() => null) : Promise.resolve(undefined),
       ]);
 
-      accounts.value = accsRes;
-      journalEntries.value = entriesRes;
-      trialBalance.value = tbRes;
+      if (accsRes !== null) accounts.value = accsRes;
+      if (entriesRes !== null) journalEntries.value = entriesRes;
+      if (tbRes !== undefined) trialBalance.value = tbRes;
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Failed to load financial records.";

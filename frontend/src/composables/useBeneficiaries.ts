@@ -9,7 +9,9 @@ import type {
   ServiceDelivery,
 } from "@/types/beneficiary";
 
-export function useBeneficiaries() {
+export type BeneficiariesScope = "all" | "beneficiaries" | "deliveries";
+
+export function useBeneficiaries(scope: BeneficiariesScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
 
@@ -25,13 +27,18 @@ export function useBeneficiaries() {
     isLoading.value = true;
     errorMessage.value = null;
 
+    const needBeneficiaries = scope === "all" || scope === "beneficiaries" || scope === "deliveries";
+    const needDeliveries = scope === "all" || scope === "deliveries";
+
     try {
       const [bRes, dRes] = await Promise.all([
-        beneficiariesApi.getBeneficiaries().catch(() => []),
-        beneficiariesApi.getDeliveries().catch(() => []),
+        needBeneficiaries
+          ? beneficiariesApi.getBeneficiaries().catch(() => [])
+          : Promise.resolve(null),
+        needDeliveries ? beneficiariesApi.getDeliveries().catch(() => []) : Promise.resolve(null),
       ]);
-      beneficiaries.value = bRes;
-      deliveries.value = dRes;
+      if (bRes !== null) beneficiaries.value = bRes;
+      if (dRes !== null) deliveries.value = dRes;
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Failed to load beneficiary records.";

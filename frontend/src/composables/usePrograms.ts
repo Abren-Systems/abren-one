@@ -11,7 +11,9 @@ import type {
   Project,
 } from "@/types/program";
 
-export function usePrograms() {
+export type ProgramsScope = "all" | "programs" | "projects" | "activities";
+
+export function usePrograms(scope: ProgramsScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
 
@@ -28,15 +30,19 @@ export function usePrograms() {
     isLoading.value = true;
     errorMessage.value = null;
 
+    const needPrograms = scope === "all" || scope === "programs" || scope === "projects";
+    const needProjects = scope === "all" || scope === "projects" || scope === "activities";
+    const needActivities = scope === "all" || scope === "activities";
+
     try {
       const [progRes, projRes, actRes] = await Promise.all([
-        programsApi.getPrograms().catch(() => []),
-        programsApi.getProjects().catch(() => []),
-        programsApi.getActivities().catch(() => []),
+        needPrograms ? programsApi.getPrograms().catch(() => []) : Promise.resolve(null),
+        needProjects ? programsApi.getProjects().catch(() => []) : Promise.resolve(null),
+        needActivities ? programsApi.getActivities().catch(() => []) : Promise.resolve(null),
       ]);
-      programs.value = progRes;
-      projects.value = projRes;
-      activities.value = actRes;
+      if (progRes !== null) programs.value = progRes;
+      if (projRes !== null) projects.value = projRes;
+      if (actRes !== null) activities.value = actRes;
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Failed to load program hierarchy.";
