@@ -34,13 +34,50 @@ export function buildQueryString(params?: Record<string, any>): string {
   return qs ? `?${qs}` : "";
 }
 
+export interface ApiErrorDetail {
+  field: string;
+  message: string;
+  code: string;
+}
+
+function extractErrorCode(data: any): string | null {
+  if (data && typeof data === "object" && typeof data.code === "string") {
+    return data.code;
+  }
+  return null;
+}
+
+function extractErrorDetails(data: any): ApiErrorDetail[] {
+  if (!data || typeof data !== "object") return [];
+  if (Array.isArray(data.details)) {
+    return data.details
+      .filter((item: any) => item && typeof item === "object" && typeof item.message === "string")
+      .map((item: any) => ({
+        field: typeof item.field === "string" ? item.field : "non_field_errors",
+        message: item.message,
+        code: typeof item.code === "string" ? item.code : "invalid",
+      }));
+  }
+
+  const fallback: ApiErrorDetail[] = [];
+  for (const [key, val] of Object.entries(data)) {
+    if (typeof val === "string" && ["detail", "error", "message", "code"].includes(key)) continue;
+    if (Array.isArray(val) && typeof val[0] === "string") {
+      fallback.push({ field: key, message: val[0], code: "invalid" });
+    } else if (typeof val === "string") {
+      fallback.push({ field: key, message: val, code: "invalid" });
+    }
+  }
+  return fallback;
+}
+
 function extractErrorMessage(data: any, status: number): string {
   if (!data) return `API Error ${status}`;
   if (typeof data === "string") return data;
   if (typeof data === "object") {
+    if (typeof data.message === "string") return data.message;
     if (typeof data.detail === "string") return data.detail;
     if (typeof data.error === "string") return data.error;
-    if (typeof data.message === "string") return data.message;
     for (const key of Object.keys(data)) {
       const val = data[key];
       if (Array.isArray(val) && typeof val[0] === "string") {
@@ -55,6 +92,9 @@ function extractErrorMessage(data: any, status: number): string {
 }
 
 export class ApiError extends Error {
+  public readonly code: string | null;
+  public readonly details: ApiErrorDetail[];
+
   constructor(
     public status: number,
     public data: any,
@@ -62,6 +102,18 @@ export class ApiError extends Error {
   ) {
     super(message || extractErrorMessage(data, status));
     this.name = "ApiError";
+    this.code = extractErrorCode(data);
+    this.details = extractErrorDetails(data);
+  }
+
+  get fieldErrors(): Record<string, string> {
+    const map: Record<string, string> = {};
+    for (const item of this.details) {
+      if (item.field && !(item.field in map)) {
+        map[item.field] = item.message;
+      }
+    }
+    return map;
   }
 }
 

@@ -324,7 +324,11 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 401,
         contentType: "application/json",
-        body: JSON.stringify({ detail: "Authentication credentials were not provided." }),
+        body: JSON.stringify({
+          code: "not_authenticated",
+          message: "Authentication credentials were not provided.",
+          details: [],
+        }),
       });
     }
 
@@ -350,7 +354,11 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 400,
         contentType: "application/json",
-        body: JSON.stringify({ detail: "Invalid credentials" }),
+        body: JSON.stringify({
+          code: "authentication_failed",
+          message: "Invalid credentials",
+          details: [],
+        }),
       });
     }
 

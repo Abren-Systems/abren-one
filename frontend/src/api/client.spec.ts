@@ -121,6 +121,25 @@ describe("API Client", () => {
     it("extracts field errors from serializer error objects", () => {
       const err = new ApiError(400, { code: ["This code is already taken."] });
       expect(err.message).toBe("code: This code is already taken.");
+      expect(err.fieldErrors).toEqual({ code: "This code is already taken." });
+    });
+
+    it("extracts code and structured details from standard Abren One error envelopes", () => {
+      const err = new ApiError(400, {
+        code: "validation_error",
+        message: "Validation failed.",
+        details: [
+          { field: "code", message: "This field is required.", code: "required" },
+          { field: "name", message: "Ensure this field has no more than 50 characters.", code: "max_length" },
+        ],
+      });
+      expect(err.code).toBe("validation_error");
+      expect(err.message).toBe("Validation failed.");
+      expect(err.details).toHaveLength(2);
+      expect(err.fieldErrors).toEqual({
+        code: "This field is required.",
+        name: "Ensure this field has no more than 50 characters.",
+      });
     });
   });
 });

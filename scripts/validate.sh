@@ -15,30 +15,33 @@ uv run python backend/manage.py spectacular --settings=config.settings.test --va
 echo "==> 3. Database migrations sync check"
 uv run python backend/manage.py makemigrations --check --dry-run
 
-echo "==> 3. Ruff linter"
+echo "==> 4. Ruff linter"
 uv run ruff check .
 
-echo "==> 4. Ruff format check"
+echo "==> 5. Ruff format check"
 uv run ruff format --check .
 
-echo "==> 5. ty type check"
+echo "==> 6. ty type check"
 uv check --no-sync --preview-features check-command
 
-echo "==> 6. Import linter"
+echo "==> 7. Import linter"
 uv run lint-imports
 
-echo "==> 7. Pytest test suite"
+echo "==> 8. Pytest test suite"
 uv run pytest
 
-echo "==> 8. Frontend unit tests"
+echo "==> 9. OpenAPI TypeScript types sync check"
+./scripts/generate_api_types.sh --check
+
+echo "==> 10. Frontend unit tests"
 (cd frontend && pnpm test)
 
-echo "==> 9. Frontend build"
+echo "==> 11. Frontend build"
 (cd frontend && pnpm run build)
 
-echo "==> 10. Frontend E2E tests"
+echo "==> 12. Frontend E2E tests"
 (cd frontend && pnpm run test:e2e)
 
 echo "=============================================================================="
-echo " All 10 validation gates passed successfully! "
+echo " All 12 validation gates passed successfully! "
 echo "=============================================================================="
