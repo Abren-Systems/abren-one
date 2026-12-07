@@ -1,36 +1,39 @@
 from rest_framework import serializers
 
 from abren_one.platform.common.query_params import (
-    CompactPaginationQuerySerializer,
-    PaginationQuerySerializer,
+    CompactSearchPaginationQuerySerializer,
+    SearchPaginationQuerySerializer,
+    make_paginated_serializer,
 )
 
 
-class ItemCategoryListQuerySerializer(PaginationQuerySerializer):
+class ItemCategoryListQuerySerializer(SearchPaginationQuerySerializer):
     pass
 
 
-class ItemListQuerySerializer(CompactPaginationQuerySerializer):
+class ItemListQuerySerializer(CompactSearchPaginationQuerySerializer):
     category_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    item_type = serializers.CharField(required=False, allow_blank=False, default=None)
     is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
-    search = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
-class WarehouseListQuerySerializer(CompactPaginationQuerySerializer):
+class WarehouseListQuerySerializer(CompactSearchPaginationQuerySerializer):
     branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    warehouse_type = serializers.CharField(required=False, allow_blank=False, default=None)
     is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
 
 
-class StockBalanceListQuerySerializer(CompactPaginationQuerySerializer):
+class StockBalanceListQuerySerializer(CompactSearchPaginationQuerySerializer):
     warehouse_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     item_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     low_stock_only = serializers.BooleanField(required=False, default=False)
 
 
-class StockLedgerListQuerySerializer(CompactPaginationQuerySerializer):
+class StockLedgerListQuerySerializer(CompactSearchPaginationQuerySerializer):
     warehouse_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     item_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     transaction_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    transaction_type = serializers.CharField(required=False, allow_blank=False, default=None)
     from_date = serializers.DateField(required=False, allow_null=True, default=None)
     to_date = serializers.DateField(required=False, allow_null=True, default=None)
 
@@ -45,7 +48,7 @@ class ReconciliationQuerySerializer(serializers.Serializer):
     item_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
 
-class PendingGRNListQuerySerializer(PaginationQuerySerializer):
+class PendingGRNListQuerySerializer(SearchPaginationQuerySerializer):
     pass
 
 
@@ -484,3 +487,11 @@ class PendingGRNResponseSerializer(serializers.Serializer):
     received_date = serializers.DateField()
     total_items = serializers.IntegerField()
     items = PendingGRNItemResponseSerializer(many=True)
+
+
+PaginatedItemCategoryResponseSerializer = make_paginated_serializer(ItemCategoryResponseSerializer)
+PaginatedItemSummaryResponseSerializer = make_paginated_serializer(ItemSummaryResponseSerializer)
+PaginatedWarehouseSummaryResponseSerializer = make_paginated_serializer(WarehouseSummaryResponseSerializer)
+PaginatedStockBalanceResponseSerializer = make_paginated_serializer(StockBalanceResponseSerializer)
+PaginatedStockLedgerResponseSerializer = make_paginated_serializer(StockLedgerResponseSerializer)
+PaginatedPendingGRNResponseSerializer = make_paginated_serializer(PendingGRNResponseSerializer)

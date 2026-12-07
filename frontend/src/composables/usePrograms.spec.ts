@@ -4,6 +4,14 @@ import { usePrograms } from "./usePrograms";
 import { ApiError } from "@/api/client";
 import { programsApi } from "@/api/modules/programs";
 import { useTenantStore } from "@/stores/tenant";
+import type { PaginatedResponse } from "@/types/api";
+
+const pageOf = <T>(results: T[], count = results.length): PaginatedResponse<T> => ({
+  count,
+  limit: 25,
+  offset: 0,
+  results,
+});
 
 const mockPrograms = [
   {
@@ -49,9 +57,9 @@ describe("usePrograms composable", () => {
   });
 
   it("loads programs, projects, and activities", async () => {
-    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(mockPrograms);
-    vi.spyOn(programsApi, "getProjects").mockResolvedValue(mockProjects);
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue(mockActivities);
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf(mockPrograms));
+    vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf(mockProjects));
+    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf(mockActivities));
 
     const { programs, projects, activities, isLoading, errorMessage, loadData } =
       usePrograms();
@@ -72,9 +80,9 @@ describe("usePrograms composable", () => {
     const createSpy = vi
       .spyOn(programsApi, "createProgram")
       .mockResolvedValue({ program_id: "prog-new" });
-    vi.spyOn(programsApi, "getPrograms").mockResolvedValue([]);
-    vi.spyOn(programsApi, "getProjects").mockResolvedValue([]);
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue([]);
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf([]));
 
     const { createProgram, successMessage } = usePrograms();
 
@@ -98,9 +106,9 @@ describe("usePrograms composable", () => {
     const createSpy = vi
       .spyOn(programsApi, "createProject")
       .mockResolvedValue({ project_id: "proj-new" });
-    vi.spyOn(programsApi, "getPrograms").mockResolvedValue([]);
-    vi.spyOn(programsApi, "getProjects").mockResolvedValue([]);
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue([]);
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf([]));
 
     const { createProject, successMessage } = usePrograms();
 
@@ -118,9 +126,9 @@ describe("usePrograms composable", () => {
     const createSpy = vi
       .spyOn(programsApi, "createActivity")
       .mockResolvedValue({ activity_id: "act-new" });
-    vi.spyOn(programsApi, "getPrograms").mockResolvedValue([]);
-    vi.spyOn(programsApi, "getProjects").mockResolvedValue([]);
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue([]);
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf([]));
 
     const { createActivity, successMessage } = usePrograms();
 
@@ -153,5 +161,19 @@ describe("usePrograms composable", () => {
     clearMessages();
     expect(errorMessage.value).toBeNull();
     expect(fieldErrors.value).toEqual({});
+  });
+
+  it("supports server pagination and filters for programs", async () => {
+    const spy = vi
+      .spyOn(programsApi, "getPrograms")
+      .mockResolvedValue({ count: 50, limit: 25, offset: 25, results: mockPrograms });
+
+    const { programsPagination } = usePrograms("programs");
+    await programsPagination.setPage(2);
+    expect(spy).toHaveBeenLastCalledWith({ limit: 25, offset: 25 });
+    expect(programsPagination.totalItems).toBe(50);
+
+    await programsPagination.setFilters({ search: "health" });
+    expect(spy).toHaveBeenLastCalledWith({ search: "health", limit: 25, offset: 0 });
   });
 });

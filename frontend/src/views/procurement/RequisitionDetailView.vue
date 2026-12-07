@@ -68,16 +68,14 @@ async function loadRequisitionDetail() {
   isLoading.value = true;
   errorMessage.value = null;
   try {
-    const [reqRes, fulfillmentRes, ordersRes] = await Promise.all([
+    const [reqRes, fulfillmentRes, ordersPage] = await Promise.all([
       procurementApi.getRequisition(requisitionId.value),
       procurementApi.getRequisitionFulfillment(requisitionId.value).catch(() => null),
-      procurementApi.getOrders().catch(() => []),
+      procurementApi.getOrders({ requisition_id: requisitionId.value, limit: 500 }).catch(() => null),
     ]);
     requisition.value = reqRes;
     fulfillment.value = fulfillmentRes;
-    linkedOrders.value = Array.isArray(ordersRes)
-      ? ordersRes.filter((o) => o.requisition_id === requisitionId.value)
-      : [];
+    linkedOrders.value = Array.isArray(ordersPage?.results) ? ordersPage.results : [];
   } catch (err: unknown) {
     errorMessage.value = parseApiError(err, "Failed to load requisition details.").message;
   } finally {

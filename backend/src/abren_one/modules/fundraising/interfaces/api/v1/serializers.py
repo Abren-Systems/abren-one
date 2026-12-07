@@ -1,20 +1,24 @@
 from rest_framework import serializers
 
-from abren_one.platform.common.query_params import PaginationQuerySerializer
+from abren_one.platform.common.query_params import (
+    SearchPaginationQuerySerializer,
+    make_paginated_serializer,
+)
 
 
-class DonorListQuerySerializer(PaginationQuerySerializer):
+class DonorListQuerySerializer(SearchPaginationQuerySerializer):
     donor_type = serializers.CharField(required=False, allow_blank=False, default=None)
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
-class GrantListQuerySerializer(PaginationQuerySerializer):
+class GrantListQuerySerializer(SearchPaginationQuerySerializer):
     donor_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
-class DonationListQuerySerializer(PaginationQuerySerializer):
+class DonationListQuerySerializer(SearchPaginationQuerySerializer):
     donor_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    grant_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     payment_method = serializers.CharField(required=False, allow_blank=False, default=None)
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
@@ -94,3 +98,8 @@ class DonationResponseSerializer(serializers.Serializer):
     payment_method = serializers.CharField()
     status = serializers.CharField()
     program_id = serializers.UUIDField(allow_null=True)
+
+
+PaginatedDonorResponseSerializer = make_paginated_serializer(DonorResponseSerializer)
+PaginatedGrantResponseSerializer = make_paginated_serializer(GrantResponseSerializer)
+PaginatedDonationResponseSerializer = make_paginated_serializer(DonationResponseSerializer)

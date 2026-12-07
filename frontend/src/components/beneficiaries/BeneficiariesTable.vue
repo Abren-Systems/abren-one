@@ -1,48 +1,57 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { Search, ArrowUpRight } from "lucide-vue-next";
+import type { ListBeneficiariesParams } from "@/api/modules/beneficiaries";
 import type { Beneficiary } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
 
-const props = defineProps<{
-  beneficiaries: Beneficiary[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    beneficiaries: Beneficiary[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openRegister"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListBeneficiariesParams): void;
+  (e: "initialFilters", filters: ListBeneficiariesParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedVuln = useUrlQueryParam("vulnerability", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredBeneficiaries = computed(() => {
-  return props.beneficiaries.filter((b) => {
-    const q = searchQuery.value.toLowerCase();
-    const matchesSearch =
-      b.display_name.toLowerCase().includes(q) ||
-      (b.identification_number && b.identification_number.toLowerCase().includes(q));
-    const matchesVuln =
-      selectedVuln.value === "all" || b.vulnerability_level === selectedVuln.value;
-    return matchesSearch && matchesVuln;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedVuln.value !== "all"
+);
 
-watch([searchQuery, selectedVuln], () => {
-  page.value = 1;
-});
-
-const pagedBeneficiaries = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredBeneficiaries.value.slice(start, start + pageSize.value);
+useServerFilters<ListBeneficiariesParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    vulnerability_level: selectedVuln.value !== "all" ? selectedVuln.value : undefined,
+  }),
+  immediateSources: [selectedVuln],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const vulnClasses: Record<string, string> = {
@@ -92,11 +101,11 @@ function openBeneficiary(id: string) {
       </button>
     </div>
 
-    <div v-if="filteredBeneficiaries.length === 0" class="empty-container py-4">
+    <div v-if="beneficiaries.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Beneficiaries Found"
         :message="
-          beneficiaries.length === 0
+          !hasActiveFilters
             ? 'No recipient profiles registered yet. Register an individual, household, or community to track aid deliveries.'
             : 'No beneficiaries match your search criteria.'
         "
@@ -117,7 +126,7 @@ function openBeneficiary(id: string) {
           </thead>
           <tbody>
             <tr
-              v-for="b in pagedBeneficiaries"
+              v-for="b in beneficiaries"
               :key="b.id"
               class="group/row cursor-pointer"
               @click="handleRowClick($event, () => openBeneficiary(b.id))"
@@ -158,9 +167,11 @@ function openBeneficiary(id: string) {
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredBeneficiaries.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? beneficiaries.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

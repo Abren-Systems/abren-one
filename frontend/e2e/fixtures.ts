@@ -12,6 +12,31 @@ export interface MockApiOptions {
   }>;
 }
 
+function paginateMock<T extends Record<string, unknown>>(
+  items: T[],
+  url: URL,
+  predicate?: (item: T) => boolean
+) {
+  const limitParam = Number(url.searchParams.get("limit"));
+  const offsetParam = Number(url.searchParams.get("offset"));
+  const limit = Number.isFinite(limitParam) && limitParam > 0 ? limitParam : 25;
+  const offset = Number.isFinite(offsetParam) && offsetParam >= 0 ? offsetParam : 0;
+  const search = (url.searchParams.get("search") || "").trim().toLowerCase();
+  const filtered = items.filter((item) => {
+    if (predicate && !predicate(item)) return false;
+    if (!search) return true;
+    return Object.values(item).some(
+      (v) => typeof v === "string" && v.toLowerCase().includes(search)
+    );
+  });
+  return {
+    count: filtered.length,
+    limit,
+    offset,
+    results: filtered.slice(offset, offset + limit),
+  };
+}
+
 export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
   let isCurrentlyAuthenticated = options.authenticated !== undefined ? options.authenticated : true;
   const organizations = options.organizations || [
@@ -394,7 +419,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(organizations),
+        body: JSON.stringify(paginateMock(organizations, url)),
       });
     }
 
@@ -420,7 +445,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(branches),
+        body: JSON.stringify(paginateMock(branches, url)),
       });
     }
 
@@ -446,7 +471,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(departments),
+        body: JSON.stringify(paginateMock(departments, url)),
       });
     }
 
@@ -487,7 +512,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(members),
+        body: JSON.stringify(paginateMock(members, url)),
       });
     }
 
@@ -515,7 +540,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(programs),
+        body: JSON.stringify(paginateMock(programs, url)),
       });
     }
 
@@ -542,7 +567,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(projects),
+        body: JSON.stringify(paginateMock(projects, url)),
       });
     }
 
@@ -568,7 +593,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(activities),
+        body: JSON.stringify(paginateMock(activities, url)),
       });
     }
 
@@ -598,7 +623,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(beneficiaries),
+        body: JSON.stringify(paginateMock(beneficiaries, url)),
       });
     }
 
@@ -626,7 +651,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(deliveries),
+        body: JSON.stringify(paginateMock(deliveries, url)),
       });
     }
 
@@ -654,7 +679,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(donors),
+        body: JSON.stringify(paginateMock(donors, url)),
       });
     }
 
@@ -687,7 +712,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(grants),
+        body: JSON.stringify(paginateMock(grants, url)),
       });
     }
 
@@ -718,7 +743,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(donations),
+        body: JSON.stringify(paginateMock(donations, url)),
       });
     }
 
@@ -743,7 +768,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(accounts),
+        body: JSON.stringify(paginateMock(accounts, url)),
       });
     }
 
@@ -769,7 +794,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(journalEntries),
+        body: JSON.stringify(paginateMock(journalEntries, url)),
       });
     }
 
@@ -847,7 +872,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(orders),
+        body: JSON.stringify(paginateMock(orders, url)),
       });
     }
 
@@ -864,11 +889,12 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         }
       }
       const poFilter = url.searchParams.get("purchase_order_id");
-      const list = poFilter ? receipts.filter((r) => r.purchase_order_id === poFilter) : receipts;
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(list),
+        body: JSON.stringify(
+          paginateMock(receipts, url, (r) => !poFilter || r.purchase_order_id === poFilter)
+        ),
       });
     }
 
@@ -929,7 +955,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(requisitions),
+        body: JSON.stringify(paginateMock(requisitions, url)),
       });
     }
 
@@ -937,7 +963,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify([]),
+        body: JSON.stringify(paginateMock([], url)),
       });
     }
 
@@ -954,7 +980,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify([]),
+        body: JSON.stringify(paginateMock([], url)),
       });
     }
 
@@ -962,7 +988,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify([]),
+        body: JSON.stringify(paginateMock([], url)),
       });
     }
 
@@ -970,7 +996,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify([]),
+      body: JSON.stringify(paginateMock([], url)),
     });
   });
 }

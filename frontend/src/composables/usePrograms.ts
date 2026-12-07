@@ -1,9 +1,16 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { parseApiError } from "@/api/client";
-import { programsApi } from "@/api/modules/programs";
+import {
+  programsApi,
+  type ListActivitiesParams,
+  type ListProgramsParams,
+  type ListProjectsParams,
+} from "@/api/modules/programs";
+import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
+import { emptyPage } from "@/types/api";
 import type {
   Activity,
   CreateActivityPayload,
@@ -20,14 +27,44 @@ export function usePrograms(scope: ProgramsScope = "all") {
   const toastStore = useToastStore();
   const lookupsStore = useLookupsStore();
 
-  const programs = ref<Program[]>([]);
-  const projects = ref<Project[]>([]);
-  const activities = ref<Activity[]>([]);
+  const programLookups = ref<Program[]>([]);
+  const projectLookups = ref<Project[]>([]);
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
   const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
+
+  const pageHooks = {
+    enabled: () => Boolean(tenantStore.currentOrganizationId),
+    onStart: () => {
+      isLoading.value = true;
+      errorMessage.value = null;
+      fieldErrors.value = {};
+    },
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, "Failed to load program hierarchy.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+      toastStore.error(errorMessage.value);
+    },
+    onFinally: () => {
+      isLoading.value = false;
+    },
+  };
+
+  const programList = usePaginatedList<Program, ListProgramsParams>(
+    (params) => programsApi.getPrograms(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const projectList = usePaginatedList<Project, ListProjectsParams>(
+    (params) => programsApi.getProjects(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const activityList = usePaginatedList<Activity, ListActivitiesParams>(
+    (params) => programsApi.getActivities(params).catch(() => emptyPage()),
+    pageHooks
+  );
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
@@ -35,40 +72,36 @@ export function usePrograms(scope: ProgramsScope = "all") {
     errorMessage.value = null;
     fieldErrors.value = {};
 
-    const needPrograms = scope === "all" || scope === "programs" || scope === "projects";
-    const needProjects = scope === "all" || scope === "projects" || scope === "activities";
+    const needProgramTable = scope === "all" || scope === "programs";
+    const needProgramLookups = scope === "projects";
+    const needProjectTable = scope === "all" || scope === "projects";
+    const needProjectLookups = scope === "activities";
     const needActivities = scope === "all" || scope === "activities";
 
     try {
-      const fetchPrograms =
-        scope === "projects"
-          ? lookupsStore.resolve("programs", () => programsApi.getPrograms().catch(() => []))
-          : programsApi
-              .getPrograms()
-              .catch(() => [])
-              .then((res) => {
-                lookupsStore.set("programs", res);
-                return res;
-              });
-      const fetchProjects =
-        scope === "activities"
-          ? lookupsStore.resolve("projects", () => programsApi.getProjects().catch(() => []))
-          : programsApi
-              .getProjects()
-              .catch(() => [])
-              .then((res) => {
-                lookupsStore.set("projects", res);
-                return res;
-              });
-
-      const [progRes, projRes, actRes] = await Promise.all([
-        needPrograms ? fetchPrograms : Promise.resolve(null),
-        needProjects ? fetchProjects : Promise.resolve(null),
-        needActivities ? programsApi.getActivities().catch(() => []) : Promise.resolve(null),
+      const [progLookupRes, projLookupRes] = await Promise.all([
+        needProgramLookups
+          ? lookupsStore.resolve("programs", () =>
+              programsApi
+                .getPrograms({ limit: 500 })
+                .then((r) => r.results)
+                .catch(() => [])
+            )
+          : Promise.resolve(null),
+        needProjectLookups
+          ? lookupsStore.resolve("projects", () =>
+              programsApi
+                .getProjects({ limit: 500 })
+                .then((r) => r.results)
+                .catch(() => [])
+            )
+          : Promise.resolve(null),
+        needProgramTable ? programList.load(true) : Promise.resolve(),
+        needProjectTable ? projectList.load(true) : Promise.resolve(),
+        needActivities ? activityList.load(true) : Promise.resolve(),
       ]);
-      if (progRes !== null) programs.value = progRes;
-      if (projRes !== null) projects.value = projRes;
-      if (actRes !== null) activities.value = actRes;
+      if (progLookupRes !== null) programLookups.value = progLookupRes;
+      if (projLookupRes !== null) projectLookups.value = projLookupRes;
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load program hierarchy.");
       errorMessage.value = parsed.message;
@@ -147,6 +180,9 @@ export function usePrograms(scope: ProgramsScope = "all") {
   watch(
     () => tenantStore.currentOrganizationId,
     () => {
+      programList.resetPage();
+      projectList.resetPage();
+      activityList.resetPage();
       loadData();
     }
   );
@@ -158,9 +194,15 @@ export function usePrograms(scope: ProgramsScope = "all") {
   }
 
   return {
-    programs,
-    projects,
-    activities,
+    programs: scope === "projects" ? programLookups : programList.items,
+    programsLoaded: programList.hasLoaded,
+    programsPagination: programList.pagination,
+    projects: scope === "activities" ? projectLookups : projectList.items,
+    projectsLoaded: projectList.hasLoaded,
+    projectsPagination: projectList.pagination,
+    activities: activityList.items,
+    activitiesLoaded: activityList.hasLoaded,
+    activitiesPagination: activityList.pagination,
     isLoading,
     errorMessage,
     fieldErrors,

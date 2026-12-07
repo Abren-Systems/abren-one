@@ -1,32 +1,66 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { getActivePinia } from "pinia";
 import { Search } from "lucide-vue-next";
+import type { ListMembersParams } from "@/api/modules/organizations";
 import type { Member } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { useAuthStore } from "@/stores/auth";
 
-const props = defineProps<{
-  members: Member[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    members: Member[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openAddMember"): void;
   (e: "activateMember", membershipId: string): void;
   (e: "suspendMember", membershipId: string): void;
   (e: "revokeMember", member: Member): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListMembersParams): void;
+  (e: "initialFilters", filters: ListMembersParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedRole = useUrlQueryParam("role", "all");
 const selectedStatus = useUrlQueryParam("status", "all");
-const page = ref(1);
-const pageSize = ref(25);
+
+const hasActiveFilters = computed(
+  () =>
+    Boolean(searchQuery.value.trim()) ||
+    selectedRole.value !== "all" ||
+    selectedStatus.value !== "all"
+);
+
+useServerFilters<ListMembersParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    role: selectedRole.value !== "all" ? selectedRole.value : undefined,
+    status: selectedStatus.value !== "all" ? selectedStatus.value : undefined,
+  }),
+  immediateSources: [selectedRole, selectedStatus],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
+});
 
 const { can } = usePermissions();
 const pinia = getActivePinia();
@@ -35,29 +69,6 @@ const authStore = pinia ? useAuthStore() : null;
 function isSelf(m: Member): boolean {
   return Boolean(authStore?.user?.id && authStore.user.id === m.user_id);
 }
-
-const filteredMembers = computed(() => {
-  const q = searchQuery.value.toLowerCase();
-  return props.members.filter((m) => {
-    const matchesSearch =
-      !q ||
-      m.username.toLowerCase().includes(q) ||
-      (m.email && m.email.toLowerCase().includes(q)) ||
-      m.role.toLowerCase().includes(q);
-    const matchesRole = selectedRole.value === "all" || m.role === selectedRole.value;
-    const matchesStatus = selectedStatus.value === "all" || m.status === selectedStatus.value;
-    return matchesSearch && matchesRole && matchesStatus;
-  });
-});
-
-watch([searchQuery, selectedRole, selectedStatus], () => {
-  page.value = 1;
-});
-
-const pagedMembers = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredMembers.value.slice(start, start + pageSize.value);
-});
 </script>
 
 <template>
@@ -99,11 +110,11 @@ const pagedMembers = computed(() => {
       </button>
     </div>
 
-    <div v-if="filteredMembers.length === 0" class="empty-container py-4">
+    <div v-if="members.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Members Found"
         :message="
-          members.length === 0
+          !hasActiveFilters
             ? 'No team members yet. Add a user account to grant organization access.'
             : 'No members match your search criteria.'
         "
@@ -123,7 +134,7 @@ const pagedMembers = computed(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="m in pagedMembers" :key="m.membership_id">
+            <tr v-for="m in members" :key="m.membership_id">
               <td>
                 <div class="flex items-center gap-2">
                   <strong>{{ m.username }}</strong>
@@ -182,9 +193,11 @@ const pagedMembers = computed(() => {
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredMembers.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? members.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

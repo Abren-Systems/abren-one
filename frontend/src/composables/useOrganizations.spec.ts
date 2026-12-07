@@ -4,6 +4,14 @@ import { useOrganizations } from "./useOrganizations";
 import { ApiError } from "@/api/client";
 import { organizationsApi } from "@/api/modules/organizations";
 import { useTenantStore } from "@/stores/tenant";
+import type { PaginatedResponse } from "@/types/api";
+
+const pageOf = <T>(results: T[], count = results.length): PaginatedResponse<T> => ({
+  count,
+  limit: 25,
+  offset: 0,
+  results,
+});
 
 const mockBranches = [
   {
@@ -48,9 +56,9 @@ describe("useOrganizations composable", () => {
   });
 
   it("loads branches, departments, and members", async () => {
-    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue(mockBranches);
-    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue(mockDepartments);
-    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue(mockMembers);
+    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue(pageOf(mockBranches));
+    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue(pageOf(mockDepartments));
+    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue(pageOf(mockMembers));
 
     const { branches, departments, members, isLoading, errorMessage, loadData } =
       useOrganizations();
@@ -71,9 +79,9 @@ describe("useOrganizations composable", () => {
     const createSpy = vi
       .spyOn(organizationsApi, "createBranch")
       .mockResolvedValue({ branch_id: "branch-new" });
-    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue([]);
-    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue([]);
-    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue([]);
+    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue(pageOf([]));
+    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue(pageOf([]));
+    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue(pageOf([]));
 
     const { createBranch, successMessage } = useOrganizations();
 
@@ -87,9 +95,9 @@ describe("useOrganizations composable", () => {
     const createSpy = vi
       .spyOn(organizationsApi, "createDepartment")
       .mockResolvedValue({ department_id: "dept-new" });
-    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue([]);
-    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue([]);
-    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue([]);
+    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue(pageOf([]));
+    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue(pageOf([]));
+    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue(pageOf([]));
 
     const { createDepartment, successMessage } = useOrganizations();
 
@@ -113,9 +121,9 @@ describe("useOrganizations composable", () => {
       .spyOn(organizationsApi, "revokeMember")
       .mockResolvedValue({ membership_id: "mem-2", status: "revoked" });
 
-    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue([]);
-    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue([]);
-    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue(mockMembers);
+    vi.spyOn(organizationsApi, "getBranches").mockResolvedValue(pageOf([]));
+    vi.spyOn(organizationsApi, "getDepartments").mockResolvedValue(pageOf([]));
+    vi.spyOn(organizationsApi, "getMembers").mockResolvedValue(pageOf(mockMembers));
 
     const { addMember, activateMember, suspendMember, revokeMember, successMessage } =
       useOrganizations();
@@ -158,5 +166,20 @@ describe("useOrganizations composable", () => {
     clearMessages();
     expect(errorMessage.value).toBeNull();
     expect(fieldErrors.value).toEqual({});
+  });
+
+  it("supports server pagination and filters for branches", async () => {
+    const spy = vi
+      .spyOn(organizationsApi, "getBranches")
+      .mockResolvedValue({ count: 30, limit: 25, offset: 25, results: mockBranches });
+
+    const { branchesPagination } = useOrganizations("branches");
+    await branchesPagination.setPage(2);
+    expect(spy).toHaveBeenLastCalledWith({ limit: 25, offset: 25 });
+    expect(branchesPagination.totalItems).toBe(30);
+
+    await branchesPagination.setFilters({ search: "HQ" });
+    expect(spy).toHaveBeenLastCalledWith({ search: "HQ", limit: 25, offset: 0 });
+    expect(branchesPagination.page).toBe(1);
   });
 });

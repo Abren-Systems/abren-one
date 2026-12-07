@@ -53,27 +53,27 @@ from abren_one.modules.programs.application.queries.get_project import (
     execute as get_project,
 )
 from abren_one.modules.programs.application.queries.list_activities import (
-    execute as list_activities,
+    execute_paginated as list_activities,
 )
 from abren_one.modules.programs.application.queries.list_programs import (
-    execute as list_programs,
+    execute_paginated as list_programs,
 )
 from abren_one.modules.programs.application.queries.list_projects import (
-    execute as list_projects,
+    execute_paginated as list_projects,
 )
 from abren_one.modules.programs.interfaces.api.v1.serializers import (
     ActivityDetailResponseSerializer,
     ActivityListQuerySerializer,
-    ActivitySummaryResponseSerializer,
     CreateActivityRequestSerializer,
     CreateProgramRequestSerializer,
     CreateProjectRequestSerializer,
+    PaginatedActivitySummaryResponseSerializer,
+    PaginatedProgramSummaryResponseSerializer,
+    PaginatedProjectSummaryResponseSerializer,
     ProgramDetailResponseSerializer,
     ProgramListQuerySerializer,
-    ProgramSummaryResponseSerializer,
     ProjectDetailResponseSerializer,
     ProjectListQuerySerializer,
-    ProjectSummaryResponseSerializer,
     UpdateActivityRequestSerializer,
     UpdateProgramRequestSerializer,
     UpdateProjectRequestSerializer,
@@ -104,17 +104,18 @@ class ProgramListCreateView(APIView):
     @extend_schema(
         tags=["Programs"],
         parameters=[ProgramListQuerySerializer],
-        responses={200: ProgramSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedProgramSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(ProgramListQuerySerializer, request)
         programs = list_programs(
             organization_id=get_org_context(request).organization_id,
             status=query["status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(ProgramSummaryResponseSerializer(programs, many=True).data)
+        return Response(PaginatedProgramSummaryResponseSerializer(programs).data)
 
     @extend_schema(
         tags=["Programs"],
@@ -214,7 +215,7 @@ class ProjectListCreateView(APIView):
     @extend_schema(
         tags=["Programs"],
         parameters=[ProjectListQuerySerializer],
-        responses={200: ProjectSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedProjectSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(ProjectListQuerySerializer, request)
@@ -222,10 +223,11 @@ class ProjectListCreateView(APIView):
             organization_id=get_org_context(request).organization_id,
             program_id=query["program_id"],
             status=query["status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(ProjectSummaryResponseSerializer(projects, many=True).data)
+        return Response(PaginatedProjectSummaryResponseSerializer(projects).data)
 
     @extend_schema(
         tags=["Programs"],
@@ -323,18 +325,20 @@ class ActivityListCreateView(APIView):
     @extend_schema(
         tags=["Programs"],
         parameters=[ActivityListQuerySerializer],
-        responses={200: ActivitySummaryResponseSerializer(many=True)},
+        responses={200: PaginatedActivitySummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(ActivityListQuerySerializer, request)
         activities = list_activities(
             organization_id=get_org_context(request).organization_id,
+            program_id=query["program_id"],
             project_id=query["project_id"],
             status=query["status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(ActivitySummaryResponseSerializer(activities, many=True).data)
+        return Response(PaginatedActivitySummaryResponseSerializer(activities).data)
 
     @extend_schema(
         tags=["Programs"],

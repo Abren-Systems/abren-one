@@ -1,9 +1,15 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { parseApiError } from "@/api/client";
-import { beneficiariesApi } from "@/api/modules/beneficiaries";
+import {
+  beneficiariesApi,
+  type ListBeneficiariesParams,
+  type ListDeliveriesParams,
+} from "@/api/modules/beneficiaries";
+import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
+import { emptyPage } from "@/types/api";
 import type {
   Beneficiary,
   RecordDeliveryPayload,
@@ -18,13 +24,39 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
   const toastStore = useToastStore();
   const lookupsStore = useLookupsStore();
 
-  const beneficiaries = ref<Beneficiary[]>([]);
-  const deliveries = ref<ServiceDelivery[]>([]);
+  const beneficiaryLookups = ref<Beneficiary[]>([]);
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
   const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
+
+  const pageHooks = {
+    enabled: () => Boolean(tenantStore.currentOrganizationId),
+    onStart: () => {
+      isLoading.value = true;
+      errorMessage.value = null;
+      fieldErrors.value = {};
+    },
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, "Failed to load beneficiary records.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+      toastStore.error(errorMessage.value);
+    },
+    onFinally: () => {
+      isLoading.value = false;
+    },
+  };
+
+  const beneficiaryList = usePaginatedList<Beneficiary, ListBeneficiariesParams>(
+    (params) => beneficiariesApi.getBeneficiaries(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const deliveryList = usePaginatedList<ServiceDelivery, ListDeliveriesParams>(
+    (params) => beneficiariesApi.getDeliveries(params).catch(() => emptyPage()),
+    pageHooks
+  );
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
@@ -32,29 +64,24 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
     errorMessage.value = null;
     fieldErrors.value = {};
 
-    const needBeneficiaries = scope === "all" || scope === "beneficiaries" || scope === "deliveries";
+    const needBeneficiaryTable = scope === "all" || scope === "beneficiaries";
+    const needBeneficiaryLookups = scope === "deliveries";
     const needDeliveries = scope === "all" || scope === "deliveries";
 
     try {
-      const fetchBeneficiaries =
-        scope === "deliveries"
+      const [bLookup] = await Promise.all([
+        needBeneficiaryLookups
           ? lookupsStore.resolve("beneficiaries", () =>
-              beneficiariesApi.getBeneficiaries().catch(() => [])
+              beneficiariesApi
+                .getBeneficiaries({ limit: 500 })
+                .then((r) => r.results)
+                .catch(() => [])
             )
-          : beneficiariesApi
-              .getBeneficiaries()
-              .catch(() => [])
-              .then((res) => {
-                lookupsStore.set("beneficiaries", res);
-                return res;
-              });
-
-      const [bRes, dRes] = await Promise.all([
-        needBeneficiaries ? fetchBeneficiaries : Promise.resolve(null),
-        needDeliveries ? beneficiariesApi.getDeliveries().catch(() => []) : Promise.resolve(null),
+          : Promise.resolve(null),
+        needBeneficiaryTable ? beneficiaryList.load(true) : Promise.resolve(),
+        needDeliveries ? deliveryList.load(true) : Promise.resolve(),
       ]);
-      if (bRes !== null) beneficiaries.value = bRes;
-      if (dRes !== null) deliveries.value = dRes;
+      if (bLookup !== null) beneficiaryLookups.value = bLookup;
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load beneficiary records.");
       errorMessage.value = parsed.message;
@@ -125,6 +152,8 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
   watch(
     () => tenantStore.currentOrganizationId,
     () => {
+      beneficiaryList.resetPage();
+      deliveryList.resetPage();
       loadData();
     }
   );
@@ -136,8 +165,12 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
   }
 
   return {
-    beneficiaries,
-    deliveries,
+    beneficiaries: scope === "deliveries" ? beneficiaryLookups : beneficiaryList.items,
+    beneficiariesLoaded: beneficiaryList.hasLoaded,
+    beneficiariesPagination: beneficiaryList.pagination,
+    deliveries: deliveryList.items,
+    deliveriesLoaded: deliveryList.hasLoaded,
+    deliveriesPagination: deliveryList.pagination,
     isLoading,
     errorMessage,
     fieldErrors,

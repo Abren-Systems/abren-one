@@ -13,6 +13,8 @@ const {
   items,
   warehouses,
   ledgerEntries,
+  ledgerEntriesLoaded,
+  ledgerEntriesPagination,
   pendingGrns,
   selectedTransaction,
   isLoading,
@@ -75,13 +77,21 @@ async function handleMovementSubmit(payload: { endpoint: string; data: Record<st
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="ledgerEntries.length === 0 && warehouses.length === 0"
+    :is-empty="!ledgerEntriesLoaded && ledgerEntries.length === 0 && warehouses.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <StockMovementsTable
       :ledger-entries="ledgerEntries"
       :warehouses="warehouses"
+      :page="ledgerEntriesPagination.page"
+      :page-size="ledgerEntriesPagination.pageSize"
+      :total-items="ledgerEntriesPagination.totalItems"
+      :is-loading="isLoading"
+      @update:page="ledgerEntriesPagination.setPage"
+      @update:page-size="ledgerEntriesPagination.setPageSize"
+      @filters-change="ledgerEntriesPagination.setFilters"
+      @initial-filters="ledgerEntriesPagination.initFilters"
       @view-transaction="handleViewTransaction"
       @open-receive-purchase="openReceivePurchase"
       @open-opening="openMovement('opening')"

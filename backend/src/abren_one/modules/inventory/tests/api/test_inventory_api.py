@@ -83,9 +83,10 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) >= 1
-        assert any(str(c["id"]) == str(cat_id) for c in list_resp.data)
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] >= 1
+        assert len(list_resp.data["results"]) >= 1
+        assert any(str(c["id"]) == str(cat_id) for c in list_resp.data["results"])
 
         # Pagination on categories
         pag_resp = self.client.get(
@@ -93,8 +94,9 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert pag_resp.status_code == status.HTTP_200_OK
-        assert isinstance(pag_resp.data, list)
-        assert len(pag_resp.data) == 1
+        assert isinstance(pag_resp.data, dict)
+        assert pag_resp.data["limit"] == 1
+        assert len(pag_resp.data["results"]) == 1
 
     def test_item_api_lifecycle(self) -> None:
         # Create category first
@@ -359,9 +361,10 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert bal_resp.status_code == status.HTTP_200_OK
-        assert isinstance(bal_resp.data, list)
-        assert len(bal_resp.data) == 1
-        assert bal_resp.data[0]["quantity_on_hand"] == "250.00"
+        assert isinstance(bal_resp.data, dict)
+        assert bal_resp.data["count"] == 1
+        assert len(bal_resp.data["results"]) == 1
+        assert bal_resp.data["results"][0]["quantity_on_hand"] == "250.00"
 
         # 4. Check reconciliation
         rec_resp = self.client.get(
@@ -493,8 +496,19 @@ class TestInventoryAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert ledger_resp.status_code == status.HTTP_200_OK
-        assert isinstance(ledger_resp.data, list)
-        assert len(ledger_resp.data) >= 5
+        assert isinstance(ledger_resp.data, dict)
+        assert ledger_resp.data["count"] >= 5
+        assert len(ledger_resp.data["results"]) >= 5
+
+        # Ledger transaction_type="issue" filter
+        issue_ledger_resp = self.client.get(
+            "/api/v1/inventory/ledger/?transaction_type=issue",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert issue_ledger_resp.status_code == status.HTTP_200_OK
+        assert isinstance(issue_ledger_resp.data, dict)
+        assert issue_ledger_resp.data["count"] == 1
+        assert issue_ledger_resp.data["results"][0]["transaction_type"].startswith("issue")
 
         # 6. Transaction detail
         detail_resp = self.client.get(

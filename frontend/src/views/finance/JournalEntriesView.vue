@@ -10,6 +10,8 @@ import ReverseJournalEntryModal from "@/components/finance/modals/ReverseJournal
 const {
   accounts,
   journalEntries,
+  journalEntriesLoaded,
+  journalEntriesPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -70,13 +72,20 @@ async function handleConfirmReverse(entryId: string, reason: string) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="journalEntries.length === 0"
+    :is-empty="!journalEntriesLoaded && journalEntries.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <JournalEntriesTable
       :journal-entries="journalEntries"
+      :page="journalEntriesPagination.page"
+      :page-size="journalEntriesPagination.pageSize"
+      :total-items="journalEntriesPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="journalEntriesPagination.setPage"
+      @update:page-size="journalEntriesPagination.setPageSize"
+      @filters-change="journalEntriesPagination.setFilters"
+      @initial-filters="journalEntriesPagination.initFilters"
       @open-create-entry="openCreateModal"
       @post-entry="handlePost"
       @reverse-entry="handleOpenReverse"

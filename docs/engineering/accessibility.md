@@ -44,10 +44,10 @@ List endpoints provide navigation metadata so frontends can build accessible pag
 
 ```json
 {
-  "results": [...],
-  "next_cursor": "...",
-  "has_more": true,
-  "total_count": 42
+  "count": 42,
+  "limit": 25,
+  "offset": 0,
+  "results": [...]
 }
 ```
 

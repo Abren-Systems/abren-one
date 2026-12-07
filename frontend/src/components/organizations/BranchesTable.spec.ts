@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { useTenantStore } from "@/stores/tenant";
@@ -26,6 +26,10 @@ const mockBranches = [
 let pinia: ReturnType<typeof createPinia>;
 
 describe("BranchesTable.vue", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     pinia = createPinia();
     setActivePinia(pinia);
@@ -56,7 +60,8 @@ describe("BranchesTable.vue", () => {
     expect(rows[1].text()).toContain("Field Office North");
   });
 
-  it("filters branches by search query", async () => {
+  it("emits filtersChange on debounced search query", async () => {
+    vi.useFakeTimers();
     const wrapper = mount(BranchesTable, {
       props: { branches: mockBranches },
       global: { plugins: [pinia] },
@@ -64,10 +69,11 @@ describe("BranchesTable.vue", () => {
 
     const searchInput = wrapper.find("input[type='search']");
     await searchInput.setValue("north");
+    vi.advanceTimersByTime(300);
 
-    const rows = wrapper.findAll("tbody tr");
-    expect(rows.length).toBe(1);
-    expect(rows[0].text()).toContain("Field Office North");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ search: "north" });
   });
 
   it("shows empty state when no branches exist", () => {

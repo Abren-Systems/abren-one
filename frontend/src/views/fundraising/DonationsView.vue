@@ -10,6 +10,8 @@ const {
   donors,
   grants,
   donations,
+  donationsLoaded,
+  donationsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -42,13 +44,20 @@ async function handleRecord(payload: RecordDonationPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="donations.length === 0"
+    :is-empty="!donationsLoaded && donations.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <DonationsTable
       :donations="donations"
+      :page="donationsPagination.page"
+      :page-size="donationsPagination.pageSize"
+      :total-items="donationsPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="donationsPagination.setPage"
+      @update:page-size="donationsPagination.setPageSize"
+      @filters-change="donationsPagination.setFilters"
+      @initial-filters="donationsPagination.initFilters"
       @open-record-donation="openRecordModal"
     />
 

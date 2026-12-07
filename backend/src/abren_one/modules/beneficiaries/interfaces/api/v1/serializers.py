@@ -2,17 +2,22 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from abren_one.platform.common.query_params import PaginationQuerySerializer
+from abren_one.platform.common.query_params import (
+    SearchPaginationQuerySerializer,
+    make_paginated_serializer,
+)
 
 
-class BeneficiaryListQuerySerializer(PaginationQuerySerializer):
+class BeneficiaryListQuerySerializer(SearchPaginationQuerySerializer):
     status = serializers.CharField(required=False, allow_blank=False, default=None)
     beneficiary_type = serializers.CharField(required=False, allow_blank=False, default=None)
+    vulnerability_level = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
-class ServiceDeliveryListQuerySerializer(PaginationQuerySerializer):
+class ServiceDeliveryListQuerySerializer(SearchPaginationQuerySerializer):
     beneficiary_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     program_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    service_type = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
 class RegisterBeneficiaryRequestSerializer(serializers.Serializer):
@@ -123,3 +128,7 @@ class ServiceDeliveryResponseSerializer(serializers.Serializer):
     notes = serializers.CharField(required=False, allow_blank=True)
     program_id = serializers.UUIDField(allow_null=True)
     activity_id = serializers.UUIDField(allow_null=True)
+
+
+PaginatedBeneficiarySummaryResponseSerializer = make_paginated_serializer(BeneficiarySummaryResponseSerializer)
+PaginatedServiceDeliveryResponseSerializer = make_paginated_serializer(ServiceDeliveryResponseSerializer)

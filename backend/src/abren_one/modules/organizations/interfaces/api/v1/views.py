@@ -57,34 +57,36 @@ from abren_one.modules.organizations.application.queries.get_organization import
     execute as get_organization,
 )
 from abren_one.modules.organizations.application.queries.list_branches import (
-    execute as list_branches,
+    execute_paginated as list_branches,
 )
 from abren_one.modules.organizations.application.queries.list_departments import (
-    execute as list_departments,
+    execute_paginated as list_departments,
 )
 from abren_one.modules.organizations.application.queries.list_members import (
-    execute as list_members,
+    execute_paginated as list_members,
 )
 from abren_one.modules.organizations.application.queries.list_user_organizations import (
-    execute as list_user_organizations,
+    execute_paginated as list_user_organizations,
 )
 from abren_one.modules.organizations.interfaces.api.v1.serializers import (
     AddMemberRequestSerializer,
     BranchListQuerySerializer,
-    BranchResponseSerializer,
     CreateBranchRequestSerializer,
     CreateDepartmentRequestSerializer,
     CreateOrganizationRequestSerializer,
     DepartmentListQuerySerializer,
     DepartmentResponseSerializer,
     MemberListQuerySerializer,
-    MemberResponseSerializer,
+    OrganizationListQuerySerializer,
     OrganizationResponseSerializer,
-    UserOrganizationResponseSerializer,
+    PaginatedBranchResponseSerializer,
+    PaginatedDepartmentResponseSerializer,
+    PaginatedMemberResponseSerializer,
+    PaginatedUserOrganizationResponseSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
-from abren_one.platform.common.query_params import PaginationQuerySerializer, parse_query_params
+from abren_one.platform.common.query_params import parse_query_params
 from abren_one.platform.identity.models import User
 from abren_one.platform.tenancy.context import get_org_context
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
@@ -100,21 +102,22 @@ class ProvisionOrganizationView(APIView):
 
     @extend_schema(
         tags=["Organizations"],
-        parameters=[PaginationQuerySerializer],
-        responses={200: UserOrganizationResponseSerializer(many=True)},
+        parameters=[OrganizationListQuerySerializer],
+        responses={200: PaginatedUserOrganizationResponseSerializer},
     )
     def get(self, request: Request) -> Response:
-        query = parse_query_params(PaginationQuerySerializer, request)
+        query = parse_query_params(OrganizationListQuerySerializer, request)
         if not isinstance(request.user, User):
             raise PermissionDenied("Authentication is required.")
 
         orgs = list_user_organizations(
             user_id=request.user.id,
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
         return Response(
-            UserOrganizationResponseSerializer(orgs, many=True).data,
+            PaginatedUserOrganizationResponseSerializer(orgs).data,
             status=status.HTTP_200_OK,
         )
 
@@ -175,17 +178,18 @@ class BranchListCreateView(APIView):
     @extend_schema(
         tags=["Organizations"],
         parameters=[BranchListQuerySerializer],
-        responses={200: BranchResponseSerializer(many=True)},
+        responses={200: PaginatedBranchResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(BranchListQuerySerializer, request)
         branches = list_branches(
             organization_id=get_org_context(request).organization_id,
             is_active=query["is_active"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(BranchResponseSerializer(branches, many=True).data)
+        return Response(PaginatedBranchResponseSerializer(branches).data)
 
     @extend_schema(
         tags=["Organizations"],
@@ -223,17 +227,19 @@ class DepartmentListCreateView(APIView):
     @extend_schema(
         tags=["Organizations"],
         parameters=[DepartmentListQuerySerializer],
-        responses={200: DepartmentResponseSerializer(many=True)},
+        responses={200: PaginatedDepartmentResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(DepartmentListQuerySerializer, request)
         departments = list_departments(
             organization_id=get_org_context(request).organization_id,
             branch_id=query["branch_id"],
+            is_active=query["is_active"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(DepartmentResponseSerializer(departments, many=True).data)
+        return Response(PaginatedDepartmentResponseSerializer(departments).data)
 
     @extend_schema(
         tags=["Organizations"],
@@ -290,7 +296,7 @@ class MemberListCreateView(APIView):
     @extend_schema(
         tags=["Organizations"],
         parameters=[MemberListQuerySerializer],
-        responses={200: MemberResponseSerializer(many=True)},
+        responses={200: PaginatedMemberResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(MemberListQuerySerializer, request)
@@ -298,10 +304,11 @@ class MemberListCreateView(APIView):
             organization_id=get_org_context(request).organization_id,
             role=query["role"],
             status=query["status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(MemberResponseSerializer(members, many=True).data)
+        return Response(PaginatedMemberResponseSerializer(members).data)
 
     @extend_schema(
         tags=["Organizations"],

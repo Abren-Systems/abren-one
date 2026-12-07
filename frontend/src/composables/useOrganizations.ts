@@ -5,9 +5,14 @@ import type {
   AddMemberPayload,
   CreateBranchPayload,
   CreateDepartmentPayload,
+  ListBranchesParams,
+  ListDepartmentsParams,
+  ListMembersParams,
 } from "@/api/modules/organizations";
+import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
+import { emptyPage } from "@/types/api";
 import type { Branch, Department, Member } from "@/types/organization";
 
 export type OrganizationsScope = "all" | "branches" | "departments" | "members";
@@ -16,14 +21,41 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
 
-  const branches = ref<Branch[]>([]);
-  const departments = ref<Department[]>([]);
-  const members = ref<Member[]>([]);
-
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
   const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
+
+  const pageHooks = {
+    enabled: () => Boolean(tenantStore.currentOrganizationId),
+    onStart: () => {
+      isLoading.value = true;
+      errorMessage.value = null;
+      fieldErrors.value = {};
+    },
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, "Failed to load organizational data.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+      toastStore.error(errorMessage.value);
+    },
+    onFinally: () => {
+      isLoading.value = false;
+    },
+  };
+
+  const branchList = usePaginatedList<Branch, ListBranchesParams>(
+    (params) => organizationsApi.getBranches(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const departmentList = usePaginatedList<Department, ListDepartmentsParams>(
+    (params) => organizationsApi.getDepartments(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const memberList = usePaginatedList<Member, ListMembersParams>(
+    (params) => organizationsApi.getMembers(params).catch(() => emptyPage()),
+    pageHooks
+  );
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
@@ -36,14 +68,11 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
     const needMembers = scope === "all" || scope === "members";
 
     try {
-      const [branchRes, deptRes, memberRes] = await Promise.all([
-        needBranches ? organizationsApi.getBranches().catch(() => []) : Promise.resolve(null),
-        needDepartments ? organizationsApi.getDepartments().catch(() => []) : Promise.resolve(null),
-        needMembers ? organizationsApi.getMembers().catch(() => []) : Promise.resolve(null),
+      await Promise.all([
+        needBranches ? branchList.load(true) : Promise.resolve(),
+        needDepartments ? departmentList.load(true) : Promise.resolve(),
+        needMembers ? memberList.load(true) : Promise.resolve(),
       ]);
-      if (branchRes !== null) branches.value = branchRes;
-      if (deptRes !== null) departments.value = deptRes;
-      if (memberRes !== null) members.value = memberRes;
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load organizational data.");
       errorMessage.value = parsed.message;
@@ -138,6 +167,9 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
   watch(
     () => tenantStore.currentOrganizationId,
     () => {
+      branchList.resetPage();
+      departmentList.resetPage();
+      memberList.resetPage();
       loadData();
     }
   );
@@ -149,9 +181,15 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
   }
 
   return {
-    branches,
-    departments,
-    members,
+    branches: branchList.items,
+    branchesLoaded: branchList.hasLoaded,
+    branchesPagination: branchList.pagination,
+    departments: departmentList.items,
+    departmentsLoaded: departmentList.hasLoaded,
+    departmentsPagination: departmentList.pagination,
+    members: memberList.items,
+    membersLoaded: memberList.hasLoaded,
+    membersPagination: memberList.pagination,
     isLoading,
     errorMessage,
     fieldErrors,

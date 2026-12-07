@@ -1,54 +1,66 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListGoodsReceiptsParams } from "@/api/modules/procurement";
 import type { GoodsReceiptNote } from "@/types/procurement";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
 
-const props = defineProps<{
-  goodsReceipts: GoodsReceiptNote[];
-}>();
+withDefaults(
+  defineProps<{
+    goodsReceipts: GoodsReceiptNote[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "view-grn", grn: GoodsReceiptNote): void;
   (e: "inspect-grn", grn: GoodsReceiptNote): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListGoodsReceiptsParams): void;
+  (e: "initialFilters", filters: ListGoodsReceiptsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedState = useUrlQueryParam("status", "all");
-const page = ref(1);
-const pageSize = ref(25);
+
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedState.value !== "all"
+);
+
+useServerFilters<ListGoodsReceiptsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    inspection_state:
+      selectedState.value !== "all"
+        ? (selectedState.value as ListGoodsReceiptsParams["inspection_state"])
+        : undefined,
+  }),
+  immediateSources: [selectedState],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
+});
 
 function receiptState(g: GoodsReceiptNote): string {
   if (!g.is_fully_inspected) return "pending_inspection";
   return g.has_rejections ? "partial" : "inspected";
 }
-
-const filteredReceipts = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
-  return props.goodsReceipts.filter((g) => {
-    const matchesSearch =
-      !q ||
-      g.receipt_number.toLowerCase().includes(q) ||
-      (g.order_number || "").toLowerCase().includes(q);
-    const matchesState =
-      selectedState.value === "all" || receiptState(g) === selectedState.value;
-    return matchesSearch && matchesState;
-  });
-});
-
-watch([searchQuery, selectedState], () => {
-  page.value = 1;
-});
-
-const pagedReceipts = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredReceipts.value.slice(start, start + pageSize.value);
-});
 
 const { can } = usePermissions();
 </script>
@@ -75,11 +87,11 @@ const { can } = usePermissions();
       </div>
     </div>
 
-    <div v-if="filteredReceipts.length === 0" class="empty-container py-4">
+    <div v-if="goodsReceipts.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Goods Receipts"
         :message="
-          goodsReceipts.length === 0
+          !hasActiveFilters
             ? 'No goods receipt notes recorded yet. Record deliveries directly from issued purchase orders.'
             : 'No goods receipts match your search criteria.'
         "
@@ -101,7 +113,7 @@ const { can } = usePermissions();
           </thead>
           <tbody>
             <tr
-              v-for="g in pagedReceipts"
+              v-for="g in goodsReceipts"
               :key="g.id"
               class="cursor-pointer"
               @click="handleRowClick($event, () => emit('view-grn', g))"
@@ -138,9 +150,11 @@ const { can } = usePermissions();
       </div>
 
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredReceipts.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? goodsReceipts.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

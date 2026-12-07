@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { api, setActiveOrganizationId } from "@/api/client";
+import type { PaginatedResponse } from "@/types/api";
 import type { UserOrganization } from "@/types/organization";
 
 const STORAGE_KEY = "abren_active_org_id";
@@ -36,9 +37,10 @@ export const useTenantStore = defineStore("tenant", () => {
     try {
       isLoading.value = true;
       error.value = null;
-      organizations.value = await api.get<UserOrganization[]>(
-        "/api/v1/organizations/"
+      const res = await api.get<PaginatedResponse<UserOrganization>>(
+        "/api/v1/organizations/?limit=500"
       );
+      organizations.value = Array.isArray(res?.results) ? res.results : [];
 
       // If active org is stored and valid, ensure it is set
       if (

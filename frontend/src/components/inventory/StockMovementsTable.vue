@@ -10,17 +10,31 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-vue-next";
+import type { ListLedgerEntriesParams } from "@/api/modules/inventory";
 import type { StockLedgerEntry, WarehouseSummary } from "@/types/inventory";
 import EmptyState from "@/components/common/EmptyState.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
 
-const props = defineProps<{
-  ledgerEntries: StockLedgerEntry[];
-  warehouses: WarehouseSummary[];
-}>();
+withDefaults(
+  defineProps<{
+    ledgerEntries: StockLedgerEntry[];
+    warehouses: WarehouseSummary[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "view-transaction", id: string): void;
@@ -31,32 +45,31 @@ const emit = defineEmits<{
   (e: "open-issue"): void;
   (e: "open-adjust"): void;
   (e: "open-write-off"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListLedgerEntriesParams): void;
+  (e: "initialFilters", filters: ListLedgerEntriesParams): void;
 }>();
 
 const warehouseFilter = useUrlQueryParam("warehouse", "");
 const typeFilter = useUrlQueryParam("type", "");
-const page = ref(1);
-const pageSize = ref(25);
+
+const hasActiveFilters = computed(
+  () => Boolean(warehouseFilter.value) || Boolean(typeFilter.value)
+);
+
+useServerFilters<ListLedgerEntriesParams>({
+  getFilters: () => ({
+    warehouse_id: warehouseFilter.value || undefined,
+    transaction_type: typeFilter.value || undefined,
+  }),
+  immediateSources: [warehouseFilter, typeFilter],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
+});
 
 const showMenu = ref(false);
 const menuContainerRef = ref<HTMLElement | null>(null);
-
-const filteredLedger = computed(() => {
-  return props.ledgerEntries.filter((e) => {
-    const matchesWh = !warehouseFilter.value || e.warehouse_id === warehouseFilter.value;
-    const matchesType =
-      !typeFilter.value ||
-      (typeFilter.value === "issue"
-        ? e.transaction_type.startsWith("issue")
-        : e.transaction_type === typeFilter.value);
-    return matchesWh && matchesType;
-  });
-});
-
-const pagedLedger = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredLedger.value.slice(start, start + pageSize.value);
-});
 
 const { can } = usePermissions();
 const hasAnyMovementPermission = computed(
@@ -95,14 +108,14 @@ onBeforeUnmount(() => {
   <div>
     <div class="toolbar mb-4">
       <div class="search-filters max-w-145">
-        <select v-model="warehouseFilter" class="filter-select" aria-label="Filter by warehouse" @change="page = 1">
+        <select v-model="warehouseFilter" class="filter-select" aria-label="Filter by warehouse">
           <option value="">All Warehouses</option>
           <option v-for="w in warehouses" :key="w.id" :value="w.id">
             {{ w.name }} ({{ w.code }})
           </option>
         </select>
 
-        <select v-model="typeFilter" class="filter-select" aria-label="Filter by transaction type" @change="page = 1">
+        <select v-model="typeFilter" class="filter-select" aria-label="Filter by transaction type">
           <option value="">All Types</option>
           <option value="receipt_purchase">Purchase Receipt (GRN)</option>
           <option value="receipt_donation">In-Kind Donation</option>
@@ -114,7 +127,7 @@ onBeforeUnmount(() => {
         </select>
 
         <span v-if="ledgerEntries.length > 0" class="text-xs text-muted whitespace-nowrap">
-          {{ filteredLedger.length }} of {{ ledgerEntries.length }}
+          {{ ledgerEntries.length }} of {{ totalItems ?? ledgerEntries.length }}
         </span>
       </div>
 
@@ -221,11 +234,11 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-if="filteredLedger.length === 0" class="empty-container py-4">
+    <div v-if="ledgerEntries.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Stock Movements"
         :message="
-          ledgerEntries.length === 0
+          !hasActiveFilters
             ? 'No stock ledger movements posted yet. Use Record Movement to log receipts, donations, transfers, or issues.'
             : 'No movements match your selected warehouse or transaction type filter.'
         "
@@ -250,7 +263,7 @@ onBeforeUnmount(() => {
           </thead>
           <tbody>
             <tr
-              v-for="e in pagedLedger"
+              v-for="e in ledgerEntries"
               :key="e.id"
               class="cursor-pointer"
               @click="handleRowClick($event, () => emit('view-transaction', e.transaction_id))"
@@ -295,9 +308,11 @@ onBeforeUnmount(() => {
       </div>
 
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredLedger.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? ledgerEntries.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

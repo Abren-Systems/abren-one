@@ -68,8 +68,11 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert list_resp.data["limit"] == 100
+        assert list_resp.data["offset"] == 0
+        assert len(list_resp.data["results"]) == 1
 
     def test_journal_entry_post_and_trial_balance_api(self) -> None:
         # Create accounts

@@ -16,6 +16,8 @@ const {
   vendors,
   requisitions,
   orders,
+  ordersLoaded,
+  ordersPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -105,12 +107,20 @@ async function handleReceiptSubmit(payload: unknown) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="orders.length === 0"
+    :is-empty="!ordersLoaded && orders.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <PurchaseOrdersTable
       :purchase-orders="orders"
+      :page="ordersPagination.page"
+      :page-size="ordersPagination.pageSize"
+      :total-items="ordersPagination.totalItems"
+      :is-loading="isLoading"
+      @update:page="ordersPagination.setPage"
+      @update:page-size="ordersPagination.setPageSize"
+      @filters-change="ordersPagination.setFilters"
+      @initial-filters="ordersPagination.initFilters"
       @create-order="openCreateModal"
       @issue-order="issueOrder"
       @receive-delivery="onReceiveDelivery"

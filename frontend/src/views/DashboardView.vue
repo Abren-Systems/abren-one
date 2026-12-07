@@ -21,6 +21,7 @@ import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import { fundraisingApi } from "@/api/modules/fundraising";
 import { procurementApi } from "@/api/modules/procurement";
 import { inventoryApi } from "@/api/modules/inventory";
+import { emptyPage } from "@/types/api";
 import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
 
 const tenantStore = useTenantStore();
@@ -259,25 +260,31 @@ async function loadDashboardData() {
   if (!tenantStore.currentOrganizationId) return;
   isLoading.value = true;
   try {
-    const [progs, bens, donors, grants, reqs, items, receipts, alerts] = await Promise.all([
-      programsApi.getPrograms().catch(() => []),
-      beneficiariesApi.getBeneficiaries().catch(() => []),
-      fundraisingApi.getDonors().catch(() => []),
-      fundraisingApi.getGrants().catch(() => []),
-      procurementApi.getRequisitions().catch(() => []),
-      inventoryApi.getItems().catch(() => []),
-      procurementApi.getGoodsReceipts().catch(() => []),
-      inventoryApi.getAlerts().catch(() => null),
-    ]);
+    const [progs, bens, donors, grants, reqs, pendingReqs, items, pendingReceipts, alerts] =
+      await Promise.all([
+        programsApi.getPrograms({ limit: 1 }).catch(() => emptyPage(1)),
+        beneficiariesApi.getBeneficiaries({ limit: 1 }).catch(() => emptyPage(1)),
+        fundraisingApi.getDonors({ limit: 1 }).catch(() => emptyPage(1)),
+        fundraisingApi.getGrants({ limit: 1 }).catch(() => emptyPage(1)),
+        procurementApi.getRequisitions({ limit: 1 }).catch(() => emptyPage(1)),
+        procurementApi
+          .getRequisitions({ authorization_status: "submitted", limit: 1 })
+          .catch(() => emptyPage(1)),
+        inventoryApi.getItems({ limit: 1 }).catch(() => emptyPage(1)),
+        procurementApi
+          .getGoodsReceipts({ inspection_state: "pending_inspection", limit: 1 })
+          .catch(() => emptyPage(1)),
+        inventoryApi.getAlerts().catch(() => null),
+      ]);
 
-    programsCount.value = progs.length;
-    beneficiariesCount.value = bens.length;
-    donorsCount.value = donors.length;
-    grantsCount.value = grants.length;
-    requisitionsCount.value = reqs.length;
-    itemsCount.value = items.length;
-    pendingApprovalsCount.value = reqs.filter((r) => r.authorization_status === "submitted").length;
-    pendingInspectionsCount.value = receipts.filter((g) => !g.is_fully_inspected).length;
+    programsCount.value = progs.count;
+    beneficiariesCount.value = bens.count;
+    donorsCount.value = donors.count;
+    grantsCount.value = grants.count;
+    requisitionsCount.value = reqs.count;
+    itemsCount.value = items.count;
+    pendingApprovalsCount.value = pendingReqs.count;
+    pendingInspectionsCount.value = pendingReceipts.count;
     lowStockAlertsCount.value = alerts?.reorder_alerts?.length ?? 0;
     expiringBatchesCount.value = alerts?.expiring_batches?.length ?? 0;
   } finally {

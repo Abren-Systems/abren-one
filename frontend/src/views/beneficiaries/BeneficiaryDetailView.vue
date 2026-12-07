@@ -38,10 +38,12 @@ async function loadBeneficiaryDetail() {
   try {
     const [benRes, delRes] = await Promise.all([
       beneficiariesApi.getBeneficiary(beneficiaryId.value),
-      beneficiariesApi.getDeliveries({ beneficiary_id: beneficiaryId.value }).catch(() => []),
+      beneficiariesApi
+        .getDeliveries({ beneficiary_id: beneficiaryId.value, limit: 500 })
+        .catch(() => null),
     ]);
     beneficiary.value = benRes;
-    deliveries.value = Array.isArray(delRes) ? delRes : [];
+    deliveries.value = Array.isArray(delRes?.results) ? delRes.results : [];
   } catch (err: unknown) {
     errorMessage.value = err instanceof Error ? err.message : "Failed to load beneficiary profile.";
   } finally {

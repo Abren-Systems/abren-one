@@ -3,6 +3,14 @@ import { createPinia, setActivePinia } from "pinia";
 import { useBeneficiaries } from "./useBeneficiaries";
 import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import { useTenantStore } from "@/stores/tenant";
+import type { PaginatedResponse } from "@/types/api";
+
+const pageOf = <T>(results: T[], count = results.length): PaginatedResponse<T> => ({
+  count,
+  limit: 25,
+  offset: 0,
+  results,
+});
 
 describe("useBeneficiaries composable", () => {
   beforeEach(() => {
@@ -13,7 +21,7 @@ describe("useBeneficiaries composable", () => {
   });
 
   it("loads beneficiaries and deliveries successfully", async () => {
-    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue([
+    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue(pageOf([
       {
         id: "ben-1",
         organization_id: "org-beneficiary-test",
@@ -29,8 +37,8 @@ describe("useBeneficiaries composable", () => {
         contact_address: "Zone 1",
         is_active: true,
       },
-    ]);
-    vi.spyOn(beneficiariesApi, "getDeliveries").mockResolvedValue([
+    ]));
+    vi.spyOn(beneficiariesApi, "getDeliveries").mockResolvedValue(pageOf([
       {
         id: "del-1",
         organization_id: "org-beneficiary-test",
@@ -45,7 +53,7 @@ describe("useBeneficiaries composable", () => {
         activity_id: null,
         notes: "Monthly ration kit",
       },
-    ]);
+    ]));
 
     const bens = useBeneficiaries();
     await bens.loadData();
@@ -59,8 +67,8 @@ describe("useBeneficiaries composable", () => {
 
   it("registers beneficiary and refreshes state", async () => {
     const regSpy = vi.spyOn(beneficiariesApi, "registerBeneficiary").mockResolvedValue({ beneficiary_id: "ben-2" });
-    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue([]);
-    vi.spyOn(beneficiariesApi, "getDeliveries").mockResolvedValue([]);
+    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue(pageOf([]));
+    vi.spyOn(beneficiariesApi, "getDeliveries").mockResolvedValue(pageOf([]));
 
     const bens = useBeneficiaries();
     await bens.registerBeneficiary({
@@ -81,8 +89,8 @@ describe("useBeneficiaries composable", () => {
 
   it("records service delivery and refreshes state", async () => {
     const delSpy = vi.spyOn(beneficiariesApi, "recordDelivery").mockResolvedValue({ delivery_id: "del-2" });
-    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue([]);
-    vi.spyOn(beneficiariesApi, "getDeliveries").mockResolvedValue([]);
+    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue(pageOf([]));
+    vi.spyOn(beneficiariesApi, "getDeliveries").mockResolvedValue(pageOf([]));
 
     const bens = useBeneficiaries();
     await bens.recordDelivery({
@@ -95,5 +103,23 @@ describe("useBeneficiaries composable", () => {
 
     expect(delSpy).toHaveBeenCalled();
     expect(bens.successMessage.value).toBe("Service delivery event recorded successfully.");
+  });
+
+  it("supports server pagination and filters for beneficiaries", async () => {
+    const spy = vi
+      .spyOn(beneficiariesApi, "getBeneficiaries")
+      .mockResolvedValue({ count: 60, limit: 25, offset: 25, results: [] });
+
+    const { beneficiariesPagination } = useBeneficiaries("beneficiaries");
+    await beneficiariesPagination.setPage(2);
+    expect(spy).toHaveBeenLastCalledWith({ limit: 25, offset: 25 });
+    expect(beneficiariesPagination.totalItems).toBe(60);
+
+    await beneficiariesPagination.setFilters({ vulnerability_level: "critical" });
+    expect(spy).toHaveBeenLastCalledWith({
+      vulnerability_level: "critical",
+      limit: 25,
+      offset: 0,
+    });
   });
 });

@@ -8,6 +8,14 @@ import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import { fundraisingApi } from "@/api/modules/fundraising";
 import { procurementApi } from "@/api/modules/procurement";
 import { inventoryApi } from "@/api/modules/inventory";
+import type { PaginatedResponse } from "@/types/api";
+
+const pageOf = <T>(results: T[], count = results.length): PaginatedResponse<T> => ({
+  count,
+  limit: 1,
+  offset: 0,
+  results,
+});
 
 describe("DashboardView.vue", () => {
   beforeEach(() => {
@@ -31,23 +39,17 @@ describe("DashboardView.vue", () => {
     const tenantStore = useTenantStore();
     tenantStore.selectOrganization("org-test");
 
-    vi.spyOn(programsApi, "getPrograms").mockResolvedValue([{ id: "p1" } as any]);
-    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue([
-      { id: "b1" } as any,
-      { id: "b2" } as any,
-    ]);
-    vi.spyOn(fundraisingApi, "getDonors").mockResolvedValue([{ id: "d1" } as any]);
-    vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue([{ id: "g1" } as any]);
-    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([
-      { id: "r1" } as any,
-      { id: "r2" } as any,
-      { id: "r3" } as any,
-    ]);
-    vi.spyOn(inventoryApi, "getItems").mockResolvedValue([
-      { id: "i1" } as any,
-      { id: "i2" } as any,
-    ]);
-    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([{ id: "p1" } as any], 1));
+    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue(
+      pageOf([{ id: "b1" } as any], 2)
+    );
+    vi.spyOn(fundraisingApi, "getDonors").mockResolvedValue(pageOf([{ id: "d1" } as any], 1));
+    vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue(pageOf([{ id: "g1" } as any], 1));
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue(
+      pageOf([{ id: "r1" } as any], 3)
+    );
+    vi.spyOn(inventoryApi, "getItems").mockResolvedValue(pageOf([{ id: "i1" } as any], 2));
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(pageOf([], 0));
     vi.spyOn(inventoryApi, "getAlerts").mockResolvedValue({
       reorder_alerts: [],
       expiring_batches: [],
@@ -83,18 +85,19 @@ describe("DashboardView.vue", () => {
     const tenantStore = useTenantStore();
     tenantStore.selectOrganization("org-test");
 
-    vi.spyOn(programsApi, "getPrograms").mockResolvedValue([]);
-    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue([]);
-    vi.spyOn(fundraisingApi, "getDonors").mockResolvedValue([]);
-    vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([
-      { id: "r1", authorization_status: "submitted" } as any,
-      { id: "r2", authorization_status: "approved" } as any,
-    ]);
-    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([
-      { id: "g1", is_fully_inspected: false } as any,
-    ]);
-    vi.spyOn(inventoryApi, "getItems").mockResolvedValue([]);
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([], 0));
+    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue(pageOf([], 0));
+    vi.spyOn(fundraisingApi, "getDonors").mockResolvedValue(pageOf([], 0));
+    vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue(pageOf([], 0));
+    vi.spyOn(procurementApi, "getRequisitions").mockImplementation(async (params) =>
+      params?.authorization_status === "submitted"
+        ? pageOf([{ id: "r1", authorization_status: "submitted" } as any], 1)
+        : pageOf([], 2)
+    );
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(
+      pageOf([{ id: "g1", is_fully_inspected: false } as any], 1)
+    );
+    vi.spyOn(inventoryApi, "getItems").mockResolvedValue(pageOf([], 0));
     vi.spyOn(inventoryApi, "getAlerts").mockResolvedValue({
       reorder_alerts: [{ item_id: "i1" } as any, { item_id: "i2" } as any],
       expiring_batches: [],

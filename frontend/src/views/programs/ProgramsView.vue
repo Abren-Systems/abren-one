@@ -8,6 +8,8 @@ import CreateProgramModal from "@/components/programs/modals/CreateProgramModal.
 
 const {
   programs,
+  programsLoaded,
+  programsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -40,13 +42,20 @@ async function handleCreate(payload: CreateProgramPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="programs.length === 0"
+    :is-empty="!programsLoaded && programs.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <ProgramsTable
       :programs="programs"
+      :page="programsPagination.page"
+      :page-size="programsPagination.pageSize"
+      :total-items="programsPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="programsPagination.setPage"
+      @update:page-size="programsPagination.setPageSize"
+      @filters-change="programsPagination.setFilters"
+      @initial-filters="programsPagination.initFilters"
       @open-create-program="openCreateModal"
     />
 

@@ -1,41 +1,50 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListBranchesParams } from "@/api/modules/organizations";
 import type { Branch } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  branches: Branch[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    branches: Branch[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openCreateBranch"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListBranchesParams): void;
+  (e: "initialFilters", filters: ListBranchesParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredBranches = computed(() => {
-  const q = searchQuery.value.toLowerCase();
-  return props.branches.filter(
-    (b) =>
-      b.name.toLowerCase().includes(q) || b.code.toLowerCase().includes(q)
-  );
-});
+const hasActiveFilters = computed(() => Boolean(searchQuery.value.trim()));
 
-watch(searchQuery, () => {
-  page.value = 1;
-});
-
-const pagedBranches = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredBranches.value.slice(start, start + pageSize.value);
+useServerFilters<ListBranchesParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+  }),
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -66,11 +75,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredBranches.length === 0" class="empty-container py-4">
+    <div v-if="branches.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Branches Found"
         :message="
-          branches.length === 0
+          !hasActiveFilters
             ? 'No operational branches registered yet. Add branches to represent geographic or operational offices.'
             : 'No branches match your search criteria.'
         "
@@ -89,7 +98,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="b in pagedBranches" :key="b.id">
+            <tr v-for="b in branches" :key="b.id">
               <td><strong>{{ b.name }}</strong></td>
               <td class="code-cell">{{ b.code }}</td>
               <td>{{ b.is_headquarters ? "Yes" : "No" }}</td>
@@ -101,9 +110,11 @@ const { can } = usePermissions();
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredBranches.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? branches.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

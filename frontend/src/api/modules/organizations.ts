@@ -1,5 +1,5 @@
 import { api, buildQueryString } from "../client";
-import type { ApiQuery, ApiSchema } from "@/types/api";
+import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type { Branch, Department, Member } from "@/types/organization";
 
 export type CreateBranchPayload = ApiSchema<"CreateBranchRequestRequest">;
@@ -15,16 +15,20 @@ export type ListDepartmentsParams = ApiQuery<"v1_organizations_departments_list"
 export type ListMembersParams = ApiQuery<"v1_organizations_members_list">;
 
 export const organizationsApi = {
-  async getBranches(params?: ListBranchesParams): Promise<Branch[]> {
-    return api.get<Branch[]>(`/api/v1/organizations/branches/${buildQueryString(params)}`);
+  async getBranches(params?: ListBranchesParams): Promise<PaginatedResponse<Branch>> {
+    return api.get<PaginatedResponse<Branch>>(
+      `/api/v1/organizations/branches/${buildQueryString(params)}`
+    );
   },
 
   async createBranch(data: CreateBranchPayload): Promise<ApiSchema<"CreateBranchResponse">> {
     return api.post<ApiSchema<"CreateBranchResponse">>("/api/v1/organizations/branches/", data);
   },
 
-  async getDepartments(params?: ListDepartmentsParams): Promise<Department[]> {
-    return api.get<Department[]>(`/api/v1/organizations/departments/${buildQueryString(params)}`);
+  async getDepartments(params?: ListDepartmentsParams): Promise<PaginatedResponse<Department>> {
+    return api.get<PaginatedResponse<Department>>(
+      `/api/v1/organizations/departments/${buildQueryString(params)}`
+    );
   },
 
   async createDepartment(
@@ -33,8 +37,10 @@ export const organizationsApi = {
     return api.post<ApiSchema<"CreateDepartmentResponse">>("/api/v1/organizations/departments/", data);
   },
 
-  async getMembers(params?: ListMembersParams): Promise<Member[]> {
-    return api.get<Member[]>(`/api/v1/organizations/members/${buildQueryString(params)}`);
+  async getMembers(params?: ListMembersParams): Promise<PaginatedResponse<Member>> {
+    return api.get<PaginatedResponse<Member>>(
+      `/api/v1/organizations/members/${buildQueryString(params)}`
+    );
   },
 
   async addMember(data: AddMemberPayload): Promise<ApiSchema<"AddMemberResponse">> {

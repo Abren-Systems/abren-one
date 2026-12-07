@@ -70,9 +70,12 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["id"] == ben_id
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert list_resp.data["limit"] == 100
+        assert list_resp.data["offset"] == 0
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["id"] == ben_id
 
         # Patch
         patch_resp = self.client.patch(
@@ -131,9 +134,10 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["id"] == deliv_id
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["id"] == deliv_id
 
     def test_cross_tenant_beneficiary_isolation(self) -> None:
         """Negative cross-tenant test (§5.6):
@@ -172,8 +176,9 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 0
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 0
+        assert len(list_resp.data["results"]) == 0
 
         # 2. Detail access to Org B beneficiary as Org A returns 404
         detail_resp = self.client.get(
@@ -188,8 +193,9 @@ class TestBeneficiariesAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert deliv_list.status_code == status.HTTP_200_OK
-        assert isinstance(deliv_list.data, list)
-        assert len(deliv_list.data) == 0
+        assert isinstance(deliv_list.data, dict)
+        assert deliv_list.data["count"] == 0
+        assert len(deliv_list.data["results"]) == 0
 
         # 4. Detail access to Org B delivery as Org A returns 404
         deliv_detail = self.client.get(
@@ -258,3 +264,28 @@ class TestBeneficiariesAPI:
         details = resp.data["details"]
         assert isinstance(details, list)
         assert {item["field"] for item in details} == {"beneficiary_id", "limit"}
+
+    def test_beneficiary_search_and_vulnerability_filtering(self) -> None:
+        Beneficiary.objects.create(
+            organization_id=self.org_id,
+            first_name="Amina",
+            last_name="Hassan",
+            identification_number="BEN-101",
+            vulnerability_level="critical",
+        )
+        Beneficiary.objects.create(
+            organization_id=self.org_id,
+            first_name="Dawit",
+            last_name="Bekele",
+            identification_number="BEN-202",
+            vulnerability_level="low",
+        )
+
+        resp = self.client.get(
+            "/api/v1/beneficiaries/?search=Amina&vulnerability_level=critical",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp.status_code == status.HTTP_200_OK
+        assert isinstance(resp.data, dict)
+        assert resp.data["count"] == 1
+        assert resp.data["results"][0]["identification_number"] == "BEN-101"

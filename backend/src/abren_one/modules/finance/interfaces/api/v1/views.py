@@ -42,20 +42,20 @@ from abren_one.modules.finance.application.queries.get_trial_balance import (
     execute as get_trial_balance,
 )
 from abren_one.modules.finance.application.queries.list_accounts import (
-    execute as list_accounts,
+    execute_paginated as list_accounts,
 )
 from abren_one.modules.finance.application.queries.list_journal_entries import (
-    execute as list_journal_entries,
+    execute_paginated as list_journal_entries,
 )
 from abren_one.modules.finance.interfaces.api.v1.serializers import (
     AccountDetailResponseSerializer,
     AccountListQuerySerializer,
-    AccountSummaryResponseSerializer,
     CreateAccountRequestSerializer,
     CreateJournalEntryRequestSerializer,
     JournalEntryDetailResponseSerializer,
     JournalEntryListQuerySerializer,
-    JournalEntrySummaryResponseSerializer,
+    PaginatedAccountSummaryResponseSerializer,
+    PaginatedJournalEntrySummaryResponseSerializer,
     ReverseJournalEntryRequestSerializer,
     TrialBalanceQuerySerializer,
     TrialBalanceResponseSerializer,
@@ -85,7 +85,7 @@ class AccountListCreateView(APIView):
     @extend_schema(
         tags=["Finance"],
         parameters=[AccountListQuerySerializer],
-        responses={200: AccountSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedAccountSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -94,10 +94,11 @@ class AccountListCreateView(APIView):
             context=ctx,
             account_type=query["account_type"],
             is_active=query["is_active"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = AccountSummaryResponseSerializer(accounts, many=True)
+        serializer = PaginatedAccountSummaryResponseSerializer(accounts)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -184,7 +185,7 @@ class JournalEntryListCreateView(APIView):
     @extend_schema(
         tags=["Finance"],
         parameters=[JournalEntryListQuerySerializer],
-        responses={200: JournalEntrySummaryResponseSerializer(many=True)},
+        responses={200: PaginatedJournalEntrySummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -192,10 +193,11 @@ class JournalEntryListCreateView(APIView):
         entries = list_journal_entries(
             context=ctx,
             status=query["status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = JournalEntrySummaryResponseSerializer(entries, many=True)
+        serializer = PaginatedJournalEntrySummaryResponseSerializer(entries)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(

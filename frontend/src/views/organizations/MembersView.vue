@@ -10,6 +10,8 @@ import AddMemberModal from "@/components/organizations/modals/AddMemberModal.vue
 
 const {
   members,
+  membersLoaded,
+  membersPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -56,13 +58,20 @@ async function confirmRevoke() {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="members.length === 0"
+    :is-empty="!membersLoaded && members.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <MembersTable
       :members="members"
+      :page="membersPagination.page"
+      :page-size="membersPagination.pageSize"
+      :total-items="membersPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="membersPagination.setPage"
+      @update:page-size="membersPagination.setPageSize"
+      @filters-change="membersPagination.setFilters"
+      @initial-filters="membersPagination.initFilters"
       @open-add-member="openAddMember"
       @activate-member="activateMember"
       @suspend-member="suspendMember"

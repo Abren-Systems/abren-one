@@ -1,5 +1,5 @@
 import { api, buildQueryString } from "../client";
-import type { ApiQuery, ApiSchema } from "@/types/api";
+import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
   CreateDonorPayload,
   CreateGrantPayload,
@@ -16,16 +16,20 @@ export type ListGrantsParams = ApiQuery<"v1_fundraising_grants_list">;
 export type ListDonationsParams = ApiQuery<"v1_fundraising_donations_list">;
 
 export const fundraisingApi = {
-  async getDonors(params?: ListDonorsParams): Promise<Donor[]> {
-    return api.get<Donor[]>(`/api/v1/fundraising/donors/${buildQueryString(params)}`);
+  async getDonors(params?: ListDonorsParams): Promise<PaginatedResponse<Donor>> {
+    return api.get<PaginatedResponse<Donor>>(
+      `/api/v1/fundraising/donors/${buildQueryString(params)}`
+    );
   },
 
   async createDonor(data: CreateDonorPayload): Promise<ApiSchema<"CreateDonorResponse">> {
     return api.post<ApiSchema<"CreateDonorResponse">>("/api/v1/fundraising/donors/", data);
   },
 
-  async getGrants(params?: ListGrantsParams): Promise<Grant[]> {
-    return api.get<Grant[]>(`/api/v1/fundraising/grants/${buildQueryString(params)}`);
+  async getGrants(params?: ListGrantsParams): Promise<PaginatedResponse<Grant>> {
+    return api.get<PaginatedResponse<Grant>>(
+      `/api/v1/fundraising/grants/${buildQueryString(params)}`
+    );
   },
 
   async getGrant(id: string): Promise<Grant> {
@@ -54,8 +58,10 @@ export const fundraisingApi = {
     return api.post<ApiSchema<"CloseGrantResponse">>(`/api/v1/fundraising/grants/${id}/close/`, body);
   },
 
-  async getDonations(params?: ListDonationsParams): Promise<Donation[]> {
-    return api.get<Donation[]>(`/api/v1/fundraising/donations/${buildQueryString(params)}`);
+  async getDonations(params?: ListDonationsParams): Promise<PaginatedResponse<Donation>> {
+    return api.get<PaginatedResponse<Donation>>(
+      `/api/v1/fundraising/donations/${buildQueryString(params)}`
+    );
   },
 
   async recordDonation(data: RecordDonationPayload): Promise<ApiSchema<"RecordDonationResponse">> {

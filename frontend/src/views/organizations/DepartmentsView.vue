@@ -6,8 +6,17 @@ import PageShell from "@/components/common/PageShell.vue";
 import DepartmentsTable from "@/components/organizations/DepartmentsTable.vue";
 import CreateDepartmentModal from "@/components/organizations/modals/CreateDepartmentModal.vue";
 
-const { departments, isLoading, errorMessage, fieldErrors, successMessage, createDepartment, clearMessages } =
-  useOrganizations("departments");
+const {
+  departments,
+  departmentsLoaded,
+  departmentsPagination,
+  isLoading,
+  errorMessage,
+  fieldErrors,
+  successMessage,
+  createDepartment,
+  clearMessages,
+} = useOrganizations("departments");
 
 const showCreate = ref(false);
 
@@ -33,13 +42,20 @@ async function handleCreate(payload: CreateDepartmentPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="departments.length === 0"
+    :is-empty="!departmentsLoaded && departments.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <DepartmentsTable
       :departments="departments"
+      :page="departmentsPagination.page"
+      :page-size="departmentsPagination.pageSize"
+      :total-items="departmentsPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="departmentsPagination.setPage"
+      @update:page-size="departmentsPagination.setPageSize"
+      @filters-change="departmentsPagination.setFilters"
+      @initial-filters="departmentsPagination.initFilters"
       @open-create-department="openCreate"
     />
 

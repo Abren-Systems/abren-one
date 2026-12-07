@@ -1,37 +1,52 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { computed } from "vue";
+import type { ListBalancesParams } from "@/api/modules/inventory";
 import type { StockBalance, WarehouseSummary } from "@/types/inventory";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryFlag, useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  balances: StockBalance[];
-  warehouses: WarehouseSummary[];
+withDefaults(
+  defineProps<{
+    balances: StockBalance[];
+    warehouses: WarehouseSummary[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
+
+const emit = defineEmits<{
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListBalancesParams): void;
+  (e: "initialFilters", filters: ListBalancesParams): void;
 }>();
 
 const warehouseFilter = useUrlQueryParam("warehouse", "");
 const lowStockOnly = useUrlQueryFlag("low_stock", false);
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredBalances = computed(() => {
-  return props.balances.filter((b) => {
-    const matchesWh =
-      !warehouseFilter.value || b.warehouse_id === warehouseFilter.value;
-    const matchesLow = !lowStockOnly.value || b.is_low_stock;
-    return matchesWh && matchesLow;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(warehouseFilter.value) || lowStockOnly.value
+);
 
-watch([warehouseFilter, lowStockOnly], () => {
-  page.value = 1;
-});
-
-const pagedBalances = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredBalances.value.slice(start, start + pageSize.value);
+useServerFilters<ListBalancesParams>({
+  getFilters: () => ({
+    warehouse_id: warehouseFilter.value || undefined,
+    low_stock_only: lowStockOnly.value ? true : undefined,
+  }),
+  immediateSources: [warehouseFilter, lowStockOnly],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 </script>
 
@@ -52,11 +67,11 @@ const pagedBalances = computed(() => {
       </div>
     </div>
 
-    <div v-if="filteredBalances.length === 0" class="empty-container py-4">
+    <div v-if="balances.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Stock Balances"
         :message="
-          balances.length === 0
+          !hasActiveFilters
             ? 'No warehouse stock balances recorded yet. Record opening stock or receive a purchase order to populate balances.'
             : 'No balances match your current warehouse or alert filter.'
         "
@@ -81,7 +96,7 @@ const pagedBalances = computed(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="b in pagedBalances" :key="b.id">
+            <tr v-for="b in balances" :key="b.id">
               <td class="code-cell text-primary">{{ b.item_code }}</td>
               <td>{{ b.item_name }}</td>
               <td>{{ b.warehouse_name }}</td>
@@ -99,9 +114,11 @@ const pagedBalances = computed(() => {
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredBalances.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? balances.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

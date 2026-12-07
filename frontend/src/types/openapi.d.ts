@@ -2335,6 +2335,174 @@ export interface components {
             status: string;
             is_active: boolean;
         };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedAccountSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["AccountSummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedActivitySummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["ActivitySummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedBeneficiarySummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["BeneficiarySummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedBranchResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["BranchResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedDepartmentResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["DepartmentResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedDonationResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["DonationResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedDonorResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["DonorResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedGoodsReceiptSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["GoodsReceiptSummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedGrantResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["GrantResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedItemCategoryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["ItemCategoryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedItemSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["ItemSummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedJournalEntrySummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["JournalEntrySummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedMemberResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["MemberResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedPendingGRNResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["PendingGRNResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedProgramSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["ProgramSummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedProjectSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["ProjectSummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedPurchaseOrderSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["PurchaseOrderSummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedRequisitionSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["RequisitionSummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedServiceDeliveryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["ServiceDeliveryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedStockBalanceResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["StockBalanceResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedStockLedgerResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["StockLedgerResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedUserOrganizationResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["UserOrganizationResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedVendorSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["VendorSummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedWarehouseSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["WarehouseSummaryResponse"][];
+        };
         PatchedUpdateActivityRequestRequest: {
             name?: string;
             status?: components["schemas"]["UpdateActivityRequestStatusEnum"];
@@ -3526,7 +3694,9 @@ export interface operations {
                 beneficiary_type?: string;
                 limit?: number;
                 offset?: number;
+                search?: string;
                 status?: string;
+                vulnerability_level?: string;
             };
             header?: never;
             path?: never;
@@ -3539,7 +3709,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BeneficiarySummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedBeneficiarySummaryResponse"];
                 };
             };
         };
@@ -3624,6 +3794,8 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 program_id?: string | null;
+                search?: string;
+                service_type?: string;
             };
             header?: never;
             path?: never;
@@ -3636,7 +3808,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ServiceDeliveryResponse"][];
+                    "application/json": components["schemas"]["PaginatedServiceDeliveryResponse"];
                 };
             };
         };
@@ -3694,6 +3866,7 @@ export interface operations {
                 is_active?: boolean | null;
                 limit?: number;
                 offset?: number;
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -3706,7 +3879,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedAccountSummaryResponse"];
                 };
             };
         };
@@ -3762,6 +3935,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                search?: string;
                 status?: string;
             };
             header?: never;
@@ -3775,7 +3949,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JournalEntrySummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedJournalEntrySummaryResponse"];
                 };
             };
         };
@@ -3899,9 +4073,11 @@ export interface operations {
         parameters: {
             query?: {
                 donor_id?: string | null;
+                grant_id?: string | null;
                 limit?: number;
                 offset?: number;
                 payment_method?: string;
+                search?: string;
                 status?: string;
             };
             header?: never;
@@ -3915,7 +4091,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DonationResponse"][];
+                    "application/json": components["schemas"]["PaginatedDonationResponse"];
                 };
             };
         };
@@ -3951,6 +4127,7 @@ export interface operations {
                 donor_type?: string;
                 limit?: number;
                 offset?: number;
+                search?: string;
                 status?: string;
             };
             header?: never;
@@ -3964,7 +4141,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DonorResponse"][];
+                    "application/json": components["schemas"]["PaginatedDonorResponse"];
                 };
             };
         };
@@ -4021,6 +4198,7 @@ export interface operations {
                 donor_id?: string | null;
                 limit?: number;
                 offset?: number;
+                search?: string;
                 status?: string;
             };
             header?: never;
@@ -4034,7 +4212,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GrantResponse"][];
+                    "application/json": components["schemas"]["PaginatedGrantResponse"];
                 };
             };
         };
@@ -4195,6 +4373,7 @@ export interface operations {
                 limit?: number;
                 low_stock_only?: boolean;
                 offset?: number;
+                search?: string;
                 warehouse_id?: string | null;
             };
             header?: never;
@@ -4208,7 +4387,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StockBalanceResponse"][];
+                    "application/json": components["schemas"]["PaginatedStockBalanceResponse"];
                 };
             };
         };
@@ -4240,6 +4419,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -4252,7 +4432,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemCategoryResponse"][];
+                    "application/json": components["schemas"]["PaginatedItemCategoryResponse"];
                 };
             };
         };
@@ -4287,6 +4467,7 @@ export interface operations {
             query?: {
                 category_id?: string | null;
                 is_active?: boolean | null;
+                item_type?: string;
                 limit?: number;
                 offset?: number;
                 search?: string;
@@ -4302,7 +4483,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItemSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedItemSummaryResponse"];
                 };
             };
         };
@@ -4414,8 +4595,10 @@ export interface operations {
                 item_id?: string | null;
                 limit?: number;
                 offset?: number;
+                search?: string;
                 to_date?: string | null;
                 transaction_id?: string | null;
+                transaction_type?: string;
                 warehouse_id?: string | null;
             };
             header?: never;
@@ -4429,7 +4612,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StockLedgerResponse"][];
+                    "application/json": components["schemas"]["PaginatedStockLedgerResponse"];
                 };
             };
         };
@@ -4439,6 +4622,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -4451,7 +4635,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PendingGRNResponse"][];
+                    "application/json": components["schemas"]["PaginatedPendingGRNResponse"];
                 };
             };
         };
@@ -4659,6 +4843,8 @@ export interface operations {
                 is_active?: boolean | null;
                 limit?: number;
                 offset?: number;
+                search?: string;
+                warehouse_type?: string;
             };
             header?: never;
             path?: never;
@@ -4671,7 +4857,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WarehouseSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedWarehouseSummaryResponse"];
                 };
             };
         };
@@ -4781,6 +4967,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -4793,7 +4980,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOrganizationResponse"][];
+                    "application/json": components["schemas"]["PaginatedUserOrganizationResponse"];
                 };
             };
         };
@@ -4829,6 +5016,7 @@ export interface operations {
                 is_active?: boolean | null;
                 limit?: number;
                 offset?: number;
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -4841,7 +5029,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BranchResponse"][];
+                    "application/json": components["schemas"]["PaginatedBranchResponse"];
                 };
             };
         };
@@ -4894,8 +5082,10 @@ export interface operations {
         parameters: {
             query?: {
                 branch_id?: string | null;
+                is_active?: boolean | null;
                 limit?: number;
                 offset?: number;
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -4908,7 +5098,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DepartmentResponse"][];
+                    "application/json": components["schemas"]["PaginatedDepartmentResponse"];
                 };
             };
         };
@@ -4965,6 +5155,7 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 role?: string;
+                search?: string;
                 status?: string;
             };
             header?: never;
@@ -4978,7 +5169,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MemberResponse"][];
+                    "application/json": components["schemas"]["PaginatedMemberResponse"];
                 };
             };
         };
@@ -5076,6 +5267,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                requisition_id?: string | null;
+                search?: string;
                 status?: string;
                 vendor_id?: string | null;
             };
@@ -5090,7 +5283,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PurchaseOrderSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedPurchaseOrderSummaryResponse"];
                 };
             };
         };
@@ -5261,9 +5454,16 @@ export interface operations {
     v1_procurement_receipts_list: {
         parameters: {
             query?: {
+                /**
+                 * @description * `pending_inspection` - pending_inspection
+                 *     * `inspected` - inspected
+                 *     * `partial` - partial
+                 */
+                inspection_state?: "pending_inspection" | "inspected" | "partial" | null;
                 limit?: number;
                 offset?: number;
                 purchase_order_id?: string | null;
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -5276,7 +5476,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GoodsReceiptSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedGoodsReceiptSummaryResponse"];
                 };
             };
         };
@@ -5361,6 +5561,7 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 requested_by?: string | null;
+                search?: string;
             };
             header?: never;
             path?: never;
@@ -5373,7 +5574,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RequisitionSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedRequisitionSummaryResponse"];
                 };
             };
         };
@@ -5568,6 +5769,7 @@ export interface operations {
                 is_active?: boolean | null;
                 limit?: number;
                 offset?: number;
+                search?: string;
                 vendor_type?: string;
                 verification_status?: string;
             };
@@ -5582,7 +5784,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VendorSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedVendorSummaryResponse"];
                 };
             };
         };
@@ -5692,6 +5894,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                search?: string;
                 status?: string;
             };
             header?: never;
@@ -5705,7 +5908,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProgramSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedProgramSummaryResponse"];
                 };
             };
         };
@@ -5788,7 +5991,9 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                program_id?: string | null;
                 project_id?: string | null;
+                search?: string;
                 status?: string;
             };
             header?: never;
@@ -5802,7 +6007,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivitySummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedActivitySummaryResponse"];
                 };
             };
         };
@@ -5886,6 +6091,7 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 program_id?: string | null;
+                search?: string;
                 status?: string;
             };
             header?: never;
@@ -5899,7 +6105,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectSummaryResponse"][];
+                    "application/json": components["schemas"]["PaginatedProjectSummaryResponse"];
                 };
             };
         };

@@ -2,27 +2,37 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from abren_one.platform.common.query_params import PaginationQuerySerializer
+from abren_one.platform.common.query_params import (
+    SearchPaginationQuerySerializer,
+    make_paginated_serializer,
+)
 
 
-class VendorListQuerySerializer(PaginationQuerySerializer):
+class VendorListQuerySerializer(SearchPaginationQuerySerializer):
     vendor_type = serializers.CharField(required=False, allow_blank=False, default=None)
     is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
     verification_status = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
-class RequisitionListQuerySerializer(PaginationQuerySerializer):
+class RequisitionListQuerySerializer(SearchPaginationQuerySerializer):
     authorization_status = serializers.CharField(required=False, allow_blank=False, default=None)
     requested_by = serializers.UUIDField(required=False, allow_null=True, default=None)
 
 
-class PurchaseOrderListQuerySerializer(PaginationQuerySerializer):
+class PurchaseOrderListQuerySerializer(SearchPaginationQuerySerializer):
     status = serializers.CharField(required=False, allow_blank=False, default=None)
     vendor_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    requisition_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
 
-class GoodsReceiptListQuerySerializer(PaginationQuerySerializer):
+class GoodsReceiptListQuerySerializer(SearchPaginationQuerySerializer):
     purchase_order_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    inspection_state = serializers.ChoiceField(
+        choices=["pending_inspection", "inspected", "partial"],
+        required=False,
+        allow_null=True,
+        default=None,
+    )
 
 
 # ── Vendor Serializers ────────────────────────────────────────────────────────
@@ -382,3 +392,9 @@ class GoodsReceiptDetailResponseSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
     items = GoodsReceiptItemDetailSerializer(many=True)
+
+
+PaginatedVendorSummaryResponseSerializer = make_paginated_serializer(VendorSummaryResponseSerializer)
+PaginatedRequisitionSummaryResponseSerializer = make_paginated_serializer(RequisitionSummaryResponseSerializer)
+PaginatedPurchaseOrderSummaryResponseSerializer = make_paginated_serializer(PurchaseOrderSummaryResponseSerializer)
+PaginatedGoodsReceiptSummaryResponseSerializer = make_paginated_serializer(GoodsReceiptSummaryResponseSerializer)

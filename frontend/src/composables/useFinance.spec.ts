@@ -4,7 +4,15 @@ import { useFinance } from "./useFinance";
 import { ApiError } from "@/api/client";
 import { financeApi } from "@/api/modules/finance";
 import { useTenantStore } from "@/stores/tenant";
+import type { PaginatedResponse } from "@/types/api";
 import type { TrialBalance } from "@/types/finance";
+
+const pageOf = <T>(results: T[], count = results.length): PaginatedResponse<T> => ({
+  count,
+  limit: 25,
+  offset: 0,
+  results,
+});
 
 const mockEmptyTB: TrialBalance = {
   currency: "USD",
@@ -23,7 +31,7 @@ describe("useFinance composable", () => {
   });
 
   it("loads accounts, journal entries, and trial balance successfully", async () => {
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue([
+    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([
       {
         id: "acc-1",
         code: "1010",
@@ -32,8 +40,8 @@ describe("useFinance composable", () => {
         currency: "USD",
         is_active: true,
       },
-    ]);
-    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue([
+    ]));
+    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([
       {
         id: "entry-1",
         entry_number: "JE-2026-0001",
@@ -44,7 +52,7 @@ describe("useFinance composable", () => {
         total_amount: "1000.00",
         reversal_of_id: null,
       },
-    ]);
+    ]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
     const finance = useFinance();
@@ -67,8 +75,8 @@ describe("useFinance composable", () => {
       account_type: "asset",
       currency: "USD",
     });
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue([]);
-    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue([]);
+    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([]));
+    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
     const finance = useFinance();
@@ -97,8 +105,8 @@ describe("useFinance composable", () => {
       total_debits: "100.00",
       total_credits: "100.00",
     });
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue([]);
-    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue([]);
+    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([]));
+    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
     const finance = useFinance();
@@ -117,8 +125,8 @@ describe("useFinance composable", () => {
 
   it("posts journal entry to general ledger", async () => {
     const postSpy = vi.spyOn(financeApi, "postJournalEntry").mockResolvedValue(undefined);
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue([]);
-    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue([]);
+    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([]));
+    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
     const finance = useFinance();
@@ -136,8 +144,8 @@ describe("useFinance composable", () => {
       reversal_entry_number: "JE-2026-0002",
       reversed_at: "2026-01-03T10:00:00Z",
     });
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue([]);
-    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue([]);
+    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([]));
+    vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
     const finance = useFinance();
@@ -175,5 +183,19 @@ describe("useFinance composable", () => {
     expect(finance.errorMessage.value).toBeNull();
     expect(finance.successMessage.value).toBeNull();
     expect(finance.fieldErrors.value).toEqual({});
+  });
+
+  it("supports server pagination and filters for accounts", async () => {
+    const spy = vi
+      .spyOn(financeApi, "getAccounts")
+      .mockResolvedValue({ count: 40, limit: 25, offset: 25, results: [] });
+
+    const { accountsPagination } = useFinance("accounts");
+    await accountsPagination.setPage(2);
+    expect(spy).toHaveBeenLastCalledWith({ limit: 25, offset: 25 });
+    expect(accountsPagination.totalItems).toBe(40);
+
+    await accountsPagination.setFilters({ account_type: "asset" });
+    expect(spy).toHaveBeenLastCalledWith({ account_type: "asset", limit: 25, offset: 0 });
   });
 });

@@ -1,45 +1,55 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListAccountsParams } from "@/api/modules/finance";
 import type { Account } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  accounts: Account[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    accounts: Account[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openCreateAccount"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListAccountsParams): void;
+  (e: "initialFilters", filters: ListAccountsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedType = useUrlQueryParam("type", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredAccounts = computed(() => {
-  return props.accounts.filter((acc) => {
-    const matchesSearch =
-      acc.code.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      acc.name.toLowerCase().includes(searchQuery.value.toLowerCase());
-    const matchesType =
-      selectedType.value === "all" || acc.account_type === selectedType.value;
-    return matchesSearch && matchesType;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedType.value !== "all"
+);
 
-watch([searchQuery, selectedType], () => {
-  page.value = 1;
-});
-
-const pagedAccounts = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredAccounts.value.slice(start, start + pageSize.value);
+useServerFilters<ListAccountsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    account_type: selectedType.value !== "all" ? selectedType.value : undefined,
+  }),
+  immediateSources: [selectedType],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const accountTypeClasses: Record<string, string> = {
@@ -86,11 +96,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredAccounts.length === 0" class="empty-container py-4">
+    <div v-if="accounts.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Accounts Found"
         :message="
-          accounts.length === 0
+          !hasActiveFilters
             ? 'The Chart of Accounts is empty. Add your first general ledger account to start recording financial transactions.'
             : 'No accounts match your current search and filter criteria.'
         "
@@ -110,7 +120,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="acc in pagedAccounts" :key="acc.id">
+            <tr v-for="acc in accounts" :key="acc.id">
               <td class="code-cell text-primary">{{ acc.code }}</td>
               <td><strong>{{ acc.name }}</strong></td>
               <td>
@@ -130,9 +140,11 @@ const { can } = usePermissions();
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredAccounts.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? accounts.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

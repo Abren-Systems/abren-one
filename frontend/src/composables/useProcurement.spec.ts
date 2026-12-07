@@ -3,6 +3,14 @@ import { createPinia, setActivePinia } from "pinia";
 import { useProcurement } from "./useProcurement";
 import { procurementApi } from "@/api/modules/procurement";
 import { useTenantStore } from "@/stores/tenant";
+import type { PaginatedResponse } from "@/types/api";
+
+const pageOf = <T>(results: T[], count = results.length): PaginatedResponse<T> => ({
+  count,
+  limit: 25,
+  offset: 0,
+  results,
+});
 
 describe("useProcurement composable", () => {
   beforeEach(() => {
@@ -13,7 +21,7 @@ describe("useProcurement composable", () => {
   });
 
   it("loads vendors, requisitions, orders, and receipts successfully", async () => {
-    vi.spyOn(procurementApi, "getVendors").mockResolvedValue([
+    vi.spyOn(procurementApi, "getVendors").mockResolvedValue(pageOf([
       {
         id: "v-1",
         name: "Pharma Supplies Ltd",
@@ -26,10 +34,10 @@ describe("useProcurement composable", () => {
         verification_status: "verified",
         is_active: true,
       },
-    ]);
-    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+    ]));
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(pageOf([]));
 
     const proc = useProcurement();
     await proc.loadData();
@@ -48,10 +56,10 @@ describe("useProcurement composable", () => {
       approved_by: "user-1",
       approved_at: "2026-05-01T10:00:00Z",
     });
-    vi.spyOn(procurementApi, "getVendors").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getVendors").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(pageOf([]));
 
     const proc = useProcurement();
     await proc.approveRequisition("req-1234");
@@ -68,10 +76,10 @@ describe("useProcurement composable", () => {
       issued_at: "2026-05-02T10:00:00Z",
       payment_terms: "Net 30",
     });
-    vi.spyOn(procurementApi, "getVendors").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getVendors").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(pageOf([]));
 
     const proc = useProcurement();
     await proc.issueOrder("po-5678");
@@ -84,10 +92,10 @@ describe("useProcurement composable", () => {
     const closeSpy = vi
       .spyOn(procurementApi, "closeOrder")
       .mockResolvedValue({ order_id: "po-5678", order_number: "PO-001", status: "closed" });
-    vi.spyOn(procurementApi, "getVendors").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getVendors").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(pageOf([]));
 
     const proc = useProcurement();
     await proc.closeOrder("po-5678");
@@ -104,15 +112,33 @@ describe("useProcurement composable", () => {
         requisition_number: "REQ-001",
         authorization_status: "draft",
       });
-    vi.spyOn(procurementApi, "getVendors").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
-    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getVendors").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(pageOf([]));
 
     const proc = useProcurement();
     await proc.returnRequisition("req-1234");
 
     expect(returnSpy).toHaveBeenCalledWith("req-1234");
     expect(proc.successMessage.value).toBe("Requisition returned to draft.");
+  });
+
+  it("supports server pagination and filters for requisitions", async () => {
+    const spy = vi
+      .spyOn(procurementApi, "getRequisitions")
+      .mockResolvedValue({ count: 42, limit: 25, offset: 25, results: [] });
+
+    const { requisitionsPagination } = useProcurement("requisitions");
+    await requisitionsPagination.setPage(2);
+    expect(spy).toHaveBeenLastCalledWith({ limit: 25, offset: 25 });
+    expect(requisitionsPagination.totalItems).toBe(42);
+
+    await requisitionsPagination.setFilters({ authorization_status: "submitted" });
+    expect(spy).toHaveBeenLastCalledWith({
+      authorization_status: "submitted",
+      limit: 25,
+      offset: 0,
+    });
   });
 });

@@ -1,50 +1,60 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListItemsParams } from "@/api/modules/inventory";
 import type { ItemCategory, ItemSummary } from "@/types/inventory";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
 
-const props = defineProps<{
-  items: ItemSummary[];
-  categories: ItemCategory[];
-}>();
+withDefaults(
+  defineProps<{
+    items: ItemSummary[];
+    categories: ItemCategory[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "create-category"): void;
   (e: "create-item"): void;
   (e: "add-batch", itemId: string): void;
   (e: "view-item", itemId: string): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListItemsParams): void;
+  (e: "initialFilters", filters: ListItemsParams): void;
 }>();
 
 const search = useUrlQueryParam("q", "");
 const categoryFilter = useUrlQueryParam("category", "");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredItems = computed(() => {
-  return props.items.filter((i) => {
-    const matchesSearch =
-      !search.value ||
-      i.name.toLowerCase().includes(search.value.toLowerCase()) ||
-      i.item_code.toLowerCase().includes(search.value.toLowerCase());
-    const matchesCat =
-      !categoryFilter.value || i.category_id === categoryFilter.value;
-    return matchesSearch && matchesCat;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(search.value.trim()) || Boolean(categoryFilter.value)
+);
 
-watch([search, categoryFilter], () => {
-  page.value = 1;
-});
-
-const pagedItems = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredItems.value.slice(start, start + pageSize.value);
+useServerFilters<ListItemsParams>({
+  getFilters: () => ({
+    search: search.value.trim() || undefined,
+    category_id: categoryFilter.value || undefined,
+  }),
+  immediateSources: [categoryFilter],
+  debouncedSources: [search],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -90,11 +100,11 @@ const { can } = usePermissions();
       </div>
     </div>
 
-    <div v-if="filteredItems.length === 0" class="empty-container py-4">
+    <div v-if="items.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Catalog Items"
         :message="
-          items.length === 0
+          !hasActiveFilters
             ? 'No inventory items defined yet. Create categories and items to start tracking warehouse balances.'
             : 'No items match your search or category filter.'
         "
@@ -119,7 +129,7 @@ const { can } = usePermissions();
           </thead>
           <tbody>
             <tr
-              v-for="item in pagedItems"
+              v-for="item in items"
               :key="item.id"
               class="cursor-pointer"
               @click="handleRowClick($event, () => emit('view-item', item.id))"
@@ -178,9 +188,11 @@ const { can } = usePermissions();
       </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredItems.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? items.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

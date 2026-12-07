@@ -1,45 +1,51 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { Search, ArrowUpRight } from "lucide-vue-next";
+import type { ListProgramsParams } from "@/api/modules/programs";
 import type { Program } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
 
-const props = defineProps<{
-  programs: Program[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    programs: Program[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openCreateProgram"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListProgramsParams): void;
+  (e: "initialFilters", filters: ListProgramsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
-const page = ref(1);
-const pageSize = ref(25);
+const hasActiveFilters = computed(() => Boolean(searchQuery.value.trim()));
 
-const filteredPrograms = computed(() => {
-  return props.programs.filter((p) => {
-    const q = searchQuery.value.toLowerCase();
-    return (
-      p.name.toLowerCase().includes(q) ||
-      (p.description && p.description.toLowerCase().includes(q))
-    );
-  });
-});
-
-watch(searchQuery, () => {
-  page.value = 1;
-});
-
-const pagedPrograms = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredPrograms.value.slice(start, start + pageSize.value);
+useServerFilters<ListProgramsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+  }),
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -64,7 +70,7 @@ function openProgram(id: string) {
           />
         </div>
         <span v-if="programs.length > 0" class="text-xs text-muted whitespace-nowrap">
-          {{ filteredPrograms.length }} of {{ programs.length }}
+          {{ programs.length }} of {{ totalItems ?? programs.length }}
         </span>
       </div>
 
@@ -78,11 +84,11 @@ function openProgram(id: string) {
       </button>
     </div>
 
-    <div v-if="filteredPrograms.length === 0" class="empty-container py-4">
+    <div v-if="programs.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Programs Found"
         :message="
-          programs.length === 0
+          !hasActiveFilters
             ? 'No high-level humanitarian programs defined yet. Create strategic programs (e.g. Health, Nutrition, Emergency Relief) to organize projects.'
             : 'No programs match your search criteria.'
         "
@@ -102,7 +108,7 @@ function openProgram(id: string) {
           </thead>
           <tbody>
             <tr
-              v-for="p in pagedPrograms"
+              v-for="p in programs"
               :key="p.id"
               class="group/row cursor-pointer"
               @click="handleRowClick($event, () => openProgram(p.id))"
@@ -136,9 +142,11 @@ function openProgram(id: string) {
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredPrograms.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? programs.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

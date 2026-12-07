@@ -1,17 +1,25 @@
 from rest_framework import serializers
 
-from abren_one.platform.common.query_params import PaginationQuerySerializer
+from abren_one.platform.common.query_params import (
+    SearchPaginationQuerySerializer,
+    make_paginated_serializer,
+)
 
 
-class BranchListQuerySerializer(PaginationQuerySerializer):
+class OrganizationListQuerySerializer(SearchPaginationQuerySerializer):
+    pass
+
+
+class BranchListQuerySerializer(SearchPaginationQuerySerializer):
     is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
 
 
-class DepartmentListQuerySerializer(PaginationQuerySerializer):
+class DepartmentListQuerySerializer(SearchPaginationQuerySerializer):
     branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
 
 
-class MemberListQuerySerializer(PaginationQuerySerializer):
+class MemberListQuerySerializer(SearchPaginationQuerySerializer):
     role = serializers.CharField(required=False, allow_blank=False, default=None)
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
@@ -81,3 +89,9 @@ class MemberResponseSerializer(serializers.Serializer):
     role = serializers.CharField()
     status = serializers.CharField()
     is_active = serializers.BooleanField()
+
+
+PaginatedUserOrganizationResponseSerializer = make_paginated_serializer(UserOrganizationResponseSerializer)
+PaginatedBranchResponseSerializer = make_paginated_serializer(BranchResponseSerializer)
+PaginatedDepartmentResponseSerializer = make_paginated_serializer(DepartmentResponseSerializer)
+PaginatedMemberResponseSerializer = make_paginated_serializer(MemberResponseSerializer)

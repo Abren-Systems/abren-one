@@ -9,6 +9,8 @@ import CreateRequisitionModal from "@/components/procurement/modals/CreateRequis
 
 const {
   requisitions,
+  requisitionsLoaded,
+  requisitionsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -64,12 +66,20 @@ async function handleSubmit(payload: unknown) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="requisitions.length === 0"
+    :is-empty="!requisitionsLoaded && requisitions.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <RequisitionsTable
       :requisitions="requisitions"
+      :page="requisitionsPagination.page"
+      :page-size="requisitionsPagination.pageSize"
+      :total-items="requisitionsPagination.totalItems"
+      :is-loading="isLoading"
+      @update:page="requisitionsPagination.setPage"
+      @update:page-size="requisitionsPagination.setPageSize"
+      @filters-change="requisitionsPagination.setFilters"
+      @initial-filters="requisitionsPagination.initFilters"
       @create-requisition="openCreateModal"
       @submit-requisition="submitRequisition"
       @approve-requisition="approveRequisition"

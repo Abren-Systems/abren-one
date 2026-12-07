@@ -37,17 +37,14 @@ async function loadProgramDetail() {
   isLoading.value = true;
   errorMessage.value = null;
   try {
-    const [progRes, projRes, allActivities] = await Promise.all([
+    const [progRes, projPage, actPage] = await Promise.all([
       programsApi.getProgram(programId.value),
-      programsApi.getProjects({ program_id: programId.value }).catch(() => []),
-      programsApi.getActivities().catch(() => []),
+      programsApi.getProjects({ program_id: programId.value, limit: 500 }).catch(() => null),
+      programsApi.getActivities({ program_id: programId.value, limit: 500 }).catch(() => null),
     ]);
     program.value = progRes;
-    projects.value = Array.isArray(projRes) ? projRes : [];
-    const projIds = new Set(projects.value.map((p) => p.id));
-    activities.value = (Array.isArray(allActivities) ? allActivities : []).filter((a) =>
-      projIds.has(a.project_id)
-    );
+    projects.value = Array.isArray(projPage?.results) ? projPage.results : [];
+    activities.value = Array.isArray(actPage?.results) ? actPage.results : [];
   } catch (err: unknown) {
     errorMessage.value = parseApiError(err, "Failed to load program details.").message;
   } finally {

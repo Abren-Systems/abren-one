@@ -1,5 +1,5 @@
 import { api, buildQueryString } from "../client";
-import type { ApiQuery, ApiSchema } from "@/types/api";
+import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
   ItemCategory,
   ItemDetail,
@@ -33,8 +33,10 @@ export type GetAlertsParams = ApiQuery<"v1_inventory_alerts_retrieve">;
 
 export const inventoryApi = {
   // Categories
-  async getCategories(params?: ListCategoriesParams): Promise<ItemCategory[]> {
-    return api.get<ItemCategory[]>(`/api/v1/inventory/categories/${buildQueryString(params)}`);
+  async getCategories(params?: ListCategoriesParams): Promise<PaginatedResponse<ItemCategory>> {
+    return api.get<PaginatedResponse<ItemCategory>>(
+      `/api/v1/inventory/categories/${buildQueryString(params)}`
+    );
   },
 
   async createCategory(
@@ -44,8 +46,10 @@ export const inventoryApi = {
   },
 
   // Items
-  async getItems(params?: ListItemsParams): Promise<ItemSummary[]> {
-    return api.get<ItemSummary[]>(`/api/v1/inventory/items/${buildQueryString(params)}`);
+  async getItems(params?: ListItemsParams): Promise<PaginatedResponse<ItemSummary>> {
+    return api.get<PaginatedResponse<ItemSummary>>(
+      `/api/v1/inventory/items/${buildQueryString(params)}`
+    );
   },
 
   async getItemDetail(id: string): Promise<ItemDetail> {
@@ -71,8 +75,10 @@ export const inventoryApi = {
   },
 
   // Warehouses
-  async getWarehouses(params?: ListWarehousesParams): Promise<WarehouseSummary[]> {
-    return api.get<WarehouseSummary[]>(`/api/v1/inventory/warehouses/${buildQueryString(params)}`);
+  async getWarehouses(params?: ListWarehousesParams): Promise<PaginatedResponse<WarehouseSummary>> {
+    return api.get<PaginatedResponse<WarehouseSummary>>(
+      `/api/v1/inventory/warehouses/${buildQueryString(params)}`
+    );
   },
 
   async getWarehouseDetail(id: string): Promise<WarehouseDetail> {
@@ -98,8 +104,10 @@ export const inventoryApi = {
   },
 
   // Balances & Alerts
-  async getBalances(params?: ListBalancesParams): Promise<StockBalance[]> {
-    return api.get<StockBalance[]>(`/api/v1/inventory/balances/${buildQueryString(params)}`);
+  async getBalances(params?: ListBalancesParams): Promise<PaginatedResponse<StockBalance>> {
+    return api.get<PaginatedResponse<StockBalance>>(
+      `/api/v1/inventory/balances/${buildQueryString(params)}`
+    );
   },
 
   async getReconciliation(
@@ -115,8 +123,12 @@ export const inventoryApi = {
   },
 
   // Ledger & Transactions
-  async getLedgerEntries(params?: ListLedgerEntriesParams): Promise<StockLedgerEntry[]> {
-    return api.get<StockLedgerEntry[]>(`/api/v1/inventory/ledger/${buildQueryString(params)}`);
+  async getLedgerEntries(
+    params?: ListLedgerEntriesParams
+  ): Promise<PaginatedResponse<StockLedgerEntry>> {
+    return api.get<PaginatedResponse<StockLedgerEntry>>(
+      `/api/v1/inventory/ledger/${buildQueryString(params)}`
+    );
   },
 
   async getTransactionDetail(id: string): Promise<TransactionDetail> {
@@ -129,8 +141,10 @@ export const inventoryApi = {
   },
 
   // Intake Bridge
-  async getPendingGrns(params?: ListPendingGrnsParams): Promise<PendingGRN[]> {
-    return api.get<PendingGRN[]>(`/api/v1/inventory/pending-grns/${buildQueryString(params)}`);
+  async getPendingGrns(params?: ListPendingGrnsParams): Promise<PaginatedResponse<PendingGRN>> {
+    return api.get<PaginatedResponse<PendingGRN>>(
+      `/api/v1/inventory/pending-grns/${buildQueryString(params)}`
+    );
   },
 
   async postGrnIntake(payload: unknown): Promise<ApiSchema<"ReceivePurchasedStockResponse">> {

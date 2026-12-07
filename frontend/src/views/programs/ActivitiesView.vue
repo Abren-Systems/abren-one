@@ -9,6 +9,8 @@ import CreateActivityModal from "@/components/programs/modals/CreateActivityModa
 const {
   projects,
   activities,
+  activitiesLoaded,
+  activitiesPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -41,14 +43,21 @@ async function handleCreate(payload: CreateActivityPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="activities.length === 0"
+    :is-empty="!activitiesLoaded && activities.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <ActivitiesTable
       :activities="activities"
       :projects="projects"
+      :page="activitiesPagination.page"
+      :page-size="activitiesPagination.pageSize"
+      :total-items="activitiesPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="activitiesPagination.setPage"
+      @update:page-size="activitiesPagination.setPageSize"
+      @filters-change="activitiesPagination.setFilters"
+      @initial-filters="activitiesPagination.initFilters"
       @open-create-activity="openCreateModal"
     />
 

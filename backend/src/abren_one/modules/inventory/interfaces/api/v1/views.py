@@ -108,10 +108,10 @@ from abren_one.modules.inventory.application.queries.get_reorder_alerts import (
     execute as get_reorder_alerts,
 )
 from abren_one.modules.inventory.application.queries.get_stock_balances import (
-    execute as get_stock_balances,
+    execute_paginated as get_stock_balances,
 )
 from abren_one.modules.inventory.application.queries.get_stock_ledger import (
-    execute as get_stock_ledger,
+    execute_paginated as get_stock_ledger,
 )
 from abren_one.modules.inventory.application.queries.get_transaction_detail import (
     execute as get_transaction_detail,
@@ -120,16 +120,16 @@ from abren_one.modules.inventory.application.queries.get_warehouse import (
     execute as get_warehouse,
 )
 from abren_one.modules.inventory.application.queries.list_item_categories import (
-    execute as list_item_categories,
+    execute_paginated as list_item_categories,
 )
 from abren_one.modules.inventory.application.queries.list_items import (
-    execute as list_items,
+    execute_paginated as list_items,
 )
 from abren_one.modules.inventory.application.queries.list_pending_grns import (
-    execute as list_pending_grns,
+    execute_paginated as list_pending_grns,
 )
 from abren_one.modules.inventory.application.queries.list_warehouses import (
-    execute as list_warehouses,
+    execute_paginated as list_warehouses,
 )
 from abren_one.modules.inventory.application.queries.reconcile_balances import (
     execute as reconcile_balances,
@@ -144,12 +144,15 @@ from abren_one.modules.inventory.interfaces.api.v1.serializers import (
     ExpiringBatchResponseSerializer,
     IssueStockRequestSerializer,
     ItemCategoryListQuerySerializer,
-    ItemCategoryResponseSerializer,
     ItemDetailResponseSerializer,
     ItemListQuerySerializer,
-    ItemSummaryResponseSerializer,
+    PaginatedItemCategoryResponseSerializer,
+    PaginatedItemSummaryResponseSerializer,
+    PaginatedPendingGRNResponseSerializer,
+    PaginatedStockBalanceResponseSerializer,
+    PaginatedStockLedgerResponseSerializer,
+    PaginatedWarehouseSummaryResponseSerializer,
     PendingGRNListQuerySerializer,
-    PendingGRNResponseSerializer,
     ReceiveDonationRequestSerializer,
     ReceiveOpeningStockRequestSerializer,
     ReceivePurchasedStockRequestSerializer,
@@ -158,16 +161,13 @@ from abren_one.modules.inventory.interfaces.api.v1.serializers import (
     ReorderAlertResponseSerializer,
     StockAlertsQuerySerializer,
     StockBalanceListQuerySerializer,
-    StockBalanceResponseSerializer,
     StockLedgerListQuerySerializer,
-    StockLedgerResponseSerializer,
     TransactionDetailResponseSerializer,
     TransferStockRequestSerializer,
     UpdateItemRequestSerializer,
     UpdateWarehouseRequestSerializer,
     WarehouseDetailResponseSerializer,
     WarehouseListQuerySerializer,
-    WarehouseSummaryResponseSerializer,
     WriteOffStockRequestSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
@@ -195,13 +195,13 @@ class ItemCategoryListCreateView(APIView):
     @extend_schema(
         tags=["Inventory"],
         parameters=[ItemCategoryListQuerySerializer],
-        responses={200: ItemCategoryResponseSerializer(many=True)},
+        responses={200: PaginatedItemCategoryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         query = parse_query_params(ItemCategoryListQuerySerializer, request)
-        categories = list_item_categories(ctx, limit=query["limit"], offset=query["offset"])
-        serializer = ItemCategoryResponseSerializer(categories, many=True)
+        categories = list_item_categories(ctx, search=query["search"], limit=query["limit"], offset=query["offset"])
+        serializer = PaginatedItemCategoryResponseSerializer(categories)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -264,7 +264,7 @@ class ItemListCreateView(APIView):
     @extend_schema(
         tags=["Inventory"],
         parameters=[ItemListQuerySerializer],
-        responses={200: ItemSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedItemSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -272,12 +272,13 @@ class ItemListCreateView(APIView):
         items = list_items(
             context=ctx,
             category_id=query["category_id"],
+            item_type=query["item_type"],
             search=query["search"],
             is_active=query["is_active"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = ItemSummaryResponseSerializer(items, many=True)
+        serializer = PaginatedItemSummaryResponseSerializer(items)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -470,7 +471,7 @@ class WarehouseListCreateView(APIView):
     @extend_schema(
         tags=["Inventory"],
         parameters=[WarehouseListQuerySerializer],
-        responses={200: WarehouseSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedWarehouseSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -478,11 +479,13 @@ class WarehouseListCreateView(APIView):
         warehouses = list_warehouses(
             context=ctx,
             branch_id=query["branch_id"],
+            warehouse_type=query["warehouse_type"],
             is_active=query["is_active"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = WarehouseSummaryResponseSerializer(warehouses, many=True)
+        serializer = PaginatedWarehouseSummaryResponseSerializer(warehouses)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -664,7 +667,7 @@ class StockBalanceListView(APIView):
     @extend_schema(
         tags=["Inventory"],
         parameters=[StockBalanceListQuerySerializer],
-        responses={200: StockBalanceResponseSerializer(many=True)},
+        responses={200: PaginatedStockBalanceResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -674,10 +677,11 @@ class StockBalanceListView(APIView):
             warehouse_id=query["warehouse_id"],
             item_id=query["item_id"],
             low_stock_only=query["low_stock_only"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = StockBalanceResponseSerializer(balances, many=True)
+        serializer = PaginatedStockBalanceResponseSerializer(balances)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -693,7 +697,7 @@ class StockLedgerListView(APIView):
     @extend_schema(
         tags=["Inventory"],
         parameters=[StockLedgerListQuerySerializer],
-        responses={200: StockLedgerResponseSerializer(many=True)},
+        responses={200: PaginatedStockLedgerResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -703,12 +707,14 @@ class StockLedgerListView(APIView):
             warehouse_id=query["warehouse_id"],
             item_id=query["item_id"],
             transaction_id=query["transaction_id"],
+            transaction_type=query["transaction_type"],
             from_date=query["from_date"],
             to_date=query["to_date"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = StockLedgerResponseSerializer(entries, many=True)
+        serializer = PaginatedStockLedgerResponseSerializer(entries)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -1292,13 +1298,13 @@ class PendingGRNsListView(APIView):
     @extend_schema(
         tags=["Inventory"],
         parameters=[PendingGRNListQuerySerializer],
-        responses={200: PendingGRNResponseSerializer(many=True)},
+        responses={200: PaginatedPendingGRNResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         query = parse_query_params(PendingGRNListQuerySerializer, request)
-        pending = list_pending_grns(ctx, limit=query["limit"], offset=query["offset"])
+        pending = list_pending_grns(ctx, search=query["search"], limit=query["limit"], offset=query["offset"])
         return Response(
-            PendingGRNResponseSerializer(pending, many=True).data,
+            PaginatedPendingGRNResponseSerializer(pending).data,
             status=status.HTTP_200_OK,
         )

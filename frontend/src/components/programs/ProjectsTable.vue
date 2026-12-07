@@ -1,27 +1,57 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListProjectsParams } from "@/api/modules/programs";
 import type { Program, Project } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  projects: Project[];
-  programs: Program[];
-  isLoading?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    projects: Project[];
+    programs: Program[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openCreateProject"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListProjectsParams): void;
+  (e: "initialFilters", filters: ListProjectsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedProgram = useUrlQueryParam("program", "all");
-const page = ref(1);
-const pageSize = ref(25);
+
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedProgram.value !== "all"
+);
+
+useServerFilters<ListProjectsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    program_id: selectedProgram.value !== "all" ? selectedProgram.value : undefined,
+  }),
+  immediateSources: [selectedProgram],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
+});
 
 const programMap = computed(() => {
   const map: Record<string, string> = {};
@@ -29,27 +59,6 @@ const programMap = computed(() => {
     map[p.id] = p.name;
   }
   return map;
-});
-
-const filteredProjects = computed(() => {
-  return props.projects.filter((prj) => {
-    const q = searchQuery.value.toLowerCase();
-    const matchesSearch =
-      prj.name.toLowerCase().includes(q) ||
-      (prj.description && prj.description.toLowerCase().includes(q));
-    const matchesProgram =
-      selectedProgram.value === "all" || prj.program_id === selectedProgram.value;
-    return matchesSearch && matchesProgram;
-  });
-});
-
-watch([searchQuery, selectedProgram], () => {
-  page.value = 1;
-});
-
-const pagedProjects = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredProjects.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -86,11 +95,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredProjects.length === 0" class="empty-container py-4">
+    <div v-if="projects.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Projects Found"
         :message="
-          projects.length === 0
+          !hasActiveFilters
             ? 'No deliverable projects created yet. Projects link operational field work to high-level strategic programs.'
             : 'No projects match your search criteria.'
         "
@@ -109,7 +118,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="prj in pagedProjects" :key="prj.id">
+            <tr v-for="prj in projects" :key="prj.id">
               <td><strong>{{ prj.name }}</strong></td>
               <td>{{ programMap[prj.program_id] || "—" }}</td>
               <td class="code-cell">{{ prj.budget_currency }}</td>
@@ -121,9 +130,11 @@ const { can } = usePermissions();
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredProjects.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? projects.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

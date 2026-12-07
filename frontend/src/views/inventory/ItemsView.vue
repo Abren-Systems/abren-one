@@ -11,6 +11,8 @@ import AddBatchModal from "@/components/inventory/modals/AddBatchModal.vue";
 const {
   categories,
   items,
+  itemsLoaded,
+  itemsPagination,
   selectedItem,
   isLoading,
   errorMessage,
@@ -93,13 +95,21 @@ async function handleViewItem(id: string) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="items.length === 0 && categories.length === 0"
+    :is-empty="!itemsLoaded && items.length === 0 && categories.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <ItemsCatalogTable
       :items="items"
       :categories="categories"
+      :page="itemsPagination.page"
+      :page-size="itemsPagination.pageSize"
+      :total-items="itemsPagination.totalItems"
+      :is-loading="isLoading"
+      @update:page="itemsPagination.setPage"
+      @update:page-size="itemsPagination.setPageSize"
+      @filters-change="itemsPagination.setFilters"
+      @initial-filters="itemsPagination.initFilters"
       @create-item="openCreateItem"
       @create-category="openCreateCategory"
       @add-batch="onAddBatch"

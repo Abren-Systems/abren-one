@@ -1,46 +1,55 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListDeliveriesParams } from "@/api/modules/beneficiaries";
 import type { ServiceDelivery } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  deliveries: ServiceDelivery[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    deliveries: ServiceDelivery[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openRecordDelivery"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListDeliveriesParams): void;
+  (e: "initialFilters", filters: ListDeliveriesParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedType = useUrlQueryParam("service_type", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredDeliveries = computed(() => {
-  return props.deliveries.filter((d) => {
-    const q = searchQuery.value.toLowerCase();
-    const matchesSearch =
-      d.beneficiary_name.toLowerCase().includes(q) ||
-      d.service_type.toLowerCase().includes(q);
-    const matchesType =
-      selectedType.value === "all" || d.service_type === selectedType.value;
-    return matchesSearch && matchesType;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedType.value !== "all"
+);
 
-watch([searchQuery, selectedType], () => {
-  page.value = 1;
-});
-
-const pagedDeliveries = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredDeliveries.value.slice(start, start + pageSize.value);
+useServerFilters<ListDeliveriesParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    service_type: selectedType.value !== "all" ? selectedType.value : undefined,
+  }),
+  immediateSources: [selectedType],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -79,11 +88,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredDeliveries.length === 0" class="empty-container py-4">
+    <div v-if="deliveries.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Delivery Events"
         :message="
-          deliveries.length === 0
+          !hasActiveFilters
             ? 'No aid distributions or service deliveries recorded yet. Record assistance provided to registered beneficiaries.'
             : 'No deliveries match your search criteria.'
         "
@@ -103,7 +112,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="d in pagedDeliveries" :key="d.id">
+            <tr v-for="d in deliveries" :key="d.id">
               <td><strong>{{ d.beneficiary_name }}</strong></td>
               <td>
                 <span class="inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
@@ -122,9 +131,11 @@ const { can } = usePermissions();
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredDeliveries.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? deliveries.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

@@ -1,45 +1,54 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListDonationsParams } from "@/api/modules/fundraising";
 import type { Donation } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  donations: Donation[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    donations: Donation[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openRecordDonation"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListDonationsParams): void;
+  (e: "initialFilters", filters: ListDonationsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedMethod = useUrlQueryParam("method", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredDonations = computed(() => {
-  return props.donations.filter((d) => {
-    const q = searchQuery.value.toLowerCase();
-    const matchesSearch =
-      d.donor_name.toLowerCase().includes(q) ||
-      (d.reference && d.reference.toLowerCase().includes(q));
-    const matchesMethod =
-      selectedMethod.value === "all" || d.payment_method === selectedMethod.value;
-    return matchesSearch && matchesMethod;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedMethod.value !== "all"
+);
 
-watch([searchQuery, selectedMethod], () => {
-  page.value = 1;
-});
-
-const pagedDonations = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredDonations.value.slice(start, start + pageSize.value);
+useServerFilters<ListDonationsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    payment_method: selectedMethod.value !== "all" ? selectedMethod.value : undefined,
+  }),
+  immediateSources: [selectedMethod],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -77,11 +86,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredDonations.length === 0" class="empty-container py-4">
+    <div v-if="donations.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Contributions Recorded"
         :message="
-          donations.length === 0
+          !hasActiveFilters
             ? 'No donations recorded yet. Record incoming contributions from individual and institutional supporters.'
             : 'No contributions match your search criteria.'
         "
@@ -101,7 +110,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="d in pagedDonations" :key="d.id">
+            <tr v-for="d in donations" :key="d.id">
               <td><strong>{{ d.donor_name }}</strong></td>
               <td class="num-col font-mono font-semibold">
                 {{ d.amount }} {{ d.currency }}
@@ -118,9 +127,11 @@ const { can } = usePermissions();
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredDonations.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? donations.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { useTenantStore } from "@/stores/tenant";
@@ -30,6 +30,10 @@ const mockPrograms = [
 let pinia: ReturnType<typeof createPinia>;
 
 describe("ProgramsTable.vue", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     pinia = createPinia();
     setActivePinia(pinia);
@@ -59,7 +63,8 @@ describe("ProgramsTable.vue", () => {
     expect(rows[1].text()).toContain("Emergency Relief");
   });
 
-  it("filters programs by search query", async () => {
+  it("emits filtersChange on debounced search query", async () => {
+    vi.useFakeTimers();
     const wrapper = mount(ProgramsTable, {
       props: { programs: mockPrograms },
       global: { plugins: [pinia] },
@@ -67,10 +72,11 @@ describe("ProgramsTable.vue", () => {
 
     const searchInput = wrapper.find("input[type='search']");
     await searchInput.setValue("emergency");
+    vi.advanceTimersByTime(300);
 
-    const rows = wrapper.findAll("tbody tr");
-    expect(rows.length).toBe(1);
-    expect(rows[0].text()).toContain("Emergency Relief");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ search: "emergency" });
   });
 
   it("shows empty state when no programs exist", () => {

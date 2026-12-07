@@ -10,6 +10,8 @@ import GoodsReceiptDetailModal from "@/components/procurement/modals/GoodsReceip
 
 const {
   goodsReceipts,
+  goodsReceiptsLoaded,
+  goodsReceiptsPagination,
   selectedGrn,
   isLoading,
   errorMessage,
@@ -71,7 +73,7 @@ async function handleInspectionSubmit(payload: {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="goodsReceipts.length === 0"
+    :is-empty="!goodsReceiptsLoaded && goodsReceipts.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
@@ -86,6 +88,14 @@ async function handleInspectionSubmit(payload: {
 
     <GoodsReceiptsTable
       :goods-receipts="goodsReceipts"
+      :page="goodsReceiptsPagination.page"
+      :page-size="goodsReceiptsPagination.pageSize"
+      :total-items="goodsReceiptsPagination.totalItems"
+      :is-loading="isLoading"
+      @update:page="goodsReceiptsPagination.setPage"
+      @update:page-size="goodsReceiptsPagination.setPageSize"
+      @filters-change="goodsReceiptsPagination.setFilters"
+      @initial-filters="goodsReceiptsPagination.initFilters"
       @view-grn="onViewGrn"
       @inspect-grn="onInspectGrn"
     />

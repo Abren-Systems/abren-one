@@ -61,7 +61,7 @@ context = ExecutionContext(
 | Versioning | URL path prefix: `/api/v1/` |
 | Content type | `application/json` |
 | Error format | `{"code": "...", "message": "...", "details": [...]}` |
-| Pagination | Cursor-based for large collections |
+| Pagination | Offset-based envelope: `{"count", "limit", "offset", "results"}` with `limit`/`offset` query parameters |
 | Authentication | Django session + CSRF (same-origin Vue app) |
 | Tenant context | `X-Organization-ID` request header |
 | OpenAPI | Generated and validated; serves as frontend contract |

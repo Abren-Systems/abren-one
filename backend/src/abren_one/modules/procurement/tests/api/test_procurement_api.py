@@ -99,9 +99,10 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["name"] == "Global Medical Supplies"
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["name"] == "Global Medical Supplies"
 
         # Get vendor detail
         detail_resp = self.client.get(
@@ -418,3 +419,71 @@ class TestProcurementAPI:
             HTTP_X_ORGANIZATION_ID=str(org_b.organization_id),
         )
         assert cross_resp.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_list_filtering_and_pagination(self) -> None:
+        v1 = self.client.post(
+            "/api/v1/procurement/vendors/",
+            {"name": "Alpha Goods", "vendor_type": "goods"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert isinstance(v1.data, dict)
+        v1_id = v1.data["vendor_id"]
+
+        pr_resp = self.client.post(
+            "/api/v1/procurement/requisitions/",
+            {
+                "title": "Emergency Tarps",
+                "items": [
+                    {
+                        "description": "Tarp",
+                        "quantity": "10.00",
+                        "unit": "pieces",
+                        "estimated_unit_price": "20.00",
+                    }
+                ],
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert isinstance(pr_resp.data, dict)
+        req_id = pr_resp.data["requisition_id"]
+        self.client.post(
+            f"/api/v1/procurement/requisitions/{req_id}/submit/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        po_resp = self.client.post(
+            "/api/v1/procurement/orders/",
+            {
+                "vendor_id": v1_id,
+                "items": [{"description": "Direct supply", "quantity": "5.00", "unit": "box", "unit_price": "10.00"}],
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert po_resp.status_code == status.HTTP_201_CREATED
+
+        reqs_resp = self.client.get(
+            "/api/v1/procurement/requisitions/?search=Tarps",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert reqs_resp.status_code == status.HTTP_200_OK
+        assert isinstance(reqs_resp.data, dict)
+        assert reqs_resp.data["count"] == 1
+        assert reqs_resp.data["results"][0]["title"] == "Emergency Tarps"
+
+        orders_resp = self.client.get(
+            "/api/v1/procurement/orders/?search=Alpha",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert orders_resp.status_code == status.HTTP_200_OK
+        assert isinstance(orders_resp.data, dict)
+        assert orders_resp.data["count"] == 1
+
+        grns_resp = self.client.get(
+            "/api/v1/procurement/receipts/?inspection_state=pending_inspection",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert grns_resp.status_code == status.HTTP_200_OK
+        assert isinstance(grns_resp.data, dict)
+        assert grns_resp.data["count"] == 0

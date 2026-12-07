@@ -1,5 +1,5 @@
 import { api, buildQueryString } from "../client";
-import type { ApiQuery, ApiSchema } from "@/types/api";
+import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
   GoodsReceiptNote,
   OrderDeliveryPosition,
@@ -23,8 +23,10 @@ export type ListGoodsReceiptsParams = ApiQuery<"v1_procurement_receipts_list">;
 
 export const procurementApi = {
   // Vendors
-  async getVendors(params?: ListVendorsParams): Promise<Vendor[]> {
-    return api.get<Vendor[]>(`/api/v1/procurement/vendors/${buildQueryString(params)}`);
+  async getVendors(params?: ListVendorsParams): Promise<PaginatedResponse<Vendor>> {
+    return api.get<PaginatedResponse<Vendor>>(
+      `/api/v1/procurement/vendors/${buildQueryString(params)}`
+    );
   },
 
   async createVendor(data: unknown): Promise<ApiSchema<"CreateVendorResponse">> {
@@ -43,8 +45,10 @@ export const procurementApi = {
   },
 
   // Requisitions
-  async getRequisitions(params?: ListRequisitionsParams): Promise<PurchaseRequisition[]> {
-    return api.get<PurchaseRequisition[]>(
+  async getRequisitions(
+    params?: ListRequisitionsParams
+  ): Promise<PaginatedResponse<PurchaseRequisition>> {
+    return api.get<PaginatedResponse<PurchaseRequisition>>(
       `/api/v1/procurement/requisitions/${buildQueryString(params)}`
     );
   },
@@ -101,8 +105,10 @@ export const procurementApi = {
   },
 
   // Purchase Orders
-  async getOrders(params?: ListOrdersParams): Promise<PurchaseOrder[]> {
-    return api.get<PurchaseOrder[]>(`/api/v1/procurement/orders/${buildQueryString(params)}`);
+  async getOrders(params?: ListOrdersParams): Promise<PaginatedResponse<PurchaseOrder>> {
+    return api.get<PaginatedResponse<PurchaseOrder>>(
+      `/api/v1/procurement/orders/${buildQueryString(params)}`
+    );
   },
 
   async getOrder(id: string): Promise<PurchaseOrder> {
@@ -145,8 +151,10 @@ export const procurementApi = {
   },
 
   // Goods Receipts
-  async getGoodsReceipts(params?: ListGoodsReceiptsParams): Promise<GoodsReceiptNote[]> {
-    return api.get<GoodsReceiptNote[]>(
+  async getGoodsReceipts(
+    params?: ListGoodsReceiptsParams
+  ): Promise<PaginatedResponse<GoodsReceiptNote>> {
+    return api.get<PaginatedResponse<GoodsReceiptNote>>(
       `/api/v1/procurement/receipts/${buildQueryString(params)}`
     );
   },

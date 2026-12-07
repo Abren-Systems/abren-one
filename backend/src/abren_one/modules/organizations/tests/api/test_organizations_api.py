@@ -39,9 +39,10 @@ class TestOrganizationsAPI:
 
         response = self.client.get("/api/v1/organizations/")
         assert response.status_code == status.HTTP_200_OK
-        assert isinstance(response.data, list)
-        assert len(response.data) == 2
-        names = [o["name"] for o in response.data]
+        assert isinstance(response.data, dict)
+        assert response.data["count"] == 2
+        assert len(response.data["results"]) == 2
+        names = [o["name"] for o in response.data["results"]]
         assert "Alpha Org" in names
         assert "Beta Org" in names
         assert "Gamma Org" not in names
@@ -106,8 +107,8 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org_a.id),
         )
         assert response.status_code == status.HTTP_200_OK
-        assert isinstance(response.data, list)
-        branch_codes = [b["code"] for b in response.data]
+        assert isinstance(response.data, dict)
+        branch_codes = [b["code"] for b in response.data["results"]]
         assert "BA-1" in branch_codes
         assert "BB-1" not in branch_codes
 
@@ -166,9 +167,10 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert response.status_code == status.HTTP_200_OK
-        assert isinstance(response.data, list)
-        assert len(response.data) == 1
-        assert response.data[0]["organization_id"] == str(org.id)
+        assert isinstance(response.data, dict)
+        assert response.data["count"] == 1
+        assert len(response.data["results"]) == 1
+        assert response.data["results"][0]["organization_id"] == str(org.id)
 
     def test_provision_duplicate_slug_returns_400(self) -> None:
         Organization.objects.create(name="Existing NGO", slug="existing-ngo")
@@ -202,11 +204,12 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["name"] == "Human Resources"
-        assert list_resp.data[0]["code"] == "HR"
-        assert list_resp.data[0]["branch_id"] == str(branch.id)
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["name"] == "Human Resources"
+        assert list_resp.data["results"][0]["code"] == "HR"
+        assert list_resp.data["results"][0]["branch_id"] == str(branch.id)
 
         # 3. Retrieve department detail
         detail_resp = self.client.get(
@@ -236,8 +239,9 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org_a.id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 0
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 0
+        assert len(list_resp.data["results"]) == 0
 
         # Org A cannot retrieve Org B's department by ID (fails with 404)
         detail_resp = self.client.get(
@@ -282,8 +286,11 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp.status_code == status.HTTP_200_OK
-        assert isinstance(resp.data, list)
-        assert len(resp.data) == 2
+        assert isinstance(resp.data, dict)
+        assert resp.data["count"] == 3
+        assert resp.data["limit"] == 2
+        assert resp.data["offset"] == 0
+        assert len(resp.data["results"]) == 2
 
         # Filter: is_active=false
         resp_inactive = self.client.get(
@@ -291,9 +298,20 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp_inactive.status_code == status.HTTP_200_OK
-        assert isinstance(resp_inactive.data, list)
-        assert len(resp_inactive.data) == 1
-        assert resp_inactive.data[0]["code"] == "BI-1"
+        assert isinstance(resp_inactive.data, dict)
+        assert resp_inactive.data["count"] == 1
+        assert len(resp_inactive.data["results"]) == 1
+        assert resp_inactive.data["results"][0]["code"] == "BI-1"
+
+        # Filter: search=Inactive
+        resp_search = self.client.get(
+            "/api/v1/organizations/branches/?search=Inactive",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert resp_search.status_code == status.HTTP_200_OK
+        assert isinstance(resp_search.data, dict)
+        assert resp_search.data["count"] == 1
+        assert resp_search.data["results"][0]["code"] == "BI-1"
 
     def test_members_pagination_and_filtering(self) -> None:
         org = Organization.objects.create(name="Members Org", slug="members-org")
@@ -308,9 +326,10 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp.status_code == status.HTTP_200_OK
-        assert isinstance(resp.data, list)
-        assert len(resp.data) == 1
-        assert resp.data[0]["username"] == "staff_user"
+        assert isinstance(resp.data, dict)
+        assert resp.data["count"] == 1
+        assert len(resp.data["results"]) == 1
+        assert resp.data["results"][0]["username"] == "staff_user"
 
         # Filter by status
         resp_status = self.client.get(
@@ -318,6 +337,7 @@ class TestOrganizationsAPI:
             HTTP_X_ORGANIZATION_ID=str(org.id),
         )
         assert resp_status.status_code == status.HTTP_200_OK
-        assert isinstance(resp_status.data, list)
-        assert len(resp_status.data) == 1
-        assert resp_status.data[0]["username"] == "api_user"
+        assert isinstance(resp_status.data, dict)
+        assert resp_status.data["count"] == 1
+        assert len(resp_status.data["results"]) == 1
+        assert resp_status.data["results"][0]["username"] == "api_user"

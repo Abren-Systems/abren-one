@@ -32,15 +32,16 @@ from abren_one.modules.beneficiaries.application.queries.get_service_delivery im
     execute as get_service_delivery,
 )
 from abren_one.modules.beneficiaries.application.queries.list_beneficiaries import (
-    execute as list_beneficiaries,
+    execute_paginated as list_beneficiaries,
 )
 from abren_one.modules.beneficiaries.application.queries.list_service_deliveries import (
-    execute as list_service_deliveries,
+    execute_paginated as list_service_deliveries,
 )
 from abren_one.modules.beneficiaries.interfaces.api.v1.serializers import (
     BeneficiaryDetailResponseSerializer,
     BeneficiaryListQuerySerializer,
-    BeneficiarySummaryResponseSerializer,
+    PaginatedBeneficiarySummaryResponseSerializer,
+    PaginatedServiceDeliveryResponseSerializer,
     RecordServiceDeliveryRequestSerializer,
     RegisterBeneficiaryRequestSerializer,
     ServiceDeliveryListQuerySerializer,
@@ -73,7 +74,7 @@ class BeneficiaryListCreateView(APIView):
     @extend_schema(
         tags=["Beneficiaries"],
         parameters=[BeneficiaryListQuerySerializer],
-        responses={200: BeneficiarySummaryResponseSerializer(many=True)},
+        responses={200: PaginatedBeneficiarySummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(BeneficiaryListQuerySerializer, request)
@@ -81,10 +82,12 @@ class BeneficiaryListCreateView(APIView):
             organization_id=get_org_context(request).organization_id,
             status=query["status"],
             beneficiary_type=query["beneficiary_type"],
+            vulnerability_level=query["vulnerability_level"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(BeneficiarySummaryResponseSerializer(beneficiaries, many=True).data)
+        return Response(PaginatedBeneficiarySummaryResponseSerializer(beneficiaries).data)
 
     @extend_schema(
         tags=["Beneficiaries"],
@@ -197,7 +200,7 @@ class ServiceDeliveryListCreateView(APIView):
     @extend_schema(
         tags=["Beneficiaries"],
         parameters=[ServiceDeliveryListQuerySerializer],
-        responses={200: ServiceDeliveryResponseSerializer(many=True)},
+        responses={200: PaginatedServiceDeliveryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(ServiceDeliveryListQuerySerializer, request)
@@ -205,10 +208,12 @@ class ServiceDeliveryListCreateView(APIView):
             organization_id=get_org_context(request).organization_id,
             beneficiary_id=query["beneficiary_id"],
             program_id=query["program_id"],
+            service_type=query["service_type"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(ServiceDeliveryResponseSerializer(deliveries, many=True).data)
+        return Response(PaginatedServiceDeliveryResponseSerializer(deliveries).data)
 
     @extend_schema(
         tags=["Beneficiaries"],

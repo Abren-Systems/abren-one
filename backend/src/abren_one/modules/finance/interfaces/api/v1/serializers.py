@@ -2,15 +2,18 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from abren_one.platform.common.query_params import PaginationQuerySerializer
+from abren_one.platform.common.query_params import (
+    SearchPaginationQuerySerializer,
+    make_paginated_serializer,
+)
 
 
-class AccountListQuerySerializer(PaginationQuerySerializer):
+class AccountListQuerySerializer(SearchPaginationQuerySerializer):
     account_type = serializers.CharField(required=False, allow_blank=False, default=None)
     is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
 
 
-class JournalEntryListQuerySerializer(PaginationQuerySerializer):
+class JournalEntryListQuerySerializer(SearchPaginationQuerySerializer):
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
@@ -134,3 +137,7 @@ class TrialBalanceResponseSerializer(serializers.Serializer):
     total_credits = serializers.DecimalField(max_digits=16, decimal_places=2)
     is_balanced = serializers.BooleanField()
     currency = serializers.CharField()
+
+
+PaginatedAccountSummaryResponseSerializer = make_paginated_serializer(AccountSummaryResponseSerializer)
+PaginatedJournalEntrySummaryResponseSerializer = make_paginated_serializer(JournalEntrySummaryResponseSerializer)

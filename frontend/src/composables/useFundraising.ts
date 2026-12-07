@@ -1,9 +1,16 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { parseApiError } from "@/api/client";
-import { fundraisingApi } from "@/api/modules/fundraising";
+import {
+  fundraisingApi,
+  type ListDonationsParams,
+  type ListDonorsParams,
+  type ListGrantsParams,
+} from "@/api/modules/fundraising";
+import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
+import { emptyPage } from "@/types/api";
 import type {
   CreateDonorPayload,
   CreateGrantPayload,
@@ -20,14 +27,44 @@ export function useFundraising(scope: FundraisingScope = "all") {
   const toastStore = useToastStore();
   const lookupsStore = useLookupsStore();
 
-  const donors = ref<Donor[]>([]);
-  const grants = ref<Grant[]>([]);
-  const donations = ref<Donation[]>([]);
+  const donorLookups = ref<Donor[]>([]);
+  const grantLookups = ref<Grant[]>([]);
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
   const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
+
+  const pageHooks = {
+    enabled: () => Boolean(tenantStore.currentOrganizationId),
+    onStart: () => {
+      isLoading.value = true;
+      errorMessage.value = null;
+      fieldErrors.value = {};
+    },
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, "Failed to load fundraising data.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+      toastStore.error(errorMessage.value);
+    },
+    onFinally: () => {
+      isLoading.value = false;
+    },
+  };
+
+  const donorList = usePaginatedList<Donor, ListDonorsParams>(
+    (params) => fundraisingApi.getDonors(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const grantList = usePaginatedList<Grant, ListGrantsParams>(
+    (params) => fundraisingApi.getGrants(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const donationList = usePaginatedList<Donation, ListDonationsParams>(
+    (params) => fundraisingApi.getDonations(params).catch(() => emptyPage()),
+    pageHooks
+  );
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
@@ -35,41 +72,36 @@ export function useFundraising(scope: FundraisingScope = "all") {
     errorMessage.value = null;
     fieldErrors.value = {};
 
-    const needDonors =
-      scope === "all" || scope === "donors" || scope === "grants" || scope === "donations";
-    const needGrants = scope === "all" || scope === "grants" || scope === "donations";
+    const needDonorTable = scope === "all" || scope === "donors";
+    const needDonorLookups = scope === "grants" || scope === "donations";
+    const needGrantTable = scope === "all" || scope === "grants";
+    const needGrantLookups = scope === "donations";
     const needDonations = scope === "all" || scope === "donations";
 
     try {
-      const fetchDonors =
-        scope === "grants" || scope === "donations"
-          ? lookupsStore.resolve("donors", () => fundraisingApi.getDonors().catch(() => []))
-          : fundraisingApi
-              .getDonors()
-              .catch(() => [])
-              .then((res) => {
-                lookupsStore.set("donors", res);
-                return res;
-              });
-      const fetchGrants =
-        scope === "donations"
-          ? lookupsStore.resolve("grants", () => fundraisingApi.getGrants().catch(() => []))
-          : fundraisingApi
-              .getGrants()
-              .catch(() => [])
-              .then((res) => {
-                lookupsStore.set("grants", res);
-                return res;
-              });
-
-      const [d, g, don] = await Promise.all([
-        needDonors ? fetchDonors : Promise.resolve(null),
-        needGrants ? fetchGrants : Promise.resolve(null),
-        needDonations ? fundraisingApi.getDonations().catch(() => []) : Promise.resolve(null),
+      const [dLookup, gLookup] = await Promise.all([
+        needDonorLookups
+          ? lookupsStore.resolve("donors", () =>
+              fundraisingApi
+                .getDonors({ limit: 500 })
+                .then((r) => r.results)
+                .catch(() => [])
+            )
+          : Promise.resolve(null),
+        needGrantLookups
+          ? lookupsStore.resolve("grants", () =>
+              fundraisingApi
+                .getGrants({ limit: 500 })
+                .then((r) => r.results)
+                .catch(() => [])
+            )
+          : Promise.resolve(null),
+        needDonorTable ? donorList.load(true) : Promise.resolve(),
+        needGrantTable ? grantList.load(true) : Promise.resolve(),
+        needDonations ? donationList.load(true) : Promise.resolve(),
       ]);
-      if (d !== null) donors.value = d;
-      if (g !== null) grants.value = g;
-      if (don !== null) donations.value = don;
+      if (dLookup !== null) donorLookups.value = dLookup;
+      if (gLookup !== null) grantLookups.value = gLookup;
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load fundraising data.");
       errorMessage.value = parsed.message;
@@ -184,6 +216,9 @@ export function useFundraising(scope: FundraisingScope = "all") {
   watch(
     () => tenantStore.currentOrganizationId,
     () => {
+      donorList.resetPage();
+      grantList.resetPage();
+      donationList.resetPage();
       loadData();
     }
   );
@@ -195,9 +230,15 @@ export function useFundraising(scope: FundraisingScope = "all") {
   }
 
   return {
-    donors,
-    grants,
-    donations,
+    donors: scope === "grants" || scope === "donations" ? donorLookups : donorList.items,
+    donorsLoaded: donorList.hasLoaded,
+    donorsPagination: donorList.pagination,
+    grants: scope === "donations" ? grantLookups : grantList.items,
+    grantsLoaded: grantList.hasLoaded,
+    grantsPagination: grantList.pagination,
+    donations: donationList.items,
+    donationsLoaded: donationList.hasLoaded,
+    donationsPagination: donationList.pagination,
     isLoading,
     errorMessage,
     fieldErrors,

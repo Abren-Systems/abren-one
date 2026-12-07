@@ -8,6 +8,8 @@ import RegisterBeneficiaryModal from "@/components/beneficiaries/modals/Register
 
 const {
   beneficiaries,
+  beneficiariesLoaded,
+  beneficiariesPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -40,13 +42,20 @@ async function handleRegister(payload: RegisterBeneficiaryPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="beneficiaries.length === 0"
+    :is-empty="!beneficiariesLoaded && beneficiaries.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <BeneficiariesTable
       :beneficiaries="beneficiaries"
+      :page="beneficiariesPagination.page"
+      :page-size="beneficiariesPagination.pageSize"
+      :total-items="beneficiariesPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="beneficiariesPagination.setPage"
+      @update:page-size="beneficiariesPagination.setPageSize"
+      @filters-change="beneficiariesPagination.setFilters"
+      @initial-filters="beneficiariesPagination.initFilters"
       @open-register="openRegisterModal"
     />
 

@@ -188,10 +188,8 @@ REST_FRAMEWORK = {
         "user": "600/minute",
         "auth": "10/minute",
     },
-    "DEFAULT_PAGINATION_CLASS": "abren_one.platform.common.pagination.StandardCursorPagination",
-    "PAGE_SIZE": 50,
     "EXCEPTION_HANDLER": "abren_one.platform.common.exception_handler.handle_domain_exception",
-    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_SCHEMA_CLASS": "abren_one.platform.common.schema.AbrenAutoSchema",
 }
 
 # ---------------------------------------------------------------------------

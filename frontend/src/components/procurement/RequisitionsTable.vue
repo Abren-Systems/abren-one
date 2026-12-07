@@ -1,18 +1,32 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { ArrowUpRight, Search } from "lucide-vue-next";
+import type { ListRequisitionsParams } from "@/api/modules/procurement";
 import type { PurchaseRequisition } from "@/types/procurement";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 
-const props = defineProps<{
-  requisitions: PurchaseRequisition[];
-}>();
+withDefaults(
+  defineProps<{
+    requisitions: PurchaseRequisition[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "create-requisition"): void;
@@ -20,33 +34,28 @@ const emit = defineEmits<{
   (e: "approve-requisition", id: string): void;
   (e: "reject-requisition", id: string): void;
   (e: "return-requisition", id: string): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListRequisitionsParams): void;
+  (e: "initialFilters", filters: ListRequisitionsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedStatus = useUrlQueryParam("status", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredRequisitions = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
-  return props.requisitions.filter((r) => {
-    const matchesSearch =
-      !q ||
-      r.requisition_number.toLowerCase().includes(q) ||
-      r.title.toLowerCase().includes(q);
-    const matchesStatus =
-      selectedStatus.value === "all" || r.authorization_status === selectedStatus.value;
-    return matchesSearch && matchesStatus;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedStatus.value !== "all"
+);
 
-watch([searchQuery, selectedStatus], () => {
-  page.value = 1;
-});
-
-const pagedRequisitions = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredRequisitions.value.slice(start, start + pageSize.value);
+useServerFilters<ListRequisitionsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    authorization_status: selectedStatus.value !== "all" ? selectedStatus.value : undefined,
+  }),
+  immediateSources: [selectedStatus],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -89,11 +98,11 @@ function openRequisitionDetail(id: string) {
       </button>
     </div>
 
-    <div v-if="filteredRequisitions.length === 0" class="empty-container py-4">
+    <div v-if="requisitions.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Requisitions Found"
         :message="
-          requisitions.length === 0
+          !hasActiveFilters
             ? 'No purchase requisitions created yet. Create a requisition to request supplies or services.'
             : 'No requisitions match your search criteria.'
         "
@@ -115,7 +124,7 @@ function openRequisitionDetail(id: string) {
           </thead>
           <tbody>
             <tr
-              v-for="r in pagedRequisitions"
+              v-for="r in requisitions"
               :key="r.id"
               class="group/row cursor-pointer"
               @click="handleRowClick($event, () => openRequisitionDetail(r.id))"
@@ -195,9 +204,11 @@ function openRequisitionDetail(id: string) {
       </div>
 
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredRequisitions.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? requisitions.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

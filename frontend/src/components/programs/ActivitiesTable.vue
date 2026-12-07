@@ -1,27 +1,57 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListActivitiesParams } from "@/api/modules/programs";
 import type { Activity, Project } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  activities: Activity[];
-  projects: Project[];
-  isLoading?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    activities: Activity[];
+    projects: Project[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openCreateActivity"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListActivitiesParams): void;
+  (e: "initialFilters", filters: ListActivitiesParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedProject = useUrlQueryParam("project", "all");
-const page = ref(1);
-const pageSize = ref(25);
+
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedProject.value !== "all"
+);
+
+useServerFilters<ListActivitiesParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    project_id: selectedProject.value !== "all" ? selectedProject.value : undefined,
+  }),
+  immediateSources: [selectedProject],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
+});
 
 const projectMap = computed(() => {
   const map: Record<string, string> = {};
@@ -29,25 +59,6 @@ const projectMap = computed(() => {
     map[prj.id] = prj.name;
   }
   return map;
-});
-
-const filteredActivities = computed(() => {
-  return props.activities.filter((act) => {
-    const q = searchQuery.value.toLowerCase();
-    const matchesSearch = act.name.toLowerCase().includes(q);
-    const matchesProject =
-      selectedProject.value === "all" || act.project_id === selectedProject.value;
-    return matchesSearch && matchesProject;
-  });
-});
-
-watch([searchQuery, selectedProject], () => {
-  page.value = 1;
-});
-
-const pagedActivities = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredActivities.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -84,11 +95,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredActivities.length === 0" class="empty-container py-4">
+    <div v-if="activities.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Activities Found"
         :message="
-          activities.length === 0
+          !hasActiveFilters
             ? 'No operational activities recorded yet. Activities represent concrete tasks and deliverables under projects.'
             : 'No activities match your search criteria.'
         "
@@ -107,7 +118,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="act in pagedActivities" :key="act.id">
+            <tr v-for="act in activities" :key="act.id">
               <td><strong>{{ act.name }}</strong></td>
               <td>{{ projectMap[act.project_id] || "—" }}</td>
               <td>{{ act.due_date || "—" }}</td>
@@ -119,9 +130,11 @@ const { can } = usePermissions();
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredActivities.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? activities.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

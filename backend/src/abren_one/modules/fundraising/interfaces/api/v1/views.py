@@ -50,25 +50,27 @@ from abren_one.modules.fundraising.application.queries.get_grant import (
     execute as get_grant,
 )
 from abren_one.modules.fundraising.application.queries.list_donations import (
-    execute as list_donations,
+    execute_paginated as list_donations,
 )
 from abren_one.modules.fundraising.application.queries.list_donors import (
-    execute as list_donors,
+    execute_paginated as list_donors,
 )
 from abren_one.modules.fundraising.application.queries.list_grants import (
-    execute as list_grants,
+    execute_paginated as list_grants,
 )
 from abren_one.modules.fundraising.interfaces.api.v1.serializers import (
     CloseGrantRequestSerializer,
     CreateDonorRequestSerializer,
     CreateGrantRequestSerializer,
     DonationListQuerySerializer,
-    DonationResponseSerializer,
     DonorListQuerySerializer,
     DonorResponseSerializer,
     GrantListQuerySerializer,
     GrantResponseSerializer,
     GrantTransitionRequestSerializer,
+    PaginatedDonationResponseSerializer,
+    PaginatedDonorResponseSerializer,
+    PaginatedGrantResponseSerializer,
     RecordDonationRequestSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
@@ -97,7 +99,7 @@ class DonorListCreateView(APIView):
     @extend_schema(
         tags=["Fundraising"],
         parameters=[DonorListQuerySerializer],
-        responses={200: DonorResponseSerializer(many=True)},
+        responses={200: PaginatedDonorResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(DonorListQuerySerializer, request)
@@ -105,10 +107,11 @@ class DonorListCreateView(APIView):
             organization_id=get_org_context(request).organization_id,
             donor_type=query["donor_type"],
             status=query["status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(DonorResponseSerializer(donors, many=True).data)
+        return Response(PaginatedDonorResponseSerializer(donors).data)
 
     @extend_schema(
         tags=["Fundraising"],
@@ -170,7 +173,7 @@ class GrantListCreateView(APIView):
     @extend_schema(
         tags=["Fundraising"],
         parameters=[GrantListQuerySerializer],
-        responses={200: GrantResponseSerializer(many=True)},
+        responses={200: PaginatedGrantResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(GrantListQuerySerializer, request)
@@ -178,10 +181,11 @@ class GrantListCreateView(APIView):
             organization_id=get_org_context(request).organization_id,
             donor_id=query["donor_id"],
             status=query["status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(GrantResponseSerializer(grants, many=True).data)
+        return Response(PaginatedGrantResponseSerializer(grants).data)
 
     @extend_schema(
         tags=["Fundraising"],
@@ -334,19 +338,21 @@ class DonationListCreateView(APIView):
     @extend_schema(
         tags=["Fundraising"],
         parameters=[DonationListQuerySerializer],
-        responses={200: DonationResponseSerializer(many=True)},
+        responses={200: PaginatedDonationResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         query = parse_query_params(DonationListQuerySerializer, request)
         donations = list_donations(
             organization_id=get_org_context(request).organization_id,
             donor_id=query["donor_id"],
+            grant_id=query["grant_id"],
             payment_method=query["payment_method"],
             status=query["status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(DonationResponseSerializer(donations, many=True).data)
+        return Response(PaginatedDonationResponseSerializer(donations).data)
 
     @extend_schema(
         tags=["Fundraising"],

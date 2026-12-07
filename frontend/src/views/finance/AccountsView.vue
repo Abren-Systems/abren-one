@@ -8,6 +8,8 @@ import CreateAccountModal from "@/components/finance/modals/CreateAccountModal.v
 
 const {
   accounts,
+  accountsLoaded,
+  accountsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -40,13 +42,20 @@ async function handleCreate(payload: CreateAccountPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="accounts.length === 0"
+    :is-empty="!accountsLoaded && accounts.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <AccountsTable
       :accounts="accounts"
+      :page="accountsPagination.page"
+      :page-size="accountsPagination.pageSize"
+      :total-items="accountsPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="accountsPagination.setPage"
+      @update:page-size="accountsPagination.setPageSize"
+      @filters-change="accountsPagination.setFilters"
+      @initial-filters="accountsPagination.initFilters"
       @open-create-account="openCreateModal"
     />
 

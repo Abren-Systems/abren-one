@@ -1,5 +1,5 @@
 import { api, buildQueryString } from "../client";
-import type { ApiQuery, ApiSchema } from "@/types/api";
+import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
   Account,
   CreateAccountPayload,
@@ -14,16 +14,22 @@ export type ListAccountsParams = ApiQuery<"v1_finance_accounts_list">;
 export type ListJournalEntriesParams = ApiQuery<"v1_finance_journal_entries_list">;
 
 export const financeApi = {
-  async getAccounts(params?: ListAccountsParams): Promise<Account[]> {
-    return api.get<Account[]>(`/api/v1/finance/accounts/${buildQueryString(params)}`);
+  async getAccounts(params?: ListAccountsParams): Promise<PaginatedResponse<Account>> {
+    return api.get<PaginatedResponse<Account>>(
+      `/api/v1/finance/accounts/${buildQueryString(params)}`
+    );
   },
 
   async createAccount(data: CreateAccountPayload): Promise<ApiSchema<"CreateAccountResponse">> {
     return api.post<ApiSchema<"CreateAccountResponse">>("/api/v1/finance/accounts/", data);
   },
 
-  async getJournalEntries(params?: ListJournalEntriesParams): Promise<JournalEntry[]> {
-    return api.get<JournalEntry[]>(`/api/v1/finance/journal-entries/${buildQueryString(params)}`);
+  async getJournalEntries(
+    params?: ListJournalEntriesParams
+  ): Promise<PaginatedResponse<JournalEntry>> {
+    return api.get<PaginatedResponse<JournalEntry>>(
+      `/api/v1/finance/journal-entries/${buildQueryString(params)}`
+    );
   },
 
   async createJournalEntry(

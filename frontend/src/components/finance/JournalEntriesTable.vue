@@ -1,48 +1,57 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListJournalEntriesParams } from "@/api/modules/finance";
 import type { JournalEntry } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  journalEntries: JournalEntry[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    journalEntries: JournalEntry[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openCreateEntry"): void;
   (e: "postEntry", entryId: string): void;
   (e: "reverseEntry", entry: JournalEntry): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListJournalEntriesParams): void;
+  (e: "initialFilters", filters: ListJournalEntriesParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedStatus = useUrlQueryParam("status", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredEntries = computed(() => {
-  return props.journalEntries.filter((entry) => {
-    const q = searchQuery.value.toLowerCase();
-    const matchesSearch =
-      entry.entry_number.toLowerCase().includes(q) ||
-      entry.memo.toLowerCase().includes(q);
-    const matchesStatus =
-      selectedStatus.value === "all" || entry.status === selectedStatus.value;
-    return matchesSearch && matchesStatus;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedStatus.value !== "all"
+);
 
-watch([searchQuery, selectedStatus], () => {
-  page.value = 1;
-});
-
-const pagedEntries = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredEntries.value.slice(start, start + pageSize.value);
+useServerFilters<ListJournalEntriesParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    status: selectedStatus.value !== "all" ? selectedStatus.value : undefined,
+  }),
+  immediateSources: [selectedStatus],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -79,11 +88,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredEntries.length === 0" class="empty-container py-4">
+    <div v-if="journalEntries.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Journal Entries"
         :message="
-          journalEntries.length === 0
+          !hasActiveFilters
             ? 'No double-entry journal entries recorded yet. Record your first balanced entry or wait for operational transactions to post.'
             : 'No journal entries match your search and filter criteria.'
         "
@@ -104,7 +113,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in pagedEntries" :key="entry.id">
+            <tr v-for="entry in journalEntries" :key="entry.id">
             <td class="code-cell text-primary">{{ entry.entry_number }}</td>
             <td class="whitespace-nowrap text-muted text-[0.8rem]">{{ entry.entry_date }}</td>
             <td class="max-w-100">
@@ -153,9 +162,11 @@ const { can } = usePermissions();
       </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredEntries.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? journalEntries.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

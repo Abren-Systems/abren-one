@@ -1,41 +1,49 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListDepartmentsParams } from "@/api/modules/organizations";
 import type { Department } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  departments: Department[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    departments: Department[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openCreateDepartment"): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListDepartmentsParams): void;
+  (e: "initialFilters", filters: ListDepartmentsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
-const page = ref(1);
-const pageSize = ref(25);
+const hasActiveFilters = computed(() => Boolean(searchQuery.value.trim()));
 
-const filteredDepartments = computed(() => {
-  const q = searchQuery.value.toLowerCase();
-  return props.departments.filter(
-    (d) =>
-      d.name.toLowerCase().includes(q) || d.code.toLowerCase().includes(q)
-  );
-});
-
-watch(searchQuery, () => {
-  page.value = 1;
-});
-
-const pagedDepartments = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredDepartments.value.slice(start, start + pageSize.value);
+useServerFilters<ListDepartmentsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+  }),
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -66,11 +74,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredDepartments.length === 0" class="empty-container py-4">
+    <div v-if="departments.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Departments Found"
         :message="
-          departments.length === 0
+          !hasActiveFilters
             ? 'No functional departments registered yet. Add departments to organize teams and reporting lines.'
             : 'No departments match your search criteria.'
         "
@@ -88,7 +96,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="d in pagedDepartments" :key="d.id">
+            <tr v-for="d in departments" :key="d.id">
               <td><strong>{{ d.name }}</strong></td>
               <td class="code-cell">{{ d.code }}</td>
               <td>
@@ -99,9 +107,11 @@ const { can } = usePermissions();
         </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredDepartments.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? departments.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

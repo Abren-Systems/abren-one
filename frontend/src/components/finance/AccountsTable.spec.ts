@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import AccountsTable from "./AccountsTable.vue";
 import type { Account } from "@/types/finance";
@@ -31,6 +31,10 @@ const mockAccounts: Account[] = [
 ];
 
 describe("AccountsTable", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders accounts table with all accounts", () => {
     const wrapper = mount(AccountsTable, {
       props: {
@@ -45,7 +49,8 @@ describe("AccountsTable", () => {
     expect(wrapper.findAll("tbody tr").length).toBe(3);
   });
 
-  it("filters accounts by search query", async () => {
+  it("emits filtersChange on debounced search query", async () => {
+    vi.useFakeTimers();
     const wrapper = mount(AccountsTable, {
       props: {
         accounts: mockAccounts,
@@ -54,13 +59,14 @@ describe("AccountsTable", () => {
 
     const searchInput = wrapper.find('input[type="search"]');
     await searchInput.setValue("Relief");
+    vi.advanceTimersByTime(300);
 
-    expect(wrapper.findAll("tbody tr").length).toBe(1);
-    expect(wrapper.text()).toContain("Emergency Relief Supplies");
-    expect(wrapper.text()).not.toContain("Cash and Bank");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ search: "Relief" });
   });
 
-  it("filters accounts by account type", async () => {
+  it("emits filtersChange immediately on account type filter", async () => {
     const wrapper = mount(AccountsTable, {
       props: {
         accounts: mockAccounts,
@@ -70,15 +76,15 @@ describe("AccountsTable", () => {
     const select = wrapper.find("select.filter-select");
     await select.setValue("liability");
 
-    expect(wrapper.findAll("tbody tr").length).toBe(1);
-    expect(wrapper.text()).toContain("Accounts Payable");
-    expect(wrapper.text()).not.toContain("Cash and Bank");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ account_type: "liability" });
   });
 
-  it("shows empty state when no accounts match filters", async () => {
+  it("shows filter empty state when server returns zero matching accounts", async () => {
     const wrapper = mount(AccountsTable, {
       props: {
-        accounts: mockAccounts,
+        accounts: [],
       },
     });
 
@@ -87,6 +93,23 @@ describe("AccountsTable", () => {
 
     expect(wrapper.findAll("tbody tr").length).toBe(0);
     expect(wrapper.text()).toContain("No Accounts Found");
+    expect(wrapper.text()).toContain("No accounts match your current search and filter criteria.");
+  });
+
+  it("emits update:page when PaginationBar page changes", async () => {
+    const wrapper = mount(AccountsTable, {
+      props: {
+        accounts: mockAccounts,
+        page: 1,
+        pageSize: 2,
+        totalItems: 10,
+      },
+    });
+
+    const nextBtn = wrapper.find('button[aria-label="Next page"]');
+    await nextBtn.trigger("click");
+
+    expect(wrapper.emitted("update:page")).toEqual([[2]]);
   });
 
   it("emits openCreateAccount event when button clicked", async () => {

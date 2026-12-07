@@ -68,23 +68,28 @@ describe("RequisitionDetailView", () => {
         },
       ],
     });
-    vi.spyOn(procurementApi, "getOrders").mockResolvedValue([
-      {
-        id: "po-1",
-        order_number: "PO-2026-009",
-        vendor_id: "v-1",
-        vendor_name: "MedSupply Co",
-        requisition_id: "req-1",
-        requisition_number: "REQ-2026-001",
-        status: "issued",
-        currency: "USD",
-        total_amount: "1500.00",
-        payment_terms: "Net 30",
-        issued_at: "2026-05-02T10:00:00Z",
-        created_at: "2026-05-02T10:00:00Z",
-        item_count: 1,
-      },
-    ]);
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue({
+      count: 1,
+      limit: 500,
+      offset: 0,
+      results: [
+        {
+          id: "po-1",
+          order_number: "PO-2026-009",
+          vendor_id: "v-1",
+          vendor_name: "MedSupply Co",
+          requisition_id: "req-1",
+          requisition_number: "REQ-2026-001",
+          status: "issued",
+          currency: "USD",
+          total_amount: "1500.00",
+          payment_terms: "Net 30",
+          issued_at: "2026-05-02T10:00:00Z",
+          created_at: "2026-05-02T10:00:00Z",
+          item_count: 1,
+        },
+      ],
+    });
     vi.spyOn(procurementApi, "getRequisitionFulfillment").mockResolvedValue({
       requisition_id: "req-1",
       requisition_number: "REQ-2026-001",

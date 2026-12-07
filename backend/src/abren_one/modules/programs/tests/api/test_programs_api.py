@@ -58,9 +58,10 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["name"] == "Clean Water Project"
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["name"] == "Clean Water Project"
 
         # Detail program
         detail_resp = self.client.get(
@@ -102,8 +103,8 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        names = [p["name"] for p in list_resp.data]
+        assert isinstance(list_resp.data, dict)
+        names = [p["name"] for p in list_resp.data["results"]]
         assert "Confidential Org B Initiative" not in names
 
         # 2. Direct detail access to Org B's program as Org A returns 404 (Fail-closed §5.4)
@@ -154,10 +155,11 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["id"] == str(project_id)
-        assert list_resp.data[0]["name"] == "School Construction"
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["id"] == str(project_id)
+        assert list_resp.data["results"][0]["name"] == "School Construction"
 
         # Detail project
         detail_resp = self.client.get(
@@ -211,9 +213,10 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["id"] == str(activity_id)
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["id"] == str(activity_id)
 
         # Detail activity
         detail_resp = self.client.get(
@@ -332,11 +335,22 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_200_OK
-        assert isinstance(resp.data, list)
-        names = [p["name"] for p in resp.data]
+        assert isinstance(resp.data, dict)
+        assert resp.data["count"] == 2
+        names = [p["name"] for p in resp.data["results"]]
         assert "Program Alpha" in names
         assert "Program Gamma" in names
         assert "Program Beta" not in names
+
+        # Search filter
+        resp_search = self.client.get(
+            "/api/v1/programs/?search=Beta",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp_search.status_code == status.HTTP_200_OK
+        assert isinstance(resp_search.data, dict)
+        assert resp_search.data["count"] == 1
+        assert resp_search.data["results"][0]["name"] == "Program Beta"
 
         # Pagination: limit=1
         resp_paginated = self.client.get(
@@ -344,5 +358,8 @@ class TestProgramsAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_paginated.status_code == status.HTTP_200_OK
-        assert isinstance(resp_paginated.data, list)
-        assert len(resp_paginated.data) == 1
+        assert isinstance(resp_paginated.data, dict)
+        assert resp_paginated.data["count"] == 3
+        assert resp_paginated.data["limit"] == 1
+        assert resp_paginated.data["offset"] == 0
+        assert len(resp_paginated.data["results"]) == 1

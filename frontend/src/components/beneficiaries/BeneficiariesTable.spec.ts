@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import BeneficiariesTable from "./BeneficiariesTable.vue";
 import type { Beneficiary } from "@/types/beneficiary";
@@ -37,6 +37,10 @@ const mockBens: Beneficiary[] = [
 ];
 
 describe("BeneficiariesTable", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders list of beneficiaries", () => {
     const wrapper = mount(BeneficiariesTable, {
       props: {
@@ -49,7 +53,8 @@ describe("BeneficiariesTable", () => {
     expect(wrapper.findAll("tbody tr").length).toBe(2);
   });
 
-  it("filters beneficiaries by search query", async () => {
+  it("emits filtersChange on debounced search query", async () => {
+    vi.useFakeTimers();
     const wrapper = mount(BeneficiariesTable, {
       props: {
         beneficiaries: mockBens,
@@ -58,13 +63,14 @@ describe("BeneficiariesTable", () => {
 
     const searchInput = wrapper.find('input[type="search"]');
     await searchInput.setValue("Mohamed");
+    vi.advanceTimersByTime(300);
 
-    expect(wrapper.findAll("tbody tr").length).toBe(1);
-    expect(wrapper.text()).toContain("Mohamed Family");
-    expect(wrapper.text()).not.toContain("Amina Yusuf");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ search: "Mohamed" });
   });
 
-  it("filters beneficiaries by vulnerability level", async () => {
+  it("emits filtersChange immediately on vulnerability level filter", async () => {
     const wrapper = mount(BeneficiariesTable, {
       props: {
         beneficiaries: mockBens,
@@ -74,8 +80,9 @@ describe("BeneficiariesTable", () => {
     const select = wrapper.find("select.filter-select");
     await select.setValue("critical");
 
-    expect(wrapper.findAll("tbody tr").length).toBe(1);
-    expect(wrapper.text()).toContain("Mohamed Family");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ vulnerability_level: "critical" });
   });
 
   it("emits openRegister when Register Beneficiary button is clicked", async () => {

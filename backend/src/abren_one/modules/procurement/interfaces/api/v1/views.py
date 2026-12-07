@@ -127,16 +127,16 @@ from abren_one.modules.procurement.application.queries.get_vendor import (
     execute as get_vendor,
 )
 from abren_one.modules.procurement.application.queries.list_goods_receipts import (
-    execute as list_goods_receipts,
+    execute_paginated as list_goods_receipts,
 )
 from abren_one.modules.procurement.application.queries.list_purchase_orders import (
-    execute as list_purchase_orders,
+    execute_paginated as list_purchase_orders,
 )
 from abren_one.modules.procurement.application.queries.list_purchase_requisitions import (
-    execute as list_purchase_requisitions,
+    execute_paginated as list_purchase_requisitions,
 )
 from abren_one.modules.procurement.application.queries.list_vendors import (
-    execute as list_vendors,
+    execute_paginated as list_vendors,
 )
 from abren_one.modules.procurement.interfaces.api.v1.serializers import (
     CancelPurchaseOrderRequestSerializer,
@@ -146,24 +146,24 @@ from abren_one.modules.procurement.interfaces.api.v1.serializers import (
     DeactivateVendorRequestSerializer,
     GoodsReceiptDetailResponseSerializer,
     GoodsReceiptListQuerySerializer,
-    GoodsReceiptSummaryResponseSerializer,
     InspectGoodsReceiptRequestSerializer,
     OrderDeliveryPositionResponseSerializer,
+    PaginatedGoodsReceiptSummaryResponseSerializer,
+    PaginatedPurchaseOrderSummaryResponseSerializer,
+    PaginatedRequisitionSummaryResponseSerializer,
+    PaginatedVendorSummaryResponseSerializer,
     PurchaseOrderDetailResponseSerializer,
     PurchaseOrderListQuerySerializer,
-    PurchaseOrderSummaryResponseSerializer,
     RecordGoodsReceiptRequestSerializer,
     RejectRequisitionRequestSerializer,
     RequisitionDetailResponseSerializer,
     RequisitionFulfillmentResponseSerializer,
     RequisitionListQuerySerializer,
-    RequisitionSummaryResponseSerializer,
     UpdateDraftPurchaseOrderRequestSerializer,
     UpdateDraftRequisitionRequestSerializer,
     UpdateVendorRequestSerializer,
     VendorDetailResponseSerializer,
     VendorListQuerySerializer,
-    VendorSummaryResponseSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
 from abren_one.platform.common.context import build_execution_context
@@ -192,7 +192,7 @@ class VendorListCreateView(APIView):
     @extend_schema(
         tags=["Procurement"],
         parameters=[VendorListQuerySerializer],
-        responses={200: VendorSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedVendorSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -202,10 +202,11 @@ class VendorListCreateView(APIView):
             vendor_type=query["vendor_type"],
             is_active=query["is_active"],
             verification_status=query["verification_status"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = VendorSummaryResponseSerializer(vendors, many=True)
+        serializer = PaginatedVendorSummaryResponseSerializer(vendors)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -403,7 +404,7 @@ class RequisitionListCreateView(APIView):
     @extend_schema(
         tags=["Procurement"],
         parameters=[RequisitionListQuerySerializer],
-        responses={200: RequisitionSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedRequisitionSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -412,10 +413,11 @@ class RequisitionListCreateView(APIView):
             context=ctx,
             authorization_status=query["authorization_status"],
             requested_by=query["requested_by"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = RequisitionSummaryResponseSerializer(reqs, many=True)
+        serializer = PaginatedRequisitionSummaryResponseSerializer(reqs)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -776,7 +778,7 @@ class PurchaseOrderListCreateView(APIView):
     @extend_schema(
         tags=["Procurement"],
         parameters=[PurchaseOrderListQuerySerializer],
-        responses={200: PurchaseOrderSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedPurchaseOrderSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -785,10 +787,12 @@ class PurchaseOrderListCreateView(APIView):
             context=ctx,
             status=query["status"],
             vendor_id=query["vendor_id"],
+            requisition_id=query["requisition_id"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = PurchaseOrderSummaryResponseSerializer(orders, many=True)
+        serializer = PaginatedPurchaseOrderSummaryResponseSerializer(orders)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -1129,7 +1133,7 @@ class GoodsReceiptListCreateView(APIView):
     @extend_schema(
         tags=["Procurement"],
         parameters=[GoodsReceiptListQuerySerializer],
-        responses={200: GoodsReceiptSummaryResponseSerializer(many=True)},
+        responses={200: PaginatedGoodsReceiptSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
@@ -1137,10 +1141,12 @@ class GoodsReceiptListCreateView(APIView):
         grns = list_goods_receipts(
             context=ctx,
             purchase_order_id=query["purchase_order_id"],
+            inspection_state=query["inspection_state"],
+            search=query["search"],
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = GoodsReceiptSummaryResponseSerializer(grns, many=True)
+        serializer = PaginatedGoodsReceiptSummaryResponseSerializer(grns)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(

@@ -17,6 +17,17 @@ export type ApiResponse<
   ? R
   : never;
 
+export interface PaginatedResponse<T> {
+  count: number;
+  limit: number;
+  offset: number;
+  results: T[];
+}
+
+export function emptyPage<T>(limit = 25): PaginatedResponse<T> {
+  return { count: 0, limit, offset: 0, results: [] };
+}
+
 export type WithNumericFields<T, K extends keyof T> = Omit<T, K> & {
   [P in K]: T[P] extends string | undefined
     ? string | number | undefined

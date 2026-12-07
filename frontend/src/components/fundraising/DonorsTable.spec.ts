@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import DonorsTable from "./DonorsTable.vue";
 import type { Donor } from "@/types/fundraising";
@@ -27,6 +27,10 @@ const mockDonors: Donor[] = [
 ];
 
 describe("DonorsTable", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders list of donors", () => {
     const wrapper = mount(DonorsTable, {
       props: {
@@ -39,7 +43,8 @@ describe("DonorsTable", () => {
     expect(wrapper.findAll("tbody tr").length).toBe(2);
   });
 
-  it("filters donors by search query", async () => {
+  it("emits filtersChange on debounced search query", async () => {
+    vi.useFakeTimers();
     const wrapper = mount(DonorsTable, {
       props: {
         donors: mockDonors,
@@ -48,13 +53,14 @@ describe("DonorsTable", () => {
 
     const searchInput = wrapper.find('input[type="search"]');
     await searchInput.setValue("Jane");
+    vi.advanceTimersByTime(300);
 
-    expect(wrapper.findAll("tbody tr").length).toBe(1);
-    expect(wrapper.text()).toContain("Jane Doe");
-    expect(wrapper.text()).not.toContain("Oxfam Foundation");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ search: "Jane" });
   });
 
-  it("filters donors by type", async () => {
+  it("emits filtersChange immediately on donor type filter", async () => {
     const wrapper = mount(DonorsTable, {
       props: {
         donors: mockDonors,
@@ -64,8 +70,9 @@ describe("DonorsTable", () => {
     const select = wrapper.find("select.filter-select");
     await select.setValue("foundation");
 
-    expect(wrapper.findAll("tbody tr").length).toBe(1);
-    expect(wrapper.text()).toContain("Oxfam Foundation");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ donor_type: "foundation" });
   });
 
   it("emits openCreateDonor when Add Donor clicked", async () => {

@@ -1,18 +1,32 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { ArrowUpRight, Search } from "lucide-vue-next";
+import type { ListOrdersParams } from "@/api/modules/procurement";
 import type { PurchaseOrder } from "@/types/procurement";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
 
-const props = defineProps<{
-  purchaseOrders: PurchaseOrder[];
-}>();
+withDefaults(
+  defineProps<{
+    purchaseOrders: PurchaseOrder[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "create-order"): void;
@@ -20,32 +34,28 @@ const emit = defineEmits<{
   (e: "receive-delivery", order: PurchaseOrder): void;
   (e: "close-order", id: string): void;
   (e: "cancel-order", id: string): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListOrdersParams): void;
+  (e: "initialFilters", filters: ListOrdersParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedStatus = useUrlQueryParam("status", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredOrders = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
-  return props.purchaseOrders.filter((o) => {
-    const matchesSearch =
-      !q ||
-      o.order_number.toLowerCase().includes(q) ||
-      o.vendor_name.toLowerCase().includes(q);
-    const matchesStatus = selectedStatus.value === "all" || o.status === selectedStatus.value;
-    return matchesSearch && matchesStatus;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedStatus.value !== "all"
+);
 
-watch([searchQuery, selectedStatus], () => {
-  page.value = 1;
-});
-
-const pagedOrders = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredOrders.value.slice(start, start + pageSize.value);
+useServerFilters<ListOrdersParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    status: selectedStatus.value !== "all" ? selectedStatus.value : undefined,
+  }),
+  immediateSources: [selectedStatus],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -87,11 +97,11 @@ function openOrderDetail(id: string) {
       </button>
     </div>
 
-    <div v-if="filteredOrders.length === 0" class="empty-container py-4">
+    <div v-if="purchaseOrders.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Purchase Orders"
         :message="
-          purchaseOrders.length === 0
+          !hasActiveFilters
             ? 'No purchase orders created yet. Create an order against a verified vendor.'
             : 'No purchase orders match your search criteria.'
         "
@@ -113,7 +123,7 @@ function openOrderDetail(id: string) {
           </thead>
           <tbody>
             <tr
-              v-for="o in pagedOrders"
+              v-for="o in purchaseOrders"
               :key="o.id"
               class="group/row cursor-pointer"
               @click="handleRowClick($event, () => openOrderDetail(o.id))"
@@ -194,9 +204,11 @@ function openOrderDetail(id: string) {
       </div>
 
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredOrders.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? purchaseOrders.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

@@ -487,8 +487,9 @@ class TestProcurementToInventoryIntake:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert get_res.status_code == status.HTTP_200_OK
-        assert isinstance(get_res.data, list)
-        assert len(get_res.data) >= 1
+        assert isinstance(get_res.data, dict)
+        assert get_res.data["count"] >= 1
+        assert len(get_res.data["results"]) >= 1
 
         # POST intake
         post_payload = {

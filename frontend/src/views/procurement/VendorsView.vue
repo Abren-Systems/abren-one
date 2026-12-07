@@ -9,6 +9,8 @@ import CreateVendorModal from "@/components/procurement/CreateVendorModal.vue";
 
 const {
   vendors,
+  vendorsLoaded,
+  vendorsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -58,12 +60,20 @@ async function handleSubmit(payload: unknown) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="vendors.length === 0"
+    :is-empty="!vendorsLoaded && vendors.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <VendorsTable
       :vendors="vendors"
+      :page="vendorsPagination.page"
+      :page-size="vendorsPagination.pageSize"
+      :total-items="vendorsPagination.totalItems"
+      :is-loading="isLoading"
+      @update:page="vendorsPagination.setPage"
+      @update:page-size="vendorsPagination.setPageSize"
+      @filters-change="vendorsPagination.setFilters"
+      @initial-filters="vendorsPagination.initFilters"
       @create-vendor="openCreateModal"
       @deactivate-vendor="openDeactivateModal"
     />

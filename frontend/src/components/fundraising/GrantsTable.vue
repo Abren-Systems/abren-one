@@ -1,52 +1,60 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { Search, ArrowUpRight } from "lucide-vue-next";
+import type { ListGrantsParams } from "@/api/modules/fundraising";
 import type { Grant } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 import { handleRowClick } from "@/composables/useRowNavigation";
 
-const props = defineProps<{
-  grants: Grant[];
-  isLoading?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    grants: Grant[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "openCreateGrant"): void;
   (e: "awardGrant", grantId: string): void;
   (e: "activateGrant", grantId: string): void;
   (e: "closeGrant", grantId: string): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListGrantsParams): void;
+  (e: "initialFilters", filters: ListGrantsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedStatus = useUrlQueryParam("status", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredGrants = computed(() => {
-  return props.grants.filter((g) => {
-    const q = searchQuery.value.toLowerCase();
-    const matchesSearch =
-      g.title.toLowerCase().includes(q) ||
-      g.reference_code.toLowerCase().includes(q) ||
-      (g.donor_name || "").toLowerCase().includes(q);
-    const matchesStatus =
-      selectedStatus.value === "all" || g.status === selectedStatus.value;
-    return matchesSearch && matchesStatus;
-  });
-});
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim()) || selectedStatus.value !== "all"
+);
 
-watch([searchQuery, selectedStatus], () => {
-  page.value = 1;
-});
-
-const pagedGrants = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredGrants.value.slice(start, start + pageSize.value);
+useServerFilters<ListGrantsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    status: selectedStatus.value !== "all" ? selectedStatus.value : undefined,
+  }),
+  immediateSources: [selectedStatus],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -89,11 +97,11 @@ function openGrant(id: string) {
       </button>
     </div>
 
-    <div v-if="filteredGrants.length === 0" class="empty-container py-4">
+    <div v-if="grants.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Grants Found"
         :message="
-          grants.length === 0
+          !hasActiveFilters
             ? 'No institutional grants recorded yet. Register grant agreements to track funding windows and budgets.'
             : 'No grants match your search criteria.'
         "
@@ -115,7 +123,7 @@ function openGrant(id: string) {
           </thead>
           <tbody>
             <tr
-              v-for="g in pagedGrants"
+              v-for="g in grants"
               :key="g.id"
               class="group/row cursor-pointer"
               @click="handleRowClick($event, () => openGrant(g.id))"
@@ -177,9 +185,11 @@ function openGrant(id: string) {
       </table>
       </div>
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredGrants.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? grants.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

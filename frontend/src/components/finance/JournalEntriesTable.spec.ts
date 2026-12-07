@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import JournalEntriesTable from "./JournalEntriesTable.vue";
 import type { JournalEntry } from "@/types/finance";
@@ -27,6 +27,10 @@ const mockEntries: JournalEntry[] = [
 ];
 
 describe("JournalEntriesTable", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders journal entries and their lines", () => {
     const wrapper = mount(JournalEntriesTable, {
       props: {
@@ -41,7 +45,8 @@ describe("JournalEntriesTable", () => {
     expect(wrapper.findAll("tbody tr").length).toBe(2);
   });
 
-  it("filters journal entries by search query", async () => {
+  it("emits filtersChange on debounced search query", async () => {
+    vi.useFakeTimers();
     const wrapper = mount(JournalEntriesTable, {
       props: {
         journalEntries: mockEntries,
@@ -50,13 +55,14 @@ describe("JournalEntriesTable", () => {
 
     const searchInput = wrapper.find('input[type="search"]');
     await searchInput.setValue("Relief");
+    vi.advanceTimersByTime(300);
 
-    expect(wrapper.findAll("tbody tr").length).toBe(1);
-    expect(wrapper.text()).toContain("Relief Goods Purchase");
-    expect(wrapper.text()).not.toContain("Opening Bank Deposit");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ search: "Relief" });
   });
 
-  it("filters journal entries by status", async () => {
+  it("emits filtersChange immediately on status filter", async () => {
     const wrapper = mount(JournalEntriesTable, {
       props: {
         journalEntries: mockEntries,
@@ -66,9 +72,9 @@ describe("JournalEntriesTable", () => {
     const select = wrapper.find("select.filter-select");
     await select.setValue("draft");
 
-    expect(wrapper.findAll("tbody tr").length).toBe(1);
-    expect(wrapper.text()).toContain("JE-2026-0001");
-    expect(wrapper.text()).not.toContain("JE-2026-0002");
+    const emitted = wrapper.emitted("filtersChange");
+    expect(emitted).toBeTruthy();
+    expect(emitted!.at(-1)![0]).toMatchObject({ status: "draft" });
   });
 
   it("emits postEntry when Post to Ledger button is clicked", async () => {

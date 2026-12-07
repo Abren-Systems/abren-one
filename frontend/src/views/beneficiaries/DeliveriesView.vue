@@ -9,6 +9,8 @@ import RecordDeliveryModal from "@/components/beneficiaries/modals/RecordDeliver
 const {
   beneficiaries,
   deliveries,
+  deliveriesLoaded,
+  deliveriesPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -41,13 +43,20 @@ async function handleRecord(payload: RecordDeliveryPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="deliveries.length === 0"
+    :is-empty="!deliveriesLoaded && deliveries.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <DeliveriesTable
       :deliveries="deliveries"
+      :page="deliveriesPagination.page"
+      :page-size="deliveriesPagination.pageSize"
+      :total-items="deliveriesPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="deliveriesPagination.setPage"
+      @update:page-size="deliveriesPagination.setPageSize"
+      @filters-change="deliveriesPagination.setFilters"
+      @initial-filters="deliveriesPagination.initFilters"
       @open-record-delivery="openRecordModal"
     />
 

@@ -1,9 +1,17 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { parseApiError } from "@/api/client";
-import { procurementApi } from "@/api/modules/procurement";
+import {
+  procurementApi,
+  type ListGoodsReceiptsParams,
+  type ListOrdersParams,
+  type ListRequisitionsParams,
+  type ListVendorsParams,
+} from "@/api/modules/procurement";
+import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
+import { emptyPage } from "@/types/api";
 import type {
   GoodsReceiptNote,
   PurchaseOrder,
@@ -18,10 +26,8 @@ export function useProcurement(scope: ProcurementScope = "all") {
   const toastStore = useToastStore();
   const lookupsStore = useLookupsStore();
 
-  const vendors = ref<Vendor[]>([]);
-  const requisitions = ref<PurchaseRequisition[]>([]);
-  const orders = ref<PurchaseOrder[]>([]);
-  const goodsReceipts = ref<GoodsReceiptNote[]>([]);
+  const vendorLookups = ref<Vendor[]>([]);
+  const requisitionLookups = ref<PurchaseRequisition[]>([]);
 
   const selectedRequisition = ref<PurchaseRequisition | null>(null);
   const selectedOrder = ref<PurchaseOrder | null>(null);
@@ -32,52 +38,79 @@ export function useProcurement(scope: ProcurementScope = "all") {
   const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
+  const pageHooks = {
+    enabled: () => Boolean(tenantStore.currentOrganizationId),
+    onStart: () => {
+      isLoading.value = true;
+      errorMessage.value = null;
+      fieldErrors.value = {};
+    },
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, "Failed to load procurement data.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+    },
+    onFinally: () => {
+      isLoading.value = false;
+    },
+  };
+
+  const vendorList = usePaginatedList<Vendor, ListVendorsParams>(
+    (params) => procurementApi.getVendors(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const requisitionList = usePaginatedList<PurchaseRequisition, ListRequisitionsParams>(
+    (params) => procurementApi.getRequisitions(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const orderList = usePaginatedList<PurchaseOrder, ListOrdersParams>(
+    (params) => procurementApi.getOrders(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const receiptList = usePaginatedList<GoodsReceiptNote, ListGoodsReceiptsParams>(
+    (params) => procurementApi.getGoodsReceipts(params).catch(() => emptyPage()),
+    pageHooks
+  );
+
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
     errorMessage.value = null;
     fieldErrors.value = {};
 
-    const needVendors = scope === "all" || scope === "vendors" || scope === "orders";
-    const needRequisitions = scope === "all" || scope === "requisitions" || scope === "orders";
+    const needVendorTable = scope === "all" || scope === "vendors";
+    const needVendorLookups = scope === "orders";
+    const needRequisitionTable = scope === "all" || scope === "requisitions";
+    const needRequisitionLookups = scope === "orders";
     const needOrders = scope === "all" || scope === "orders";
     const needReceipts = scope === "all" || scope === "receipts";
 
     try {
-      const fetchVendors =
-        scope === "orders"
-          ? lookupsStore.resolve("vendors", () => procurementApi.getVendors().catch(() => []))
-          : procurementApi
-              .getVendors()
-              .catch(() => [])
-              .then((res) => {
-                lookupsStore.set("vendors", res);
-                return res;
-              });
-      const fetchRequisitions =
-        scope === "orders"
-          ? lookupsStore.resolve("requisitions", () =>
-              procurementApi.getRequisitions().catch(() => [])
+      const [vLookup, rLookup] = await Promise.all([
+        needVendorLookups
+          ? lookupsStore.resolve("vendors", () =>
+              procurementApi
+                .getVendors({ limit: 500 })
+                .then((r) => r.results)
+                .catch(() => [])
             )
-          : procurementApi
-              .getRequisitions()
-              .catch(() => [])
-              .then((res) => {
-                lookupsStore.set("requisitions", res);
-                return res;
-              });
-
-      const [vRes, rRes, oRes, grnRes] = await Promise.all([
-        needVendors ? fetchVendors : Promise.resolve(null),
-        needRequisitions ? fetchRequisitions : Promise.resolve(null),
-        needOrders ? procurementApi.getOrders().catch(() => []) : Promise.resolve(null),
-        needReceipts ? procurementApi.getGoodsReceipts().catch(() => []) : Promise.resolve(null),
+          : Promise.resolve(null),
+        needRequisitionLookups
+          ? lookupsStore.resolve("requisitions", () =>
+              procurementApi
+                .getRequisitions({ limit: 500 })
+                .then((r) => r.results)
+                .catch(() => [])
+            )
+          : Promise.resolve(null),
+        needVendorTable ? vendorList.load(true) : Promise.resolve(),
+        needRequisitionTable ? requisitionList.load(true) : Promise.resolve(),
+        needOrders ? orderList.load(true) : Promise.resolve(),
+        needReceipts ? receiptList.load(true) : Promise.resolve(),
       ]);
 
-      if (vRes !== null) vendors.value = vRes;
-      if (rRes !== null) requisitions.value = rRes;
-      if (oRes !== null) orders.value = oRes;
-      if (grnRes !== null) goodsReceipts.value = grnRes;
+      if (vLookup !== null) vendorLookups.value = vLookup;
+      if (rLookup !== null) requisitionLookups.value = rLookup;
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load procurement data.");
       errorMessage.value = parsed.message;
@@ -254,6 +287,10 @@ export function useProcurement(scope: ProcurementScope = "all") {
   watch(
     () => tenantStore.currentOrganizationId,
     () => {
+      vendorList.resetPage();
+      requisitionList.resetPage();
+      orderList.resetPage();
+      receiptList.resetPage();
       loadData();
     }
   );
@@ -265,10 +302,18 @@ export function useProcurement(scope: ProcurementScope = "all") {
   }
 
   return {
-    vendors,
-    requisitions,
-    orders,
-    goodsReceipts,
+    vendors: scope === "orders" ? vendorLookups : vendorList.items,
+    vendorsLoaded: vendorList.hasLoaded,
+    vendorsPagination: vendorList.pagination,
+    requisitions: scope === "orders" ? requisitionLookups : requisitionList.items,
+    requisitionsLoaded: requisitionList.hasLoaded,
+    requisitionsPagination: requisitionList.pagination,
+    orders: orderList.items,
+    ordersLoaded: orderList.hasLoaded,
+    ordersPagination: orderList.pagination,
+    goodsReceipts: receiptList.items,
+    goodsReceiptsLoaded: receiptList.hasLoaded,
+    goodsReceiptsPagination: receiptList.pagination,
     selectedRequisition,
     selectedOrder,
     selectedGrn,

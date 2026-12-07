@@ -1,9 +1,15 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { parseApiError } from "@/api/client";
-import { financeApi } from "@/api/modules/finance";
+import {
+  financeApi,
+  type ListAccountsParams,
+  type ListJournalEntriesParams,
+} from "@/api/modules/finance";
+import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
+import { emptyPage } from "@/types/api";
 import type {
   Account,
   CreateAccountPayload,
@@ -19,8 +25,7 @@ export function useFinance(scope: FinanceScope = "all") {
   const toastStore = useToastStore();
   const lookupsStore = useLookupsStore();
 
-  const accounts = ref<Account[]>([]);
-  const journalEntries = ref<JournalEntry[]>([]);
+  const accountLookups = ref<Account[]>([]);
   const trialBalance = ref<TrialBalance | null>(null);
   const selectedEntry = ref<JournalEntry | null>(null);
 
@@ -29,36 +34,60 @@ export function useFinance(scope: FinanceScope = "all") {
   const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
+  const pageHooks = {
+    enabled: () => Boolean(tenantStore.currentOrganizationId),
+    onStart: () => {
+      isLoading.value = true;
+      errorMessage.value = null;
+      fieldErrors.value = {};
+    },
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, "Failed to load financial records.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+      toastStore.error(errorMessage.value);
+    },
+    onFinally: () => {
+      isLoading.value = false;
+    },
+  };
+
+  const accountList = usePaginatedList<Account, ListAccountsParams>(
+    (params) => financeApi.getAccounts(params).catch(() => emptyPage()),
+    pageHooks
+  );
+  const entryList = usePaginatedList<JournalEntry, ListJournalEntriesParams>(
+    (params) => financeApi.getJournalEntries(params).catch(() => emptyPage()),
+    pageHooks
+  );
+
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
     errorMessage.value = null;
     fieldErrors.value = {};
 
-    const needAccounts = scope === "all" || scope === "accounts" || scope === "entries";
+    const needAccountTable = scope === "all" || scope === "accounts";
+    const needAccountLookups = scope === "entries";
     const needEntries = scope === "all" || scope === "entries";
     const needTrialBalance = scope === "all" || scope === "trial_balance";
 
     try {
-      const fetchAccounts =
-        scope === "entries"
-          ? lookupsStore.resolve("accounts", () => financeApi.getAccounts().catch(() => []))
-          : financeApi
-              .getAccounts()
-              .catch(() => [])
-              .then((res) => {
-                lookupsStore.set("accounts", res);
-                return res;
-              });
-
-      const [accsRes, entriesRes, tbRes] = await Promise.all([
-        needAccounts ? fetchAccounts : Promise.resolve(null),
-        needEntries ? financeApi.getJournalEntries().catch(() => []) : Promise.resolve(null),
+      const [accLookupRes, , , tbRes] = await Promise.all([
+        needAccountLookups
+          ? lookupsStore.resolve("accounts", () =>
+              financeApi
+                .getAccounts({ limit: 500 })
+                .then((r) => r.results)
+                .catch(() => [])
+            )
+          : Promise.resolve(null),
+        needAccountTable ? accountList.load(true) : Promise.resolve(),
+        needEntries ? entryList.load(true) : Promise.resolve(),
         needTrialBalance ? financeApi.getTrialBalance().catch(() => null) : Promise.resolve(undefined),
       ]);
 
-      if (accsRes !== null) accounts.value = accsRes;
-      if (entriesRes !== null) journalEntries.value = entriesRes;
+      if (accLookupRes !== null) accountLookups.value = accLookupRes;
       if (tbRes !== undefined) trialBalance.value = tbRes;
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load financial records.");
@@ -142,6 +171,8 @@ export function useFinance(scope: FinanceScope = "all") {
   watch(
     () => tenantStore.currentOrganizationId,
     () => {
+      accountList.resetPage();
+      entryList.resetPage();
       loadData();
     }
   );
@@ -153,8 +184,12 @@ export function useFinance(scope: FinanceScope = "all") {
   }
 
   return {
-    accounts,
-    journalEntries,
+    accounts: scope === "entries" ? accountLookups : accountList.items,
+    accountsLoaded: accountList.hasLoaded,
+    accountsPagination: accountList.pagination,
+    journalEntries: entryList.items,
+    journalEntriesLoaded: entryList.hasLoaded,
+    journalEntriesPagination: entryList.pagination,
     trialBalance,
     selectedEntry,
     isLoading,

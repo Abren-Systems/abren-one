@@ -73,14 +73,16 @@ async function loadOrderDetail() {
   isLoading.value = true;
   errorMessage.value = null;
   try {
-    const [orderRes, posRes, receiptRes] = await Promise.all([
+    const [orderRes, posRes, receiptPage] = await Promise.all([
       procurementApi.getOrder(orderId.value),
       procurementApi.getOrderDeliveryPosition(orderId.value).catch(() => null),
-      procurementApi.getGoodsReceipts({ purchase_order_id: orderId.value }).catch(() => []),
+      procurementApi
+        .getGoodsReceipts({ purchase_order_id: orderId.value, limit: 500 })
+        .catch(() => null),
     ]);
     order.value = orderRes;
     deliveryPosition.value = posRes;
-    receipts.value = Array.isArray(receiptRes) ? receiptRes : [];
+    receipts.value = Array.isArray(receiptPage?.results) ? receiptPage.results : [];
   } catch (err: unknown) {
     errorMessage.value = parseApiError(err, "Failed to load purchase order.").message;
   } finally {

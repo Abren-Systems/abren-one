@@ -1,6 +1,12 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { parseApiError } from "@/api/client";
-import { inventoryApi } from "@/api/modules/inventory";
+import {
+  inventoryApi,
+  type ListBalancesParams,
+  type ListItemsParams,
+  type ListLedgerEntriesParams,
+} from "@/api/modules/inventory";
+import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
@@ -27,10 +33,8 @@ export function useInventory(scope: InventoryScope = "all") {
   const lookupsStore = useLookupsStore();
 
   const categories = ref<ItemCategory[]>([]);
-  const items = ref<ItemSummary[]>([]);
-  const warehouses = ref<WarehouseSummary[]>([]);
-  const balances = ref<StockBalance[]>([]);
-  const ledgerEntries = ref<StockLedgerEntry[]>([]);
+  const itemLookups = ref<ItemSummary[]>([]);
+  const warehouseLookups = ref<WarehouseSummary[]>([]);
   const reorderAlerts = ref<ReorderAlert[]>([]);
   const expiringBatches = ref<ExpiringBatchAlert[]>([]);
   const pendingGrns = ref<PendingGRN[]>([]);
@@ -45,6 +49,36 @@ export function useInventory(scope: InventoryScope = "all") {
   const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
+  const pageHooks = {
+    enabled: () => Boolean(tenantStore.currentOrganizationId),
+    onStart: () => {
+      isLoading.value = true;
+      errorMessage.value = null;
+      fieldErrors.value = {};
+    },
+    onError: (err: unknown) => {
+      const parsed = parseApiError(err, "Failed to load inventory data.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+    },
+    onFinally: () => {
+      isLoading.value = false;
+    },
+  };
+
+  const itemList = usePaginatedList<ItemSummary, ListItemsParams>(
+    (params) => inventoryApi.getItems(params),
+    pageHooks
+  );
+  const balanceList = usePaginatedList<StockBalance, ListBalancesParams>(
+    (params) => inventoryApi.getBalances(params),
+    pageHooks
+  );
+  const ledgerList = usePaginatedList<StockLedgerEntry, ListLedgerEntriesParams>(
+    (params) => inventoryApi.getLedgerEntries(params),
+    pageHooks
+  );
+
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
@@ -52,8 +86,8 @@ export function useInventory(scope: InventoryScope = "all") {
     fieldErrors.value = {};
 
     const needCategories = scope === "all" || scope === "items";
-    const needItems =
-      scope === "all" || scope === "items" || scope === "balances" || scope === "movements";
+    const needItemTable = scope === "all" || scope === "items";
+    const needItemLookups = scope === "balances" || scope === "movements";
     const needWarehouses =
       scope === "all" || scope === "warehouses" || scope === "balances" || scope === "movements";
     const needBalances = scope === "all" || scope === "balances";
@@ -61,45 +95,40 @@ export function useInventory(scope: InventoryScope = "all") {
     const needAlerts = scope === "all" || scope === "balances";
 
     try {
-      const fetchCategories = inventoryApi.getCategories().then((res) => {
-        lookupsStore.set("categories", Array.isArray(res) ? res : []);
-        return res;
+      const fetchCategories = inventoryApi.getCategories({ limit: 500 }).then((res) => {
+        const list = Array.isArray(res?.results) ? res.results : [];
+        lookupsStore.set("categories", list);
+        return list;
       });
-      const fetchItems =
-        scope === "balances" || scope === "movements"
-          ? lookupsStore.resolve("items", async () => {
-              const res = await inventoryApi.getItems();
-              return Array.isArray(res) ? res : [];
-            })
-          : inventoryApi.getItems().then((res) => {
-              lookupsStore.set("items", Array.isArray(res) ? res : []);
-              return res;
-            });
+      const fetchItemLookups = lookupsStore.resolve("items", async () => {
+        const res = await inventoryApi.getItems({ limit: 200 });
+        return Array.isArray(res?.results) ? res.results : [];
+      });
       const fetchWarehouses =
         scope === "balances" || scope === "movements"
           ? lookupsStore.resolve("warehouses", async () => {
-              const res = await inventoryApi.getWarehouses();
-              return Array.isArray(res) ? res : [];
+              const res = await inventoryApi.getWarehouses({ limit: 200 });
+              return Array.isArray(res?.results) ? res.results : [];
             })
-          : inventoryApi.getWarehouses().then((res) => {
-              lookupsStore.set("warehouses", Array.isArray(res) ? res : []);
-              return res;
+          : inventoryApi.getWarehouses({ limit: 200 }).then((res) => {
+              const list = Array.isArray(res?.results) ? res.results : [];
+              lookupsStore.set("warehouses", list);
+              return list;
             });
 
-      const [catRes, itemRes, whRes, balRes, ledgerRes, alertsRes] = await Promise.all([
+      const [catRes, itemLookupRes, whRes, , , alertsRes] = await Promise.all([
         needCategories ? fetchCategories : Promise.resolve(null),
-        needItems ? fetchItems : Promise.resolve(null),
+        needItemLookups ? fetchItemLookups : Promise.resolve(null),
         needWarehouses ? fetchWarehouses : Promise.resolve(null),
-        needBalances ? inventoryApi.getBalances() : Promise.resolve(null),
-        needLedger ? inventoryApi.getLedgerEntries() : Promise.resolve(null),
+        needItemTable ? itemList.load(true) : Promise.resolve(),
+        needBalances ? balanceList.load(true) : Promise.resolve(),
         needAlerts ? inventoryApi.getAlerts() : Promise.resolve(null),
+        needLedger ? ledgerList.load(true) : Promise.resolve(),
       ]);
 
-      if (catRes !== null) categories.value = Array.isArray(catRes) ? catRes : [];
-      if (itemRes !== null) items.value = Array.isArray(itemRes) ? itemRes : [];
-      if (whRes !== null) warehouses.value = Array.isArray(whRes) ? whRes : [];
-      if (balRes !== null) balances.value = Array.isArray(balRes) ? balRes : [];
-      if (ledgerRes !== null) ledgerEntries.value = Array.isArray(ledgerRes) ? ledgerRes : [];
+      if (catRes !== null) categories.value = catRes;
+      if (itemLookupRes !== null) itemLookups.value = itemLookupRes;
+      if (whRes !== null) warehouseLookups.value = whRes;
       if (alertsRes !== null) {
         reorderAlerts.value = Array.isArray(alertsRes?.reorder_alerts)
           ? alertsRes.reorder_alerts
@@ -119,7 +148,8 @@ export function useInventory(scope: InventoryScope = "all") {
 
   async function loadPendingGrns() {
     try {
-      pendingGrns.value = await inventoryApi.getPendingGrns();
+      const res = await inventoryApi.getPendingGrns({ limit: 500 });
+      pendingGrns.value = Array.isArray(res?.results) ? res.results : [];
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load pending GRNs.");
       errorMessage.value = parsed.message;
@@ -313,6 +343,9 @@ export function useInventory(scope: InventoryScope = "all") {
   watch(
     () => tenantStore.currentOrganizationId,
     () => {
+      itemList.resetPage();
+      balanceList.resetPage();
+      ledgerList.resetPage();
       loadData();
     }
   );
@@ -325,10 +358,16 @@ export function useInventory(scope: InventoryScope = "all") {
 
   return {
     categories,
-    items,
-    warehouses,
-    balances,
-    ledgerEntries,
+    items: scope === "balances" || scope === "movements" ? itemLookups : itemList.items,
+    itemsLoaded: itemList.hasLoaded,
+    itemsPagination: itemList.pagination,
+    warehouses: warehouseLookups,
+    balances: balanceList.items,
+    balancesLoaded: balanceList.hasLoaded,
+    balancesPagination: balanceList.pagination,
+    ledgerEntries: ledgerList.items,
+    ledgerEntriesLoaded: ledgerList.hasLoaded,
+    ledgerEntriesPagination: ledgerList.pagination,
     reorderAlerts,
     expiringBatches,
     pendingGrns,

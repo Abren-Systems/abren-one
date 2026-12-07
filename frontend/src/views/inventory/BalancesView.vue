@@ -11,6 +11,8 @@ const {
   items,
   warehouses,
   balances,
+  balancesLoaded,
+  balancesPagination,
   reorderAlerts,
   expiringBatches,
   pendingGrns,
@@ -68,7 +70,7 @@ async function handleOpeningSubmit(payload: { endpoint: string; data: Record<str
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="balances.length === 0 && warehouses.length === 0"
+    :is-empty="!balancesLoaded && balances.length === 0 && warehouses.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
@@ -115,7 +117,18 @@ async function handleOpeningSubmit(payload: { endpoint: string; data: Record<str
       </button>
     </template>
 
-    <StockBalancesTable :balances="balances" :warehouses="warehouses" />
+    <StockBalancesTable
+      :balances="balances"
+      :warehouses="warehouses"
+      :page="balancesPagination.page"
+      :page-size="balancesPagination.pageSize"
+      :total-items="balancesPagination.totalItems"
+      :is-loading="isLoading"
+      @update:page="balancesPagination.setPage"
+      @update:page-size="balancesPagination.setPageSize"
+      @filters-change="balancesPagination.setFilters"
+      @initial-filters="balancesPagination.initFilters"
+    />
 
     <StockMovementModal
       :show="showOpeningStockModal"

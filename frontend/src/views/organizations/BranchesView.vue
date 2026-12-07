@@ -6,8 +6,17 @@ import PageShell from "@/components/common/PageShell.vue";
 import BranchesTable from "@/components/organizations/BranchesTable.vue";
 import CreateBranchModal from "@/components/organizations/modals/CreateBranchModal.vue";
 
-const { branches, isLoading, errorMessage, fieldErrors, successMessage, createBranch, clearMessages } =
-  useOrganizations("branches");
+const {
+  branches,
+  branchesLoaded,
+  branchesPagination,
+  isLoading,
+  errorMessage,
+  fieldErrors,
+  successMessage,
+  createBranch,
+  clearMessages,
+} = useOrganizations("branches");
 
 const showCreate = ref(false);
 
@@ -33,13 +42,20 @@ async function handleCreate(payload: CreateBranchPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="branches.length === 0"
+    :is-empty="!branchesLoaded && branches.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <BranchesTable
       :branches="branches"
+      :page="branchesPagination.page"
+      :page-size="branchesPagination.pageSize"
+      :total-items="branchesPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="branchesPagination.setPage"
+      @update:page-size="branchesPagination.setPageSize"
+      @filters-change="branchesPagination.setFilters"
+      @initial-filters="branchesPagination.initFilters"
       @open-create-branch="openCreate"
     />
 

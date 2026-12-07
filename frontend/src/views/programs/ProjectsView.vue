@@ -9,6 +9,8 @@ import CreateProjectModal from "@/components/programs/modals/CreateProjectModal.
 const {
   programs,
   projects,
+  projectsLoaded,
+  projectsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -41,14 +43,21 @@ async function handleCreate(payload: CreateProjectPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="projects.length === 0"
+    :is-empty="!projectsLoaded && projects.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <ProjectsTable
       :projects="projects"
       :programs="programs"
+      :page="projectsPagination.page"
+      :page-size="projectsPagination.pageSize"
+      :total-items="projectsPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="projectsPagination.setPage"
+      @update:page-size="projectsPagination.setPageSize"
+      @filters-change="projectsPagination.setFilters"
+      @initial-filters="projectsPagination.initFilters"
       @open-create-project="openCreateModal"
     />
 

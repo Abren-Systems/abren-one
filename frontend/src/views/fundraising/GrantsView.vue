@@ -10,6 +10,8 @@ import CreateGrantModal from "@/components/fundraising/modals/CreateGrantModal.v
 const {
   donors,
   grants,
+  grantsLoaded,
+  grantsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -72,13 +74,20 @@ async function confirmClose() {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="grants.length === 0"
+    :is-empty="!grantsLoaded && grants.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <GrantsTable
       :grants="grants"
+      :page="grantsPagination.page"
+      :page-size="grantsPagination.pageSize"
+      :total-items="grantsPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="grantsPagination.setPage"
+      @update:page-size="grantsPagination.setPageSize"
+      @filters-change="grantsPagination.setFilters"
+      @initial-filters="grantsPagination.initFilters"
       @open-create-grant="openCreateModal"
       @award-grant="handleAward"
       @activate-grant="handleActivate"

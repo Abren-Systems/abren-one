@@ -1,18 +1,22 @@
 from rest_framework import serializers
 
-from abren_one.platform.common.query_params import PaginationQuerySerializer
+from abren_one.platform.common.query_params import (
+    SearchPaginationQuerySerializer,
+    make_paginated_serializer,
+)
 
 
-class ProgramListQuerySerializer(PaginationQuerySerializer):
+class ProgramListQuerySerializer(SearchPaginationQuerySerializer):
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
-class ProjectListQuerySerializer(PaginationQuerySerializer):
+class ProjectListQuerySerializer(SearchPaginationQuerySerializer):
     program_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
-class ActivityListQuerySerializer(PaginationQuerySerializer):
+class ActivityListQuerySerializer(SearchPaginationQuerySerializer):
+    program_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     project_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
@@ -127,3 +131,8 @@ class ActivityDetailResponseSerializer(serializers.Serializer):
     name = serializers.CharField()
     status = serializers.CharField()
     due_date = serializers.DateField(allow_null=True, required=False)
+
+
+PaginatedProgramSummaryResponseSerializer = make_paginated_serializer(ProgramSummaryResponseSerializer)
+PaginatedProjectSummaryResponseSerializer = make_paginated_serializer(ProjectSummaryResponseSerializer)
+PaginatedActivitySummaryResponseSerializer = make_paginated_serializer(ActivitySummaryResponseSerializer)

@@ -1,52 +1,62 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { Search } from "lucide-vue-next";
+import type { ListVendorsParams } from "@/api/modules/procurement";
 import type { Vendor } from "@/types/procurement";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-const props = defineProps<{
-  vendors: Vendor[];
-}>();
+withDefaults(
+  defineProps<{
+    vendors: Vendor[];
+    page?: number;
+    pageSize?: number;
+    totalItems?: number;
+    isLoading?: boolean;
+  }>(),
+  {
+    page: 1,
+    pageSize: 25,
+    totalItems: undefined,
+    isLoading: false,
+  }
+);
 
 const emit = defineEmits<{
   (e: "create-vendor"): void;
   (e: "deactivate-vendor", vendor: Vendor): void;
+  (e: "update:page", page: number): void;
+  (e: "update:pageSize", size: number): void;
+  (e: "filtersChange", filters: ListVendorsParams): void;
+  (e: "initialFilters", filters: ListVendorsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
 const selectedType = useUrlQueryParam("type", "all");
 const selectedStatus = useUrlQueryParam("status", "all");
-const page = ref(1);
-const pageSize = ref(25);
 
-const filteredVendors = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
-  return props.vendors.filter((v) => {
-    const matchesSearch =
-      !q ||
-      v.name.toLowerCase().includes(q) ||
-      (v.tax_id || "").toLowerCase().includes(q) ||
-      (v.contact_name || "").toLowerCase().includes(q) ||
-      (v.email || "").toLowerCase().includes(q);
-    const matchesType = selectedType.value === "all" || v.vendor_type === selectedType.value;
-    const matchesStatus =
-      selectedStatus.value === "all" ||
-      (selectedStatus.value === "active" ? v.is_active : !v.is_active);
-    return matchesSearch && matchesType && matchesStatus;
-  });
-});
+const hasActiveFilters = computed(
+  () =>
+    Boolean(searchQuery.value.trim()) ||
+    selectedType.value !== "all" ||
+    selectedStatus.value !== "all"
+);
 
-watch([searchQuery, selectedType, selectedStatus], () => {
-  page.value = 1;
-});
-
-const pagedVendors = computed(() => {
-  const start = (page.value - 1) * pageSize.value;
-  return filteredVendors.value.slice(start, start + pageSize.value);
+useServerFilters<ListVendorsParams>({
+  getFilters: () => ({
+    search: searchQuery.value.trim() || undefined,
+    vendor_type: selectedType.value !== "all" ? selectedType.value : undefined,
+    is_active:
+      selectedStatus.value === "all" ? undefined : selectedStatus.value === "active",
+  }),
+  immediateSources: [selectedType, selectedStatus],
+  debouncedSources: [searchQuery],
+  onInitial: (f) => emit("initialFilters", f),
+  onEmit: (f) => emit("filtersChange", f),
 });
 
 const { can } = usePermissions();
@@ -87,11 +97,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredVendors.length === 0" class="empty-container py-4">
+    <div v-if="vendors.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Vendors Found"
         :message="
-          vendors.length === 0
+          !hasActiveFilters
             ? 'No commercial vendors registered yet. Add approved vendors to create purchase orders.'
             : 'No vendors match your search criteria.'
         "
@@ -113,7 +123,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="v in pagedVendors" :key="v.id">
+            <tr v-for="v in vendors" :key="v.id">
               <td><strong>{{ v.name }}</strong></td>
               <td class="capitalize">{{ v.vendor_type }}</td>
               <td class="code-cell">{{ v.tax_id || "—" }}</td>
@@ -139,9 +149,11 @@ const { can } = usePermissions();
       </div>
 
       <PaginationBar
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :total-items="filteredVendors.length"
+        :page="page"
+        :page-size="pageSize"
+        :total-items="totalItems ?? vendors.length"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
       />
     </div>
   </div>

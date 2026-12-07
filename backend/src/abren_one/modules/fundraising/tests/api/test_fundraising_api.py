@@ -67,9 +67,10 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["id"] == donor_id
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["id"] == donor_id
 
     def test_create_and_get_grant(self) -> None:
         donor = Donor.objects.create(
@@ -189,10 +190,11 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 1
-        assert list_resp.data[0]["id"] == donation_id
-        assert list_resp.data[0]["donor_name"] == "Individual Supporter"
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 1
+        assert len(list_resp.data["results"]) == 1
+        assert list_resp.data["results"][0]["id"] == donation_id
+        assert list_resp.data["results"][0]["donor_name"] == "Individual Supporter"
 
     def test_cross_tenant_donor_isolation(self) -> None:
         """Negative cross-tenant test (§5.6):
@@ -223,8 +225,9 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 0
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 0
+        assert len(list_resp.data["results"]) == 0
 
     def test_cross_tenant_grant_isolation(self) -> None:
         """Negative cross-tenant test (§5.6):
@@ -264,8 +267,9 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 0
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 0
+        assert len(list_resp.data["results"]) == 0
 
         # 2. Directly retrieving Org B grant via Org A context returns 404
         detail_resp = self.client.get(
@@ -308,8 +312,9 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
-        assert isinstance(list_resp.data, list)
-        assert len(list_resp.data) == 0
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] == 0
+        assert len(list_resp.data["results"]) == 0
 
     def test_missing_tenant_header_fails_closed(self) -> None:
         """Fail closed when X-Organization-ID header is missing (§5.4)."""
@@ -377,9 +382,20 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp.status_code == status.HTTP_200_OK
-        assert isinstance(resp.data, list)
-        assert len(resp.data) == 1
-        assert resp.data[0]["name"] == "Donor Org 1"
+        assert isinstance(resp.data, dict)
+        assert resp.data["count"] == 1
+        assert len(resp.data["results"]) == 1
+        assert resp.data["results"][0]["name"] == "Donor Org 1"
+
+        # Search filter
+        resp_search = self.client.get(
+            "/api/v1/fundraising/donors/?search=Indiv",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp_search.status_code == status.HTTP_200_OK
+        assert isinstance(resp_search.data, dict)
+        assert resp_search.data["count"] == 1
+        assert resp_search.data["results"][0]["name"] == "Donor Indiv 1"
 
         # Pagination
         resp_pag = self.client.get(
@@ -387,5 +403,8 @@ class TestFundraisingAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_pag.status_code == status.HTTP_200_OK
-        assert isinstance(resp_pag.data, list)
-        assert len(resp_pag.data) == 2
+        assert isinstance(resp_pag.data, dict)
+        assert resp_pag.data["count"] == 3
+        assert resp_pag.data["limit"] == 2
+        assert resp_pag.data["offset"] == 0
+        assert len(resp_pag.data["results"]) == 2

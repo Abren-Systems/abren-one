@@ -8,6 +8,8 @@ import CreateDonorModal from "@/components/fundraising/modals/CreateDonorModal.v
 
 const {
   donors,
+  donorsLoaded,
+  donorsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -40,13 +42,20 @@ async function handleCreate(payload: CreateDonorPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="donors.length === 0"
+    :is-empty="!donorsLoaded && donors.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
     <DonorsTable
       :donors="donors"
+      :page="donorsPagination.page"
+      :page-size="donorsPagination.pageSize"
+      :total-items="donorsPagination.totalItems"
       :is-loading="isLoading"
+      @update:page="donorsPagination.setPage"
+      @update:page-size="donorsPagination.setPageSize"
+      @filters-change="donorsPagination.setFilters"
+      @initial-filters="donorsPagination.initFilters"
       @open-create-donor="openCreateModal"
     />
 

@@ -34,14 +34,12 @@ async function loadGrantDetail() {
   isLoading.value = true;
   errorMessage.value = null;
   try {
-    const [grantRes, allDonations] = await Promise.all([
+    const [grantRes, donationsPage] = await Promise.all([
       fundraisingApi.getGrant(grantId.value),
-      fundraisingApi.getDonations().catch(() => []),
+      fundraisingApi.getDonations({ grant_id: grantId.value, limit: 500 }).catch(() => null),
     ]);
     grant.value = grantRes;
-    donations.value = (Array.isArray(allDonations) ? allDonations : []).filter(
-      (d) => d.grant_id === grantId.value
-    );
+    donations.value = Array.isArray(donationsPage?.results) ? donationsPage.results : [];
   } catch (err: unknown) {
     errorMessage.value = parseApiError(err, "Failed to load grant details.").message;
   } finally {
