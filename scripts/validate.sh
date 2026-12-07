@@ -42,6 +42,9 @@ echo "==> 11. Frontend build"
 echo "==> 12. Frontend E2E tests"
 (cd frontend && pnpm run test:e2e)
 
+echo "==> 13. Live-backend E2E smoke tests"
+./scripts/run_live_e2e.sh
+
 echo "=============================================================================="
-echo " All 12 validation gates passed successfully! "
+echo " All 13 validation gates passed successfully! "
 echo "=============================================================================="

@@ -85,6 +85,9 @@ jobs:
       - name: Frontend E2E tests
         run: cd frontend && pnpm run test:e2e
 
+      - name: Live-backend E2E smoke tests
+        run: ./scripts/run_live_e2e.sh
+
   docker-build:
     name: Docker Image Builds & Compose Check
     runs-on: ubuntu-latest
