@@ -12,12 +12,18 @@ const {
   donations,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   recordDonation,
   clearMessages,
 } = useFundraising("donations");
 
 const showRecordModal = ref(false);
+
+function openRecordModal() {
+  clearMessages();
+  showRecordModal.value = true;
+}
 
 async function handleRecord(payload: RecordDonationPayload) {
   try {
@@ -43,7 +49,7 @@ async function handleRecord(payload: RecordDonationPayload) {
     <DonationsTable
       :donations="donations"
       :is-loading="isLoading"
-      @open-record-donation="showRecordModal = true"
+      @open-record-donation="openRecordModal"
     />
 
     <RecordDonationModal
@@ -51,6 +57,8 @@ async function handleRecord(payload: RecordDonationPayload) {
       :donors="donors"
       :grants="grants"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showRecordModal = false"
       @create="handleRecord"
     />

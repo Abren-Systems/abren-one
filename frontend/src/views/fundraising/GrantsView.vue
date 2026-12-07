@@ -12,6 +12,7 @@ const {
   grants,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   createGrant,
   awardGrant,
@@ -22,6 +23,11 @@ const {
 
 const showCreateModal = ref(false);
 const grantIdPendingClose = ref<string | null>(null);
+
+function openCreateModal() {
+  clearMessages();
+  showCreateModal.value = true;
+}
 
 async function handleCreate(payload: CreateGrantPayload) {
   try {
@@ -73,7 +79,7 @@ async function confirmClose() {
     <GrantsTable
       :grants="grants"
       :is-loading="isLoading"
-      @open-create-grant="showCreateModal = true"
+      @open-create-grant="openCreateModal"
       @award-grant="handleAward"
       @activate-grant="handleActivate"
       @close-grant="grantIdPendingClose = $event"
@@ -83,6 +89,8 @@ async function confirmClose() {
       :open="showCreateModal"
       :donors="donors"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateModal = false"
       @create="handleCreate"
     />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import type { GoodsReceiptNote } from "@/types/procurement";
 
 interface InspectionLine {
@@ -16,6 +17,8 @@ const props = defineProps<{
   show: boolean;
   grn: GoodsReceiptNote | null;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -71,12 +74,15 @@ function onSubmit() {
     :show="show"
     :title="`Inspection & Reconciliation — ${grn?.receipt_number || ''}`"
     max-width="740px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form id="inspect-grn-form" @submit.prevent="onSubmit">
       <p class="text-sm text-muted mb-4">
         Accepted + Rejected quantities must exactly equal the received physical count.
       </p>
+
+      <FormFieldError :error="fieldErrors?.inspections" />
 
       <div class="overflow-x-auto border border-default rounded-md">
         <table class="data-table">
@@ -103,7 +109,9 @@ function onSubmit() {
                   :max="line.quantity_received"
                   required
                   class="form-input max-w-20 text-right"
+                  :class="{ 'border-error!': fieldErrors?.[`inspections[${idx}].quantity_accepted`] }"
                 />
+                <FormFieldError :error="fieldErrors?.[`inspections[${idx}].quantity_accepted`]" />
               </td>
               <td class="text-right">
                 <input
@@ -113,7 +121,9 @@ function onSubmit() {
                   :max="line.quantity_received"
                   required
                   class="form-input max-w-20 text-right"
+                  :class="{ 'border-error!': fieldErrors?.[`inspections[${idx}].quantity_rejected`] }"
                 />
+                <FormFieldError :error="fieldErrors?.[`inspections[${idx}].quantity_rejected`]" />
               </td>
               <td>
                 <input
@@ -121,8 +131,10 @@ function onSubmit() {
                   type="text"
                   placeholder="Required if rejected"
                   class="form-input"
+                  :class="{ 'border-error!': fieldErrors?.[`inspections[${idx}].rejection_reason`] }"
                   :required="line.quantity_rejected > 0"
                 />
+                <FormFieldError :error="fieldErrors?.[`inspections[${idx}].rejection_reason`]" />
               </td>
             </tr>
           </tbody>

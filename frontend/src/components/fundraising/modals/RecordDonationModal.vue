@@ -2,12 +2,15 @@
 import { ref, watch } from "vue";
 import type { Donor, Grant, RecordDonationPayload } from "@/types/fundraising";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   donors: Donor[];
   grants?: Grant[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -51,16 +54,23 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Record Donation" @close="emit('close')">
+  <ModalDialog :show="open" title="Record Donation" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="don-donor">Donor *</label>
-        <select id="don-donor" v-model="donorId" class="form-select" required>
+        <select
+          id="don-donor"
+          v-model="donorId"
+          class="form-select"
+          :class="{ 'border-error!': fieldErrors?.donor_id }"
+          required
+        >
           <option value="" disabled>Select Donor</option>
           <option v-for="d in donors" :key="d.id" :value="d.id">
             {{ d.name }} ({{ d.donor_type }})
           </option>
         </select>
+        <FormFieldError :error="fieldErrors?.donor_id" />
       </div>
 
       <div class="form-row">
@@ -75,29 +85,44 @@ function handleSubmit() {
             placeholder="e.g. 25000.00"
             required
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.amount }"
           />
+          <FormFieldError :error="fieldErrors?.amount" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-35">
           <label class="form-label" for="don-curr">Currency</label>
-          <select id="don-curr" v-model="currency" class="form-select">
+          <select
+            id="don-curr"
+            v-model="currency"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.currency }"
+          >
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
             <option value="GBP">GBP</option>
             <option value="ETB">ETB</option>
           </select>
+          <FormFieldError :error="fieldErrors?.currency" />
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group mb-0 flex-1 min-w-35">
           <label class="form-label" for="don-method">Payment Channel *</label>
-          <select id="don-method" v-model="paymentMethod" class="form-select" required>
+          <select
+            id="don-method"
+            v-model="paymentMethod"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.payment_method }"
+            required
+          >
             <option value="bank_transfer">Direct Bank Transfer</option>
             <option value="cash">Cash / Petty</option>
             <option value="check">Bank Check</option>
             <option value="online">Online / Wire</option>
           </select>
+          <FormFieldError :error="fieldErrors?.payment_method" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-35">
@@ -108,18 +133,26 @@ function handleSubmit() {
             type="text"
             placeholder="e.g. WIRE-849202"
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.reference }"
           />
+          <FormFieldError :error="fieldErrors?.reference" />
         </div>
       </div>
 
       <div class="form-group mb-0" v-if="grants && grants.length > 0">
         <label class="form-label" for="don-grant">Linked Grant (Optional)</label>
-        <select id="don-grant" v-model="grantId" class="form-select">
+        <select
+          id="don-grant"
+          v-model="grantId"
+          class="form-select"
+          :class="{ 'border-error!': fieldErrors?.grant_id }"
+        >
           <option value="">None (Unrestricted General Contribution)</option>
           <option v-for="g in grants" :key="g.id" :value="g.id">
             {{ g.title }} ({{ g.reference_code }})
           </option>
         </select>
+        <FormFieldError :error="fieldErrors?.grant_id" />
       </div>
 
       <div class="modal-actions">

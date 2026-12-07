@@ -1,4 +1,5 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
+import { parseApiError } from "@/api/client";
 import { procurementApi } from "@/api/modules/procurement";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
@@ -28,12 +29,14 @@ export function useProcurement(scope: ProcurementScope = "all") {
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
+  const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
 
     const needVendors = scope === "all" || scope === "vendors" || scope === "orders";
     const needRequisitions = scope === "all" || scope === "requisitions" || scope === "orders";
@@ -76,233 +79,184 @@ export function useProcurement(scope: ProcurementScope = "all") {
       if (oRes !== null) orders.value = oRes;
       if (grnRes !== null) goodsReceipts.value = grnRes;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to load procurement data.";
+      const parsed = parseApiError(err, "Failed to load procurement data.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
     } finally {
       isLoading.value = false;
     }
   }
 
-  async function createVendor(data: unknown) {
+  async function runAction<T>(
+    action: () => Promise<T>,
+    successMsg: string,
+    fallbackError: string,
+    notifyToast = false
+  ): Promise<T> {
     isLoading.value = true;
+    errorMessage.value = null;
+    fieldErrors.value = {};
+    successMessage.value = null;
+
     try {
-      const res = await procurementApi.createVendor(data);
-      lookupsStore.invalidate("vendors");
-      successMessage.value = "Vendor registered successfully.";
-      toastStore.success(successMessage.value);
+      const res = await action();
+      successMessage.value = successMsg;
+      if (notifyToast) toastStore.success(successMessage.value);
       await loadData();
       return res;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to create vendor.";
-      toastStore.error(errorMessage.value);
+      const parsed = parseApiError(err, fallbackError);
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+      if (notifyToast) toastStore.error(errorMessage.value);
       throw err;
     } finally {
       isLoading.value = false;
     }
+  }
+
+  function createVendor(data: unknown) {
+    return runAction(
+      async () => {
+        const res = await procurementApi.createVendor(data);
+        lookupsStore.invalidate("vendors");
+        return res;
+      },
+      "Vendor registered successfully.",
+      "Failed to create vendor.",
+      true
+    );
   }
 
   async function deactivateVendor(vendorId: string) {
-    isLoading.value = true;
-    try {
-      await procurementApi.deactivateVendor(vendorId);
-      lookupsStore.invalidate("vendors");
-      successMessage.value = "Vendor deactivated.";
-      toastStore.success(successMessage.value);
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to deactivate vendor.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      async () => {
+        await procurementApi.deactivateVendor(vendorId);
+        lookupsStore.invalidate("vendors");
+      },
+      "Vendor deactivated.",
+      "Failed to deactivate vendor.",
+      true
+    );
   }
 
-  async function createRequisition(data: unknown) {
-    isLoading.value = true;
-    try {
-      const res = await procurementApi.createRequisition(data);
-      lookupsStore.invalidate("requisitions");
-      successMessage.value = "Requisition created.";
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to create requisition.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function createRequisition(data: unknown) {
+    return runAction(
+      async () => {
+        const res = await procurementApi.createRequisition(data);
+        lookupsStore.invalidate("requisitions");
+        return res;
+      },
+      "Requisition created.",
+      "Failed to create requisition.",
+      true
+    );
   }
 
   async function submitRequisition(id: string) {
-    isLoading.value = true;
-    try {
-      await procurementApi.submitRequisition(id);
-      lookupsStore.invalidate("requisitions");
-      successMessage.value = "Requisition submitted for approval.";
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to submit requisition.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      async () => {
+        await procurementApi.submitRequisition(id);
+        lookupsStore.invalidate("requisitions");
+      },
+      "Requisition submitted for approval.",
+      "Failed to submit requisition."
+    );
   }
 
   async function approveRequisition(id: string) {
-    isLoading.value = true;
-    try {
-      await procurementApi.approveRequisition(id);
-      lookupsStore.invalidate("requisitions");
-      successMessage.value = "Requisition approved.";
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to approve requisition.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      async () => {
+        await procurementApi.approveRequisition(id);
+        lookupsStore.invalidate("requisitions");
+      },
+      "Requisition approved.",
+      "Failed to approve requisition."
+    );
   }
 
   async function rejectRequisition(id: string, reason: string) {
-    isLoading.value = true;
-    try {
-      await procurementApi.rejectRequisition(id, reason);
-      lookupsStore.invalidate("requisitions");
-      successMessage.value = "Requisition rejected.";
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to reject requisition.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      async () => {
+        await procurementApi.rejectRequisition(id, reason);
+        lookupsStore.invalidate("requisitions");
+      },
+      "Requisition rejected.",
+      "Failed to reject requisition."
+    );
   }
 
   async function returnRequisition(id: string) {
-    isLoading.value = true;
-    try {
-      await procurementApi.returnRequisition(id);
-      lookupsStore.invalidate("requisitions");
-      successMessage.value = "Requisition returned to draft.";
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to return requisition.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      async () => {
+        await procurementApi.returnRequisition(id);
+        lookupsStore.invalidate("requisitions");
+      },
+      "Requisition returned to draft.",
+      "Failed to return requisition."
+    );
   }
 
-  async function createOrder(data: unknown) {
-    isLoading.value = true;
-    try {
-      const res = await procurementApi.createOrder(data);
-      successMessage.value = "Purchase Order created.";
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to create purchase order.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function createOrder(data: unknown) {
+    return runAction(
+      () => procurementApi.createOrder(data),
+      "Purchase Order created.",
+      "Failed to create purchase order."
+    );
   }
 
   async function issueOrder(id: string) {
-    isLoading.value = true;
-    try {
-      await procurementApi.issueOrder(id);
-      successMessage.value = "Purchase Order issued to vendor.";
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to issue purchase order.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      () => procurementApi.issueOrder(id),
+      "Purchase Order issued to vendor.",
+      "Failed to issue purchase order."
+    );
   }
 
   async function cancelOrder(id: string, reason: string) {
-    isLoading.value = true;
-    try {
-      await procurementApi.cancelOrder(id, reason);
-      successMessage.value = "Purchase Order cancelled.";
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to cancel purchase order.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      () => procurementApi.cancelOrder(id, reason),
+      "Purchase Order cancelled.",
+      "Failed to cancel purchase order."
+    );
   }
 
   async function closeOrder(id: string) {
-    isLoading.value = true;
-    try {
-      await procurementApi.closeOrder(id);
-      successMessage.value = "Purchase Order closed.";
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to close purchase order.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      () => procurementApi.closeOrder(id),
+      "Purchase Order closed.",
+      "Failed to close purchase order."
+    );
   }
 
-  async function createGoodsReceipt(data: unknown) {
-    isLoading.value = true;
-    try {
-      const res = await procurementApi.createGoodsReceipt(data);
-      successMessage.value = "Goods Receipt recorded.";
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to record goods receipt.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function createGoodsReceipt(data: unknown) {
+    return runAction(
+      () => procurementApi.createGoodsReceipt(data),
+      "Goods Receipt recorded.",
+      "Failed to record goods receipt."
+    );
   }
 
   async function inspectGoodsReceipt(id: string, data: unknown) {
-    isLoading.value = true;
-    try {
-      await procurementApi.inspectGoodsReceipt(id, data);
-      successMessage.value = "Goods Receipt inspected.";
-      await loadData();
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to inspect goods receipt.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    await runAction(
+      () => procurementApi.inspectGoodsReceipt(id, data),
+      "Goods Receipt inspected.",
+      "Failed to inspect goods receipt."
+    );
   }
 
   function clearMessages() {
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
   }
 
-  watch(() => tenantStore.currentOrganizationId, () => {
-    loadData();
-  });
+  watch(
+    () => tenantStore.currentOrganizationId,
+    () => {
+      loadData();
+    }
+  );
 
   if (getCurrentInstance()) {
     onMounted(() => {
@@ -311,7 +265,6 @@ export function useProcurement(scope: ProcurementScope = "all") {
   }
 
   return {
-    // State
     vendors,
     requisitions,
     orders,
@@ -321,9 +274,8 @@ export function useProcurement(scope: ProcurementScope = "all") {
     selectedGrn,
     isLoading,
     errorMessage,
+    fieldErrors,
     successMessage,
-
-    // Actions
     loadData,
     createVendor,
     deactivateVendor,

@@ -1,4 +1,5 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
+import { parseApiError } from "@/api/client";
 import { fundraisingApi } from "@/api/modules/fundraising";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
@@ -25,12 +26,14 @@ export function useFundraising(scope: FundraisingScope = "all") {
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
+  const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
 
     const needDonors =
       scope === "all" || scope === "donors" || scope === "grants" || scope === "donations";
@@ -68,29 +71,35 @@ export function useFundraising(scope: FundraisingScope = "all") {
       if (g !== null) grants.value = g;
       if (don !== null) donations.value = don;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to load fundraising data.";
+      const parsed = parseApiError(err, "Failed to load fundraising data.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
     } finally {
       isLoading.value = false;
     }
   }
 
-  async function createDonor(data: CreateDonorPayload) {
+  async function runMutation<T>(
+    action: () => Promise<T>,
+    successMsg: string,
+    fallbackError: string
+  ): Promise<T> {
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
 
     try {
-      const res = await fundraisingApi.createDonor(data);
-      lookupsStore.invalidate("donors");
-      successMessage.value = `Donor "${data.name}" added successfully.`;
+      const res = await action();
+      successMessage.value = successMsg;
       toastStore.success(successMessage.value);
       await loadData();
       return res;
     } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to add donor.";
+      const parsed = parseApiError(err, fallbackError);
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
       throw err;
     } finally {
@@ -98,117 +107,77 @@ export function useFundraising(scope: FundraisingScope = "all") {
     }
   }
 
-  async function createGrant(data: CreateGrantPayload) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
-
-    try {
-      const res = await fundraisingApi.createGrant(data);
-      lookupsStore.invalidate("grants");
-      successMessage.value = `Grant "${data.title}" registered successfully.`;
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to register grant.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function createDonor(data: CreateDonorPayload) {
+    return runMutation(
+      async () => {
+        const res = await fundraisingApi.createDonor(data);
+        lookupsStore.invalidate("donors");
+        return res;
+      },
+      `Donor "${data.name}" added successfully.`,
+      "Failed to add donor."
+    );
   }
 
-  async function awardGrant(id: string, notes?: string) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
-
-    try {
-      const res = await fundraisingApi.awardGrant(id, notes);
-      lookupsStore.invalidate("grants");
-      successMessage.value = "Grant awarded successfully.";
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to award grant.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function createGrant(data: CreateGrantPayload) {
+    return runMutation(
+      async () => {
+        const res = await fundraisingApi.createGrant(data);
+        lookupsStore.invalidate("grants");
+        return res;
+      },
+      `Grant "${data.title}" registered successfully.`,
+      "Failed to register grant."
+    );
   }
 
-  async function activateGrant(id: string, notes?: string) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
-
-    try {
-      const res = await fundraisingApi.activateGrant(id, notes);
-      lookupsStore.invalidate("grants");
-      successMessage.value = "Grant activated for program implementation.";
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to activate grant.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function awardGrant(id: string, notes?: string) {
+    return runMutation(
+      async () => {
+        const res = await fundraisingApi.awardGrant(id, notes);
+        lookupsStore.invalidate("grants");
+        return res;
+      },
+      "Grant awarded successfully.",
+      "Failed to award grant."
+    );
   }
 
-  async function closeGrant(id: string, reason?: string) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
-
-    try {
-      const res = await fundraisingApi.closeGrant(id, reason);
-      lookupsStore.invalidate("grants");
-      successMessage.value = "Grant closed successfully.";
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to close grant.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function activateGrant(id: string, notes?: string) {
+    return runMutation(
+      async () => {
+        const res = await fundraisingApi.activateGrant(id, notes);
+        lookupsStore.invalidate("grants");
+        return res;
+      },
+      "Grant activated for program implementation.",
+      "Failed to activate grant."
+    );
   }
 
-  async function recordDonation(data: RecordDonationPayload) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
+  function closeGrant(id: string, reason?: string) {
+    return runMutation(
+      async () => {
+        const res = await fundraisingApi.closeGrant(id, reason);
+        lookupsStore.invalidate("grants");
+        return res;
+      },
+      "Grant closed successfully.",
+      "Failed to close grant."
+    );
+  }
 
-    try {
-      const res = await fundraisingApi.recordDonation(data);
-      successMessage.value = "Donation contribution recorded successfully.";
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to record donation.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function recordDonation(data: RecordDonationPayload) {
+    return runMutation(
+      () => fundraisingApi.recordDonation(data),
+      "Donation contribution recorded successfully.",
+      "Failed to record donation."
+    );
   }
 
   function clearMessages() {
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
   }
 
@@ -231,6 +200,7 @@ export function useFundraising(scope: FundraisingScope = "all") {
     donations,
     isLoading,
     errorMessage,
+    fieldErrors,
     successMessage,
     loadData,
     createDonor,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import type { PurchaseRequisition, Vendor } from "@/types/procurement";
 
 interface OrderFormLine {
@@ -16,6 +17,8 @@ const props = defineProps<{
   vendors: Vendor[];
   requisitions: PurchaseRequisition[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -98,22 +101,33 @@ function onSubmit() {
     :show="show"
     title="New Purchase Order"
     max-width="700px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form id="create-po-form" @submit.prevent="onSubmit">
       <div class="form-row">
         <div class="form-group flex-2 min-w-50">
           <label class="form-label">Supplier / Vendor</label>
-          <select v-model="vendorId" required class="form-select">
+          <select
+            v-model="vendorId"
+            required
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.vendor_id }"
+          >
             <option value="" disabled>Select supplier</option>
             <option v-for="v in vendors" :key="v.id" :value="v.id">
               {{ v.name }} ({{ v.default_currency }})
             </option>
           </select>
+          <FormFieldError :error="fieldErrors?.vendor_id" />
         </div>
         <div class="form-group flex-1 min-w-45">
           <label class="form-label">Against Requisition (Optional)</label>
-          <select v-model="requisitionId" class="form-select">
+          <select
+            v-model="requisitionId"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.requisition_id }"
+          >
             <option value="">None (Direct Order)</option>
             <option
               v-for="r in requisitions.filter((r) => r.authorization_status === 'approved')"
@@ -123,6 +137,7 @@ function onSubmit() {
               {{ r.requisition_number }} - {{ r.title }}
             </option>
           </select>
+          <FormFieldError :error="fieldErrors?.requisition_id" />
         </div>
       </div>
 
@@ -134,38 +149,56 @@ function onSubmit() {
           </button>
         </div>
 
-        <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-center">
-          <input
-            v-model="line.description"
-            type="text"
-            required
-            placeholder="Description"
-            class="form-input flex-2"
-          />
-          <input
-            v-model.number="line.quantity"
-            type="number"
-            min="1"
-            required
-            placeholder="Qty"
-            class="form-input flex-1"
-          />
-          <input
-            v-model="line.unit"
-            type="text"
-            required
-            placeholder="Unit"
-            class="form-input flex-1"
-          />
-          <input
-            v-model.number="line.unit_price"
-            type="number"
-            min="0"
-            step="0.01"
-            required
-            placeholder="Unit Price"
-            class="form-input flex-1"
-          />
+        <FormFieldError :error="fieldErrors?.items" />
+
+        <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-start">
+          <div class="flex-2">
+            <input
+              v-model="line.description"
+              type="text"
+              required
+              placeholder="Description"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`items[${idx}].description`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`items[${idx}].description`]" />
+          </div>
+          <div class="flex-1">
+            <input
+              v-model.number="line.quantity"
+              type="number"
+              min="1"
+              required
+              placeholder="Qty"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`items[${idx}].quantity`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`items[${idx}].quantity`]" />
+          </div>
+          <div class="flex-1">
+            <input
+              v-model="line.unit"
+              type="text"
+              required
+              placeholder="Unit"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`items[${idx}].unit`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`items[${idx}].unit`]" />
+          </div>
+          <div class="flex-1">
+            <input
+              v-model.number="line.unit_price"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              placeholder="Unit Price"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`items[${idx}].unit_price`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`items[${idx}].unit_price`]" />
+          </div>
           <button
             v-if="lines.length > 1"
             type="button"
@@ -180,11 +213,24 @@ function onSubmit() {
       <div class="form-row">
         <div class="form-group flex-1 min-w-28">
           <label class="form-label">Currency</label>
-          <input v-model="currency" type="text" maxlength="3" class="form-input" />
+          <input
+            v-model="currency"
+            type="text"
+            maxlength="3"
+            class="form-input"
+            :class="{ 'border-error!': fieldErrors?.currency }"
+          />
+          <FormFieldError :error="fieldErrors?.currency" />
         </div>
         <div class="form-group flex-1 min-w-45">
           <label class="form-label">Expected Delivery Date</label>
-          <input v-model="deliveryDate" type="date" class="form-input" />
+          <input
+            v-model="deliveryDate"
+            type="date"
+            class="form-input"
+            :class="{ 'border-error!': fieldErrors?.expected_delivery_date }"
+          />
+          <FormFieldError :error="fieldErrors?.expected_delivery_date" />
         </div>
       </div>
 
@@ -195,7 +241,9 @@ function onSubmit() {
           type="text"
           placeholder="Warehouse / Branch Address"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.delivery_address }"
         />
+        <FormFieldError :error="fieldErrors?.delivery_address" />
       </div>
     </form>
 

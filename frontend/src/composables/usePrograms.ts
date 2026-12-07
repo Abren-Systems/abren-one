@@ -1,4 +1,5 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
+import { parseApiError } from "@/api/client";
 import { programsApi } from "@/api/modules/programs";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
@@ -25,12 +26,14 @@ export function usePrograms(scope: ProgramsScope = "all") {
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
+  const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
 
     const needPrograms = scope === "all" || scope === "programs" || scope === "projects";
     const needProjects = scope === "all" || scope === "projects" || scope === "activities";
@@ -40,17 +43,23 @@ export function usePrograms(scope: ProgramsScope = "all") {
       const fetchPrograms =
         scope === "projects"
           ? lookupsStore.resolve("programs", () => programsApi.getPrograms().catch(() => []))
-          : programsApi.getPrograms().catch(() => []).then((res) => {
-              lookupsStore.set("programs", res);
-              return res;
-            });
+          : programsApi
+              .getPrograms()
+              .catch(() => [])
+              .then((res) => {
+                lookupsStore.set("programs", res);
+                return res;
+              });
       const fetchProjects =
         scope === "activities"
           ? lookupsStore.resolve("projects", () => programsApi.getProjects().catch(() => []))
-          : programsApi.getProjects().catch(() => []).then((res) => {
-              lookupsStore.set("projects", res);
-              return res;
-            });
+          : programsApi
+              .getProjects()
+              .catch(() => [])
+              .then((res) => {
+                lookupsStore.set("projects", res);
+                return res;
+              });
 
       const [progRes, projRes, actRes] = await Promise.all([
         needPrograms ? fetchPrograms : Promise.resolve(null),
@@ -61,29 +70,35 @@ export function usePrograms(scope: ProgramsScope = "all") {
       if (projRes !== null) projects.value = projRes;
       if (actRes !== null) activities.value = actRes;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to load program hierarchy.";
+      const parsed = parseApiError(err, "Failed to load program hierarchy.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
     } finally {
       isLoading.value = false;
     }
   }
 
-  async function createProgram(payload: CreateProgramPayload) {
+  async function runMutation<T>(
+    action: () => Promise<T>,
+    successMsg: string,
+    fallbackError: string
+  ): Promise<T> {
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
 
     try {
-      const res = await programsApi.createProgram(payload);
-      lookupsStore.invalidate("programs");
-      successMessage.value = `Program "${payload.name}" created successfully.`;
+      const res = await action();
+      successMessage.value = successMsg;
       toastStore.success(successMessage.value);
       await loadData();
       return res;
     } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to create program.";
+      const parsed = parseApiError(err, fallbackError);
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
       throw err;
     } finally {
@@ -91,51 +106,41 @@ export function usePrograms(scope: ProgramsScope = "all") {
     }
   }
 
-  async function createProject(payload: CreateProjectPayload) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
-
-    try {
-      const res = await programsApi.createProject(payload);
-      lookupsStore.invalidate("projects");
-      successMessage.value = `Project "${payload.name}" created successfully.`;
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to create project.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function createProgram(payload: CreateProgramPayload) {
+    return runMutation(
+      async () => {
+        const res = await programsApi.createProgram(payload);
+        lookupsStore.invalidate("programs");
+        return res;
+      },
+      `Program "${payload.name}" created successfully.`,
+      "Failed to create program."
+    );
   }
 
-  async function createActivity(payload: CreateActivityPayload) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
+  function createProject(payload: CreateProjectPayload) {
+    return runMutation(
+      async () => {
+        const res = await programsApi.createProject(payload);
+        lookupsStore.invalidate("projects");
+        return res;
+      },
+      `Project "${payload.name}" created successfully.`,
+      "Failed to create project."
+    );
+  }
 
-    try {
-      const res = await programsApi.createActivity(payload);
-      successMessage.value = `Activity "${payload.name}" created successfully.`;
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to create activity.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function createActivity(payload: CreateActivityPayload) {
+    return runMutation(
+      () => programsApi.createActivity(payload),
+      `Activity "${payload.name}" created successfully.`,
+      "Failed to create activity."
+    );
   }
 
   function clearMessages() {
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
   }
 
@@ -158,6 +163,7 @@ export function usePrograms(scope: ProgramsScope = "all") {
     activities,
     isLoading,
     errorMessage,
+    fieldErrors,
     successMessage,
     loadData,
     createProgram,

@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { useProcurement } from "@/composables/useProcurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import RequisitionsTable from "@/components/procurement/RequisitionsTable.vue";
 import CreateRequisitionModal from "@/components/procurement/modals/CreateRequisitionModal.vue";
 
@@ -10,6 +11,7 @@ const {
   requisitions,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   createRequisition,
   submitRequisition,
@@ -23,7 +25,13 @@ const isCreating = ref(false);
 const reqPendingRejectId = ref<string | null>(null);
 const rejectReason = ref("");
 
+function openCreateModal() {
+  clearMessages();
+  isCreating.value = true;
+}
+
 function openRejectModal(id: string) {
+  clearMessages();
   reqPendingRejectId.value = id;
   rejectReason.value = "";
 }
@@ -62,7 +70,7 @@ async function handleSubmit(payload: unknown) {
   >
     <RequisitionsTable
       :requisitions="requisitions"
-      @create-requisition="isCreating = true"
+      @create-requisition="openCreateModal"
       @submit-requisition="submitRequisition"
       @approve-requisition="approveRequisition"
       @reject-requisition="openRejectModal"
@@ -72,6 +80,8 @@ async function handleSubmit(payload: unknown) {
     <CreateRequisitionModal
       :show="isCreating"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="isCreating = false"
       @submit="handleSubmit"
     />
@@ -80,6 +90,7 @@ async function handleSubmit(payload: unknown) {
       :show="!!reqPendingRejectId"
       title="Reject Purchase Requisition"
       max-width="460px"
+      :error-message="errorMessage"
       @close="reqPendingRejectId = null"
     >
       <form @submit.prevent="confirmReject" class="modal-form">
@@ -89,11 +100,13 @@ async function handleSubmit(payload: unknown) {
             id="req-reject-reason"
             v-model="rejectReason"
             class="form-textarea"
+            :class="{ 'border-error!': fieldErrors?.reason || fieldErrors?.rejection_reason }"
             rows="3"
             required
             placeholder="Explain why this requisition is being rejected..."
             :disabled="isLoading"
           />
+          <FormFieldError :error="fieldErrors?.reason || fieldErrors?.rejection_reason" />
         </div>
         <div class="modal-actions">
           <button

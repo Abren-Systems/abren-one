@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useFinance } from "./useFinance";
+import { ApiError } from "@/api/client";
 import { financeApi } from "@/api/modules/finance";
 import { useTenantStore } from "@/stores/tenant";
 import type { TrialBalance } from "@/types/finance";
@@ -146,13 +147,33 @@ describe("useFinance composable", () => {
     expect(finance.successMessage.value).toBe("Journal entry reversed with offsetting entry.");
   });
 
-  it("clears messages on call", () => {
+  it("populates fieldErrors on ApiError and clears messages on call", async () => {
+    vi.spyOn(financeApi, "createAccount").mockRejectedValue(
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Account validation failed.",
+        details: [{ field: "code", message: "Duplicate account code.", code: "unique" }],
+      })
+    );
+
     const finance = useFinance();
-    finance.errorMessage.value = "An error occurred";
+    await expect(
+      finance.createAccount({
+        code: "1010",
+        name: "Cash",
+        account_type: "asset",
+        currency: "USD",
+      })
+    ).rejects.toThrow();
+
+    expect(finance.errorMessage.value).toBe("Account validation failed.");
+    expect(finance.fieldErrors.value).toEqual({ code: "Duplicate account code." });
+
     finance.successMessage.value = "Success!";
     finance.clearMessages();
 
     expect(finance.errorMessage.value).toBeNull();
     expect(finance.successMessage.value).toBeNull();
+    expect(finance.fieldErrors.value).toEqual({});
   });
 });

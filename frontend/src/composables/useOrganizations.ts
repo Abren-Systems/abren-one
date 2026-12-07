@@ -1,4 +1,5 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
+import { parseApiError } from "@/api/client";
 import { organizationsApi } from "@/api/modules/organizations";
 import type {
   AddMemberPayload,
@@ -21,12 +22,14 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
+  const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
 
     const needBranches = scope === "all" || scope === "branches";
     const needDepartments = scope === "all" || scope === "departments";
@@ -42,65 +45,23 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
       if (deptRes !== null) departments.value = deptRes;
       if (memberRes !== null) members.value = memberRes;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to load organizational data.";
+      const parsed = parseApiError(err, "Failed to load organizational data.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
     } finally {
       isLoading.value = false;
     }
   }
 
-  async function createBranch(payload: CreateBranchPayload) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
-
-    try {
-      const res = await organizationsApi.createBranch(payload);
-      successMessage.value = `Branch "${payload.name}" created successfully.`;
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value =
-        error?.data?.detail || error.message || "Failed to create branch.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  async function createDepartment(payload: CreateDepartmentPayload) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
-
-    try {
-      const res = await organizationsApi.createDepartment(payload);
-      successMessage.value = `Department "${payload.name}" created successfully.`;
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value =
-        error?.data?.detail || error.message || "Failed to create department.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  async function runMemberAction<T>(
+  async function runAction<T>(
     action: () => Promise<T>,
     successMsg: string,
     fallbackError: string
   ): Promise<T> {
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
 
     try {
@@ -110,8 +71,9 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
       await loadData();
       return res;
     } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || fallbackError;
+      const parsed = parseApiError(err, fallbackError);
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
       throw err;
     } finally {
@@ -119,8 +81,24 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
     }
   }
 
+  function createBranch(payload: CreateBranchPayload) {
+    return runAction(
+      () => organizationsApi.createBranch(payload),
+      `Branch "${payload.name}" created successfully.`,
+      "Failed to create branch."
+    );
+  }
+
+  function createDepartment(payload: CreateDepartmentPayload) {
+    return runAction(
+      () => organizationsApi.createDepartment(payload),
+      `Department "${payload.name}" created successfully.`,
+      "Failed to create department."
+    );
+  }
+
   function addMember(payload: AddMemberPayload) {
-    return runMemberAction(
+    return runAction(
       () => organizationsApi.addMember(payload),
       "Member added to organization.",
       "Failed to add member."
@@ -128,7 +106,7 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
   }
 
   function activateMember(membershipId: string) {
-    return runMemberAction(
+    return runAction(
       () => organizationsApi.activateMember(membershipId),
       "Membership activated.",
       "Failed to activate membership."
@@ -136,7 +114,7 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
   }
 
   function suspendMember(membershipId: string) {
-    return runMemberAction(
+    return runAction(
       () => organizationsApi.suspendMember(membershipId),
       "Membership suspended.",
       "Failed to suspend membership."
@@ -144,7 +122,7 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
   }
 
   function revokeMember(membershipId: string) {
-    return runMemberAction(
+    return runAction(
       () => organizationsApi.revokeMember(membershipId),
       "Membership revoked.",
       "Failed to revoke membership."
@@ -153,6 +131,7 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
 
   function clearMessages() {
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
   }
 
@@ -175,6 +154,7 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
     members,
     isLoading,
     errorMessage,
+    fieldErrors,
     successMessage,
     loadData,
     createBranch,

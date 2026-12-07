@@ -6,14 +6,23 @@ import PageShell from "@/components/common/PageShell.vue";
 import BranchesTable from "@/components/organizations/BranchesTable.vue";
 import CreateBranchModal from "@/components/organizations/modals/CreateBranchModal.vue";
 
-const { branches, isLoading, errorMessage, successMessage, createBranch, clearMessages } =
+const { branches, isLoading, errorMessage, fieldErrors, successMessage, createBranch, clearMessages } =
   useOrganizations("branches");
 
 const showCreate = ref(false);
 
+function openCreate() {
+  clearMessages();
+  showCreate.value = true;
+}
+
 async function handleCreate(payload: CreateBranchPayload) {
-  await createBranch(payload);
-  showCreate.value = false;
+  try {
+    await createBranch(payload);
+    showCreate.value = false;
+  } catch {
+    // Handled in composable
+  }
 }
 </script>
 
@@ -31,12 +40,14 @@ async function handleCreate(payload: CreateBranchPayload) {
     <BranchesTable
       :branches="branches"
       :is-loading="isLoading"
-      @open-create-branch="showCreate = true"
+      @open-create-branch="openCreate"
     />
 
     <CreateBranchModal
       :open="showCreate"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreate = false"
       @create="handleCreate"
     />

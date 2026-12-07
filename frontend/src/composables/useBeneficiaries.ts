@@ -1,4 +1,5 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
+import { parseApiError } from "@/api/client";
 import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
@@ -22,12 +23,14 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
+  const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
 
     const needBeneficiaries = scope === "all" || scope === "beneficiaries" || scope === "deliveries";
     const needDeliveries = scope === "all" || scope === "deliveries";
@@ -53,30 +56,35 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
       if (bRes !== null) beneficiaries.value = bRes;
       if (dRes !== null) deliveries.value = dRes;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to load beneficiary records.";
+      const parsed = parseApiError(err, "Failed to load beneficiary records.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
     } finally {
       isLoading.value = false;
     }
   }
 
-  async function registerBeneficiary(payload: RegisterBeneficiaryPayload) {
+  async function runMutation<T>(
+    action: () => Promise<T>,
+    successMsg: string,
+    fallbackError: string
+  ): Promise<T> {
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
 
     try {
-      const res = await beneficiariesApi.registerBeneficiary(payload);
-      lookupsStore.invalidate("beneficiaries");
-      const name = payload.household_name || `${payload.first_name || ""} ${payload.last_name || ""}`.trim() || "Beneficiary";
-      successMessage.value = `Registered "${name}" successfully.`;
+      const res = await action();
+      successMessage.value = successMsg;
       toastStore.success(successMessage.value);
       await loadData();
       return res;
     } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to register beneficiary.";
+      const parsed = parseApiError(err, fallbackError);
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
       throw err;
     } finally {
@@ -84,29 +92,33 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
     }
   }
 
-  async function recordDelivery(payload: RecordDeliveryPayload) {
-    isLoading.value = true;
-    errorMessage.value = null;
-    successMessage.value = null;
+  function registerBeneficiary(payload: RegisterBeneficiaryPayload) {
+    const name =
+      payload.household_name ||
+      `${payload.first_name || ""} ${payload.last_name || ""}`.trim() ||
+      "Beneficiary";
+    return runMutation(
+      async () => {
+        const res = await beneficiariesApi.registerBeneficiary(payload);
+        lookupsStore.invalidate("beneficiaries");
+        return res;
+      },
+      `Registered "${name}" successfully.`,
+      "Failed to register beneficiary."
+    );
+  }
 
-    try {
-      const res = await beneficiariesApi.recordDelivery(payload);
-      successMessage.value = "Service delivery event recorded successfully.";
-      toastStore.success(successMessage.value);
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as any;
-      errorMessage.value = error?.data?.detail || error.message || "Failed to record service delivery.";
-      toastStore.error(errorMessage.value);
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function recordDelivery(payload: RecordDeliveryPayload) {
+    return runMutation(
+      () => beneficiariesApi.recordDelivery(payload),
+      "Service delivery event recorded successfully.",
+      "Failed to record service delivery."
+    );
   }
 
   function clearMessages() {
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
   }
 
@@ -128,6 +140,7 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
     deliveries,
     isLoading,
     errorMessage,
+    fieldErrors,
     successMessage,
     loadData,
     registerBeneficiary,

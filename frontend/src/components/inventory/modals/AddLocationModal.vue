@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   show: boolean;
   warehouseId: string;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -38,6 +41,7 @@ function onSubmit() {
     :show="show"
     title="Add Storage Location"
     max-width="480px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form id="add-location-form" @submit.prevent="onSubmit">
@@ -49,7 +53,9 @@ function onSubmit() {
           required
           placeholder="e.g. Shelf A, Row 3"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.name }"
         />
+        <FormFieldError :error="fieldErrors?.name" />
       </div>
 
       <div class="form-group mb-0">
@@ -60,7 +66,9 @@ function onSubmit() {
           required
           placeholder="e.g. SH-A3"
           class="form-input font-mono"
+          :class="{ 'border-error!': fieldErrors?.code }"
         />
+        <FormFieldError :error="fieldErrors?.code" />
       </div>
     </form>
 

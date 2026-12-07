@@ -2,11 +2,14 @@
 import { ref, watch } from "vue";
 import type { CreateProjectPayload, Program } from "@/types/program";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   programs: Program[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -44,16 +47,23 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="New Project" @close="emit('close')">
+  <ModalDialog :show="open" title="New Project" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="prj-prog">Program *</label>
-        <select id="prj-prog" v-model="programId" class="form-select" required>
+        <select
+          id="prj-prog"
+          v-model="programId"
+          class="form-select"
+          :class="{ 'border-error!': fieldErrors?.program_id }"
+          required
+        >
           <option value="" disabled>Select Program</option>
           <option v-for="p in programs" :key="p.id" :value="p.id">
             {{ p.name }}
           </option>
         </select>
+        <FormFieldError :error="fieldErrors?.program_id" />
       </div>
 
       <div class="form-row">
@@ -66,17 +76,25 @@ function handleSubmit() {
             placeholder="e.g. Clean Water Tanker Distribution 2026"
             required
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.name }"
           />
+          <FormFieldError :error="fieldErrors?.name" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-30">
           <label class="form-label" for="prj-curr">Budget Currency</label>
-          <select id="prj-curr" v-model="currency" class="form-select">
+          <select
+            id="prj-curr"
+            v-model="currency"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.budget_currency }"
+          >
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
             <option value="GBP">GBP</option>
             <option value="ETB">ETB</option>
           </select>
+          <FormFieldError :error="fieldErrors?.budget_currency" />
         </div>
       </div>
 
@@ -88,7 +106,9 @@ function handleSubmit() {
           rows="2"
           placeholder="Scope, operational location, target beneficiary count..."
           class="form-textarea"
+          :class="{ 'border-error!': fieldErrors?.description }"
         ></textarea>
+        <FormFieldError :error="fieldErrors?.description" />
       </div>
 
       <div class="modal-actions">

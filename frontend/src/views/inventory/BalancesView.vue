@@ -16,6 +16,7 @@ const {
   pendingGrns,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   loadPendingGrns,
   recordMovement,
@@ -29,7 +30,13 @@ const { can } = usePermissions();
 const showReceiveModal = ref(false);
 const showOpeningStockModal = ref(false);
 
+function openOpeningStock() {
+  clearMessages();
+  showOpeningStockModal.value = true;
+}
+
 async function openReceivePurchase() {
+  clearMessages();
   await loadPendingGrns();
   showReceiveModal.value = true;
 }
@@ -102,7 +109,7 @@ async function handleOpeningSubmit(payload: { endpoint: string; data: Record<str
         v-if="can('inventory:stock_movement')"
         type="button"
         class="btn btn-primary btn-sm"
-        @click="showOpeningStockModal = true"
+        @click="openOpeningStock"
       >
         + Opening Stock
       </button>
@@ -116,6 +123,8 @@ async function handleOpeningSubmit(payload: { endpoint: string; data: Record<str
       :warehouses="warehouses"
       :items="items"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showOpeningStockModal = false"
       @submit="handleOpeningSubmit"
     />
@@ -126,6 +135,8 @@ async function handleOpeningSubmit(payload: { endpoint: string; data: Record<str
       :warehouses="warehouses"
       :items="items"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showReceiveModal = false"
       @submit="handleReceiveSubmit"
     />

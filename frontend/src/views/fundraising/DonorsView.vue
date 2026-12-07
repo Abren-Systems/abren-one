@@ -6,10 +6,22 @@ import PageShell from "@/components/common/PageShell.vue";
 import DonorsTable from "@/components/fundraising/DonorsTable.vue";
 import CreateDonorModal from "@/components/fundraising/modals/CreateDonorModal.vue";
 
-const { donors, isLoading, errorMessage, successMessage, createDonor, clearMessages } =
-  useFundraising("donors");
+const {
+  donors,
+  isLoading,
+  errorMessage,
+  fieldErrors,
+  successMessage,
+  createDonor,
+  clearMessages,
+} = useFundraising("donors");
 
 const showCreateModal = ref(false);
+
+function openCreateModal() {
+  clearMessages();
+  showCreateModal.value = true;
+}
 
 async function handleCreate(payload: CreateDonorPayload) {
   try {
@@ -35,12 +47,14 @@ async function handleCreate(payload: CreateDonorPayload) {
     <DonorsTable
       :donors="donors"
       :is-loading="isLoading"
-      @open-create-donor="showCreateModal = true"
+      @open-create-donor="openCreateModal"
     />
 
     <CreateDonorModal
       :open="showCreateModal"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateModal = false"
       @create="handleCreate"
     />

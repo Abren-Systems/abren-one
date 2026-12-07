@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import type { ItemCategory } from "@/types/inventory";
 
 defineProps<{
   show: boolean;
   categories: ItemCategory[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -56,18 +59,25 @@ function onSubmit() {
     :show="show"
     title="Create Catalog Item"
     max-width="640px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form id="create-item-form" @submit.prevent="onSubmit">
       <div class="grid grid-cols-2 gap-4">
         <div class="form-group">
           <label class="form-label">Category</label>
-          <select v-model="form.category_id" required class="form-select">
+          <select
+            v-model="form.category_id"
+            required
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.category_id }"
+          >
             <option value="" disabled>Select category</option>
             <option v-for="c in categories" :key="c.id" :value="c.id">
               {{ c.name }} ({{ c.code }})
             </option>
           </select>
+          <FormFieldError :error="fieldErrors?.category_id" />
         </div>
         <div class="form-group">
           <label class="form-label">Item Code</label>
@@ -77,7 +87,9 @@ function onSubmit() {
             required
             placeholder="e.g. MED-KIT-01"
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.item_code }"
           />
+          <FormFieldError :error="fieldErrors?.item_code" />
         </div>
       </div>
 
@@ -89,7 +101,9 @@ function onSubmit() {
           required
           placeholder="e.g. Emergency First Aid Kit"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.name }"
         />
+        <FormFieldError :error="fieldErrors?.name" />
       </div>
 
       <div class="form-group">
@@ -99,7 +113,9 @@ function onSubmit() {
           rows="2"
           placeholder="Optional specifications..."
           class="form-textarea"
+          :class="{ 'border-error!': fieldErrors?.description }"
         ></textarea>
+        <FormFieldError :error="fieldErrors?.description" />
       </div>
 
       <div class="grid grid-cols-3 gap-4">
@@ -111,11 +127,17 @@ function onSubmit() {
             required
             placeholder="each, kg, box"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.unit_of_measure }"
           />
+          <FormFieldError :error="fieldErrors?.unit_of_measure" />
         </div>
         <div class="form-group">
           <label class="form-label">Item Type</label>
-          <select v-model="form.item_type" class="form-select">
+          <select
+            v-model="form.item_type"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.item_type }"
+          >
             <option value="consumable">Consumable</option>
             <option value="durable_asset">Durable Asset</option>
             <option value="medical">Medical</option>
@@ -123,6 +145,7 @@ function onSubmit() {
             <option value="office_supplies">Office Supplies</option>
             <option value="other">Other</option>
           </select>
+          <FormFieldError :error="fieldErrors?.item_type" />
         </div>
         <div class="form-group">
           <label class="form-label">Reorder Level</label>
@@ -132,7 +155,9 @@ function onSubmit() {
             step="0.01"
             min="0"
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.reorder_threshold }"
           />
+          <FormFieldError :error="fieldErrors?.reorder_threshold" />
         </div>
       </div>
 
@@ -145,7 +170,9 @@ function onSubmit() {
             step="0.01"
             min="0"
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.default_unit_cost }"
           />
+          <FormFieldError :error="fieldErrors?.default_unit_cost" />
         </div>
         <div class="flex flex-col gap-2 justify-center pt-4">
           <label class="inline-flex items-center gap-2 text-sm text-highlighted cursor-pointer">

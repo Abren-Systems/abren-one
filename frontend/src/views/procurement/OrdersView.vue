@@ -5,6 +5,7 @@ import { useProcurement } from "@/composables/useProcurement";
 import type { PurchaseOrder } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import PurchaseOrdersTable from "@/components/procurement/PurchaseOrdersTable.vue";
 import CreatePurchaseOrderModal from "@/components/procurement/modals/CreatePurchaseOrderModal.vue";
 import RecordGoodsReceiptModal from "@/components/procurement/modals/RecordGoodsReceiptModal.vue";
@@ -17,6 +18,7 @@ const {
   orders,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   createOrder,
   issueOrder,
@@ -33,12 +35,24 @@ const orderPendingCancelId = ref<string | null>(null);
 const orderPendingCloseId = ref<string | null>(null);
 const cancelReason = ref("");
 
+function openCreateModal() {
+  clearMessages();
+  isCreating.value = true;
+}
+
 function onReceiveDelivery(order: PurchaseOrder) {
+  clearMessages();
   orderForReceipt.value = order;
   isRecordingReceipt.value = true;
 }
 
+function openCloseModal(orderId: string) {
+  clearMessages();
+  orderPendingCloseId.value = orderId;
+}
+
 function openCancelModal(orderId: string) {
+  clearMessages();
   orderPendingCancelId.value = orderId;
   cancelReason.value = "";
 }
@@ -97,10 +111,10 @@ async function handleReceiptSubmit(payload: unknown) {
   >
     <PurchaseOrdersTable
       :purchase-orders="orders"
-      @create-order="isCreating = true"
+      @create-order="openCreateModal"
       @issue-order="issueOrder"
       @receive-delivery="onReceiveDelivery"
-      @close-order="orderPendingCloseId = $event"
+      @close-order="openCloseModal"
       @cancel-order="openCancelModal"
     />
 
@@ -109,6 +123,8 @@ async function handleReceiptSubmit(payload: unknown) {
       :vendors="vendors"
       :requisitions="requisitions"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="isCreating = false"
       @submit="handleOrderSubmit"
     />
@@ -117,6 +133,8 @@ async function handleReceiptSubmit(payload: unknown) {
       :show="isRecordingReceipt"
       :order="orderForReceipt"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="isRecordingReceipt = false"
       @submit="handleReceiptSubmit"
     />
@@ -125,6 +143,7 @@ async function handleReceiptSubmit(payload: unknown) {
       :show="!!orderPendingCancelId"
       title="Cancel Purchase Order"
       max-width="460px"
+      :error-message="errorMessage"
       @close="orderPendingCancelId = null"
     >
       <form @submit.prevent="confirmCancelOrder" class="modal-form">
@@ -134,11 +153,13 @@ async function handleReceiptSubmit(payload: unknown) {
             id="po-list-cancel-reason"
             v-model="cancelReason"
             class="form-textarea"
+            :class="{ 'border-error!': fieldErrors?.reason || fieldErrors?.cancellation_reason }"
             rows="3"
             required
             placeholder="Enter the reason for cancelling this purchase order..."
             :disabled="isLoading"
           />
+          <FormFieldError :error="fieldErrors?.reason || fieldErrors?.cancellation_reason" />
         </div>
         <div class="modal-actions">
           <button
@@ -164,6 +185,7 @@ async function handleReceiptSubmit(payload: unknown) {
       :show="!!orderPendingCloseId"
       title="Close Purchase Order"
       max-width="440px"
+      :error-message="errorMessage"
       @close="orderPendingCloseId = null"
     >
       <p class="text-sm text-toned leading-relaxed">

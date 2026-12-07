@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { parseApiError } from "@/api/client";
 import { fundraisingApi } from "@/api/modules/fundraising";
 import { usePermissions } from "@/composables/usePermissions";
 import { useToastStore } from "@/stores/toast";
@@ -42,7 +43,7 @@ async function loadGrantDetail() {
       (d) => d.grant_id === grantId.value
     );
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to load grant details.";
+    errorMessage.value = parseApiError(err, "Failed to load grant details.").message;
   } finally {
     isLoading.value = false;
   }
@@ -51,12 +52,13 @@ async function loadGrantDetail() {
 async function handleAward() {
   if (!grant.value) return;
   isLoading.value = true;
+  errorMessage.value = null;
   try {
     await fundraisingApi.awardGrant(grant.value.id);
     toastStore.success("Grant awarded successfully.");
     await loadGrantDetail();
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to award grant.";
+    errorMessage.value = parseApiError(err, "Failed to award grant.").message;
   } finally {
     isLoading.value = false;
   }
@@ -65,12 +67,13 @@ async function handleAward() {
 async function handleActivate() {
   if (!grant.value) return;
   isLoading.value = true;
+  errorMessage.value = null;
   try {
     await fundraisingApi.activateGrant(grant.value.id);
     toastStore.success("Grant activated successfully.");
     await loadGrantDetail();
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to activate grant.";
+    errorMessage.value = parseApiError(err, "Failed to activate grant.").message;
   } finally {
     isLoading.value = false;
   }
@@ -79,13 +82,14 @@ async function handleActivate() {
 async function confirmClose() {
   if (!grant.value) return;
   isLoading.value = true;
+  errorMessage.value = null;
   try {
     await fundraisingApi.closeGrant(grant.value.id);
     toastStore.success("Grant closed successfully.");
     showCloseConfirm.value = false;
     await loadGrantDetail();
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to close grant.";
+    errorMessage.value = parseApiError(err, "Failed to close grant.").message;
   } finally {
     isLoading.value = false;
   }
@@ -133,7 +137,7 @@ onMounted(loadGrantDetail);
         type="button"
         class="btn btn-danger btn-sm"
         :disabled="isLoading"
-        @click="showCloseConfirm = true"
+        @click="errorMessage = null; showCloseConfirm = true"
       >
         Close Grant
       </button>
@@ -200,6 +204,7 @@ onMounted(loadGrantDetail);
       :show="showCloseConfirm"
       title="Close Grant"
       max-width="440px"
+      :error-message="errorMessage"
       @close="showCloseConfirm = false"
     >
       <p class="text-sm text-toned leading-relaxed">

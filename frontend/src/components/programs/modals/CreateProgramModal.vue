@@ -2,10 +2,13 @@
 import { ref, watch } from "vue";
 import type { CreateProgramPayload } from "@/types/program";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -43,7 +46,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="New Program" @close="emit('close')">
+  <ModalDialog :show="open" title="New Program" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="prog-name">Program Title *</label>
@@ -54,7 +57,9 @@ function handleSubmit() {
           placeholder="e.g. Health, Nutrition & WASH Response"
           required
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.name }"
         />
+        <FormFieldError :error="fieldErrors?.name" />
       </div>
 
       <div class="form-group mb-0">
@@ -65,7 +70,9 @@ function handleSubmit() {
           rows="3"
           placeholder="Multi-year humanitarian strategic objectives and target community impact..."
           class="form-textarea"
+          :class="{ 'border-error!': fieldErrors?.description }"
         ></textarea>
+        <FormFieldError :error="fieldErrors?.description" />
       </div>
 
       <div class="form-row">
@@ -76,7 +83,9 @@ function handleSubmit() {
             v-model="startDate"
             type="date"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.start_date }"
           />
+          <FormFieldError :error="fieldErrors?.start_date" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-35">
@@ -86,7 +95,9 @@ function handleSubmit() {
             v-model="endDate"
             type="date"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.end_date }"
           />
+          <FormFieldError :error="fieldErrors?.end_date" />
         </div>
       </div>
 

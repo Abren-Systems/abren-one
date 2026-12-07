@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Calendar, FolderKanban } from "lucide-vue-next";
+import { parseApiError } from "@/api/client";
 import { programsApi } from "@/api/modules/programs";
 import type { Activity, Program, Project } from "@/types/program";
 import PageShell from "@/components/common/PageShell.vue";
@@ -48,7 +49,7 @@ async function loadProgramDetail() {
       projIds.has(a.project_id)
     );
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to load program details.";
+    errorMessage.value = parseApiError(err, "Failed to load program details.").message;
   } finally {
     isLoading.value = false;
   }

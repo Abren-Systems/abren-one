@@ -11,12 +11,18 @@ const {
   deliveries,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   recordDelivery,
   clearMessages,
 } = useBeneficiaries("deliveries");
 
 const showRecordModal = ref(false);
+
+function openRecordModal() {
+  clearMessages();
+  showRecordModal.value = true;
+}
 
 async function handleRecord(payload: RecordDeliveryPayload) {
   try {
@@ -42,13 +48,15 @@ async function handleRecord(payload: RecordDeliveryPayload) {
     <DeliveriesTable
       :deliveries="deliveries"
       :is-loading="isLoading"
-      @open-record-delivery="showRecordModal = true"
+      @open-record-delivery="openRecordModal"
     />
 
     <RecordDeliveryModal
       :open="showRecordModal"
       :beneficiaries="beneficiaries"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showRecordModal = false"
       @create="handleRecord"
     />

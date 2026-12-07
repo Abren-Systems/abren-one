@@ -1,4 +1,5 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
+import { parseApiError } from "@/api/client";
 import { inventoryApi } from "@/api/modules/inventory";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
@@ -41,16 +42,20 @@ export function useInventory(scope: InventoryScope = "all") {
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
+  const fieldErrors = ref<Record<string, string>>({});
   const successMessage = ref<string | null>(null);
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
     isLoading.value = true;
     errorMessage.value = null;
+    fieldErrors.value = {};
 
     const needCategories = scope === "all" || scope === "items";
-    const needItems = scope === "all" || scope === "items" || scope === "balances" || scope === "movements";
-    const needWarehouses = scope === "all" || scope === "warehouses" || scope === "balances" || scope === "movements";
+    const needItems =
+      scope === "all" || scope === "items" || scope === "balances" || scope === "movements";
+    const needWarehouses =
+      scope === "all" || scope === "warehouses" || scope === "balances" || scope === "movements";
     const needBalances = scope === "all" || scope === "balances";
     const needLedger = scope === "all" || scope === "movements";
     const needAlerts = scope === "all" || scope === "balances";
@@ -81,15 +86,14 @@ export function useInventory(scope: InventoryScope = "all") {
               return res;
             });
 
-      const [catRes, itemRes, whRes, balRes, ledgerRes, alertsRes] =
-        await Promise.all([
-          needCategories ? fetchCategories : Promise.resolve(null),
-          needItems ? fetchItems : Promise.resolve(null),
-          needWarehouses ? fetchWarehouses : Promise.resolve(null),
-          needBalances ? inventoryApi.getBalances() : Promise.resolve(null),
-          needLedger ? inventoryApi.getLedgerEntries() : Promise.resolve(null),
-          needAlerts ? inventoryApi.getAlerts() : Promise.resolve(null),
-        ]);
+      const [catRes, itemRes, whRes, balRes, ledgerRes, alertsRes] = await Promise.all([
+        needCategories ? fetchCategories : Promise.resolve(null),
+        needItems ? fetchItems : Promise.resolve(null),
+        needWarehouses ? fetchWarehouses : Promise.resolve(null),
+        needBalances ? inventoryApi.getBalances() : Promise.resolve(null),
+        needLedger ? inventoryApi.getLedgerEntries() : Promise.resolve(null),
+        needAlerts ? inventoryApi.getAlerts() : Promise.resolve(null),
+      ]);
 
       if (catRes !== null) categories.value = Array.isArray(catRes) ? catRes : [];
       if (itemRes !== null) items.value = Array.isArray(itemRes) ? itemRes : [];
@@ -105,8 +109,9 @@ export function useInventory(scope: InventoryScope = "all") {
           : [];
       }
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to load inventory data.";
+      const parsed = parseApiError(err, "Failed to load inventory data.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
     } finally {
       isLoading.value = false;
     }
@@ -116,8 +121,9 @@ export function useInventory(scope: InventoryScope = "all") {
     try {
       pendingGrns.value = await inventoryApi.getPendingGrns();
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to load pending GRNs.";
+      const parsed = parseApiError(err, "Failed to load pending GRNs.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
     }
   }
 
@@ -125,8 +131,7 @@ export function useInventory(scope: InventoryScope = "all") {
     try {
       selectedItem.value = await inventoryApi.getItemDetail(id);
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to fetch item detail.";
+      errorMessage.value = parseApiError(err, "Failed to fetch item detail.").message;
     }
   }
 
@@ -134,8 +139,7 @@ export function useInventory(scope: InventoryScope = "all") {
     try {
       selectedWarehouse.value = await inventoryApi.getWarehouseDetail(id);
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to fetch warehouse detail.";
+      errorMessage.value = parseApiError(err, "Failed to fetch warehouse detail.").message;
     }
   }
 
@@ -144,35 +148,54 @@ export function useInventory(scope: InventoryScope = "all") {
       selectedTransaction.value = await inventoryApi.getTransactionDetail(id);
       return selectedTransaction.value;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to fetch transaction detail.";
+      errorMessage.value = parseApiError(err, "Failed to fetch transaction detail.").message;
       return null;
     }
   }
 
-  async function createCategory(data: {
-    name: string;
-    code: string;
-    description?: string;
-    parent_id?: string | null;
-  }) {
+  async function runMutation<T>(
+    action: () => Promise<T>,
+    successMsg: string,
+    fallbackError: string
+  ): Promise<T> {
     isLoading.value = true;
+    errorMessage.value = null;
+    fieldErrors.value = {};
+    successMessage.value = null;
+
     try {
-      const res = await inventoryApi.createCategory(data);
-      lookupsStore.invalidate("categories");
-      successMessage.value = "Category created successfully.";
+      const res = await action();
+      successMessage.value = successMsg;
       await loadData();
       return res;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to create category.";
+      const parsed = parseApiError(err, fallbackError);
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       throw err;
     } finally {
       isLoading.value = false;
     }
   }
 
-  async function createItem(data: {
+  function createCategory(data: {
+    name: string;
+    code: string;
+    description?: string;
+    parent_id?: string | null;
+  }) {
+    return runMutation(
+      async () => {
+        const res = await inventoryApi.createCategory(data);
+        lookupsStore.invalidate("categories");
+        return res;
+      },
+      "Category created successfully.",
+      "Failed to create category."
+    );
+  }
+
+  function createItem(data: {
     category_id: string;
     item_code: string;
     name: string;
@@ -184,23 +207,18 @@ export function useInventory(scope: InventoryScope = "all") {
     reorder_threshold: string;
     default_unit_cost: string;
   }) {
-    isLoading.value = true;
-    try {
-      const res = await inventoryApi.createItem(data);
-      lookupsStore.invalidate("items");
-      successMessage.value = "Item created successfully.";
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to create item.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    return runMutation(
+      async () => {
+        const res = await inventoryApi.createItem(data);
+        lookupsStore.invalidate("items");
+        return res;
+      },
+      "Item created successfully.",
+      "Failed to create item."
+    );
   }
 
-  async function createBatch(
+  function createBatch(
     itemId: string,
     data: {
       batch_number: string;
@@ -208,97 +226,62 @@ export function useInventory(scope: InventoryScope = "all") {
       expiry_date?: string;
     }
   ) {
-    isLoading.value = true;
-    try {
-      const res = await inventoryApi.createBatch(itemId, data);
-      successMessage.value = "Batch registered successfully.";
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to register batch.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    return runMutation(
+      () => inventoryApi.createBatch(itemId, data),
+      "Batch registered successfully.",
+      "Failed to register batch."
+    );
   }
 
-  async function createWarehouse(data: {
+  function createWarehouse(data: {
     name: string;
     code: string;
     warehouse_type: string;
     address?: string;
   }) {
-    isLoading.value = true;
-    try {
-      const res = await inventoryApi.createWarehouse(data);
-      lookupsStore.invalidate("warehouses");
-      successMessage.value = "Warehouse created successfully.";
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to create warehouse.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+    return runMutation(
+      async () => {
+        const res = await inventoryApi.createWarehouse(data);
+        lookupsStore.invalidate("warehouses");
+        return res;
+      },
+      "Warehouse created successfully.",
+      "Failed to create warehouse."
+    );
   }
 
-  async function createLocation(
-    warehouseId: string,
-    data: { name: string; code: string }
-  ) {
-    isLoading.value = true;
-    try {
-      const res = await inventoryApi.createLocation(warehouseId, data);
-      successMessage.value = "Location added successfully.";
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to add location.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function createLocation(warehouseId: string, data: { name: string; code: string }) {
+    return runMutation(
+      () => inventoryApi.createLocation(warehouseId, data),
+      "Location added successfully.",
+      "Failed to add location."
+    );
   }
 
-  async function recordMovement(type: string, payload: unknown) {
-    isLoading.value = true;
-    try {
-      const res = await inventoryApi.postMovement(type, payload);
-      successMessage.value = "Stock movement recorded successfully.";
-      await loadData();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to record stock movement.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function recordMovement(type: string, payload: unknown) {
+    return runMutation(
+      () => inventoryApi.postMovement(type, payload),
+      "Stock movement recorded successfully.",
+      "Failed to record stock movement."
+    );
   }
 
-  async function intakeGrn(payload: unknown) {
-    isLoading.value = true;
-    try {
-      const res = await inventoryApi.postGrnIntake(payload);
-      successMessage.value = "Goods receipt stock intake recorded successfully.";
-      await loadData();
-      await loadPendingGrns();
-      return res;
-    } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Failed to record goods receipt intake.";
-      throw err;
-    } finally {
-      isLoading.value = false;
-    }
+  function intakeGrn(payload: unknown) {
+    return runMutation(
+      async () => {
+        const res = await inventoryApi.postGrnIntake(payload);
+        await loadPendingGrns();
+        return res;
+      },
+      "Goods receipt stock intake recorded successfully.",
+      "Failed to record goods receipt intake."
+    );
   }
 
   async function runReconciliation() {
     isLoading.value = true;
+    errorMessage.value = null;
+    fieldErrors.value = {};
     try {
       const res = await inventoryApi.getReconciliation();
       reconciliationReport.value = res;
@@ -311,8 +294,9 @@ export function useInventory(scope: InventoryScope = "all") {
       }
       return res;
     } catch (err: unknown) {
-      const error = err as Error;
-      errorMessage.value = error.message || "Reconciliation failed.";
+      const parsed = parseApiError(err, "Reconciliation failed.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
       toastStore.error(errorMessage.value);
       throw err;
     } finally {
@@ -322,12 +306,16 @@ export function useInventory(scope: InventoryScope = "all") {
 
   function clearMessages() {
     errorMessage.value = null;
+    fieldErrors.value = {};
     successMessage.value = null;
   }
 
-  watch(() => tenantStore.currentOrganizationId, () => {
-    loadData();
-  });
+  watch(
+    () => tenantStore.currentOrganizationId,
+    () => {
+      loadData();
+    }
+  );
 
   if (getCurrentInstance()) {
     onMounted(() => {
@@ -336,7 +324,6 @@ export function useInventory(scope: InventoryScope = "all") {
   }
 
   return {
-    // State
     categories,
     items,
     warehouses,
@@ -351,9 +338,8 @@ export function useInventory(scope: InventoryScope = "all") {
     reconciliationReport,
     isLoading,
     errorMessage,
+    fieldErrors,
     successMessage,
-
-    // Actions
     loadData,
     loadPendingGrns,
     fetchItemDetail,

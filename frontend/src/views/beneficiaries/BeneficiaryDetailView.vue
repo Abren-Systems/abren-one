@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { MapPin, Phone, Plus } from "lucide-vue-next";
+import { parseApiError } from "@/api/client";
 import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import { usePermissions } from "@/composables/usePermissions";
 import { useToastStore } from "@/stores/toast";
@@ -22,6 +23,7 @@ const deliveries = ref<ServiceDelivery[]>([]);
 const activeTab = ref("overview");
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
+const fieldErrors = ref<Record<string, string>>({});
 const showRecordModal = ref(false);
 
 const tabs = computed<DetailTabItem[]>(() => [
@@ -49,16 +51,26 @@ async function loadBeneficiaryDetail() {
 
 async function handleRecordDelivery(payload: RecordDeliveryPayload) {
   isLoading.value = true;
+  errorMessage.value = null;
+  fieldErrors.value = {};
   try {
     await beneficiariesApi.recordDelivery(payload);
     toastStore.success("Service delivery recorded successfully.");
     showRecordModal.value = false;
     await loadBeneficiaryDetail();
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to record delivery.";
+    const parsed = parseApiError(err, "Failed to record delivery.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
   } finally {
     isLoading.value = false;
   }
+}
+
+function openRecordModal() {
+  errorMessage.value = null;
+  fieldErrors.value = {};
+  showRecordModal.value = true;
 }
 
 watch(beneficiaryId, loadBeneficiaryDetail);
@@ -90,7 +102,7 @@ onMounted(loadBeneficiaryDetail);
         v-if="beneficiary && can('beneficiaries:record_delivery')"
         type="button"
         class="btn btn-primary btn-sm"
-        @click="showRecordModal = true"
+        @click="openRecordModal"
       >
         <Plus :size="14" aria-hidden="true" />
         <span>Record Delivery</span>
@@ -174,6 +186,8 @@ onMounted(loadBeneficiaryDetail);
       :open="showRecordModal"
       :beneficiaries="[beneficiary]"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showRecordModal = false"
       @create="handleRecordDelivery"
     />

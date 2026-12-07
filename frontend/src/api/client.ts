@@ -117,6 +117,30 @@ export class ApiError extends Error {
   }
 }
 
+export function parseApiError(
+  err: unknown,
+  fallback: string
+): { message: string; fieldErrors: Record<string, string> } {
+  if (err instanceof ApiError) {
+    return {
+      message: err.message || fallback,
+      fieldErrors: err.fieldErrors,
+    };
+  }
+  if (err && typeof err === "object") {
+    const e = err as { data?: { message?: string; detail?: string; error?: string }; message?: string };
+    const message = e.data?.message || e.data?.detail || e.data?.error || e.message || fallback;
+    const fieldErrors: Record<string, string> = {};
+    for (const item of extractErrorDetails(e.data)) {
+      if (item.field && !(item.field in fieldErrors)) {
+        fieldErrors[item.field] = item.message;
+      }
+    }
+    return { message, fieldErrors };
+  }
+  return { message: fallback, fieldErrors: {} };
+}
+
 export async function ensureCsrfToken(): Promise<string> {
   let token = getCookie("csrftoken");
   if (!token) {

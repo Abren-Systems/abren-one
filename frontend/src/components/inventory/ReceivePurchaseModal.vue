@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import type { ItemSummary, PendingGRN, WarehouseSummary } from "@/types/inventory";
 
 interface ReceiveLineForm {
@@ -21,6 +22,8 @@ const props = defineProps<{
   warehouses: WarehouseSummary[];
   items: ItemSummary[];
   isLoading: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -110,6 +113,7 @@ function onSubmit(): void {
     :show="show"
     title="Receive Purchased Stock"
     max-width="760px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <p class="text-muted text-sm mt-0 mb-4">
@@ -122,6 +126,7 @@ function onSubmit(): void {
             <label class="form-label">Select Pending Goods Receipt *</label>
             <select
               class="form-select"
+              :class="{ 'border-error!': fieldErrors?.goods_receipt_id }"
               :value="form.goods_receipt_id"
               required
               @change="onSelectPendingGrn(($event.target as HTMLSelectElement).value)"
@@ -131,22 +136,36 @@ function onSubmit(): void {
                 {{ g.receipt_number }} — PO: {{ g.purchase_order_number }} ({{ g.vendor_name }})
               </option>
             </select>
+            <FormFieldError :error="fieldErrors?.goods_receipt_id" />
           </div>
           <div class="form-group mb-0">
             <label class="form-label">Destination Warehouse *</label>
-            <select v-model="form.warehouse_id" required class="form-select">
+            <select
+              v-model="form.warehouse_id"
+              required
+              class="form-select"
+              :class="{ 'border-error!': fieldErrors?.warehouse_id }"
+            >
               <option value="">Select Warehouse</option>
               <option v-for="w in warehouses" :key="w.id" :value="w.id">
                 {{ w.name }} ({{ w.code }})
               </option>
             </select>
+            <FormFieldError :error="fieldErrors?.warehouse_id" />
           </div>
         </div>
 
         <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3 mb-3">
           <div class="form-group mb-0">
             <label class="form-label">Transaction Date *</label>
-            <input v-model="form.transaction_date" type="date" required class="form-input" />
+            <input
+              v-model="form.transaction_date"
+              type="date"
+              required
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.transaction_date }"
+            />
+            <FormFieldError :error="fieldErrors?.transaction_date" />
           </div>
           <div class="form-group mb-0">
             <label class="form-label">Reference Document</label>
@@ -155,7 +174,9 @@ function onSubmit(): void {
               type="text"
               placeholder="e.g. GRN-001 or Delivery Note"
               class="form-input"
+              :class="{ 'border-error!': fieldErrors?.reference_document }"
             />
+            <FormFieldError :error="fieldErrors?.reference_document" />
           </div>
         </div>
 
@@ -166,13 +187,16 @@ function onSubmit(): void {
             type="text"
             placeholder="Optional receiving notes..."
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.notes }"
           />
+          <FormFieldError :error="fieldErrors?.notes" />
         </div>
 
         <div v-if="selectedGrn" class="mt-4 border-t border-default pt-4">
           <h4 class="m-0 mb-3 text-[0.9375rem] font-semibold text-highlighted">
             Accepted Items to Receive
           </h4>
+          <FormFieldError :error="fieldErrors?.lines" />
           <div v-if="form.lines.length === 0" class="text-center text-muted text-sm p-4">
             No accepted lines remaining to receive for this receipt.
           </div>
@@ -192,12 +216,18 @@ function onSubmit(): void {
             <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3 mb-3">
               <div class="form-group mb-0">
                 <label class="form-label">Map to Catalog Item *</label>
-                <select v-model="line.item_id" required class="form-select">
+                <select
+                  v-model="line.item_id"
+                  required
+                  class="form-select"
+                  :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].item_id`] }"
+                >
                   <option value="">-- Select Item --</option>
                   <option v-for="it in items" :key="it.id" :value="it.id">
                     {{ it.name }} ({{ it.item_code }})
                   </option>
                 </select>
+                <FormFieldError :error="fieldErrors?.[`lines[${idx}].item_id`]" />
               </div>
               <div class="form-group mb-0">
                 <label class="form-label">Quantity to Receive *</label>
@@ -209,7 +239,9 @@ function onSubmit(): void {
                   :max="line.quantity_remaining"
                   required
                   class="form-input"
+                  :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].quantity`] }"
                 />
+                <FormFieldError :error="fieldErrors?.[`lines[${idx}].quantity`]" />
               </div>
               <div class="form-group mb-0">
                 <label class="form-label">Unit Cost</label>
@@ -218,7 +250,9 @@ function onSubmit(): void {
                   type="number"
                   step="0.01"
                   class="form-input"
+                  :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].unit_cost`] }"
                 />
+                <FormFieldError :error="fieldErrors?.[`lines[${idx}].unit_cost`]" />
               </div>
             </div>
 
@@ -230,7 +264,9 @@ function onSubmit(): void {
                   type="text"
                   placeholder="e.g. LOT-2026-A"
                   class="form-input"
+                  :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].batch_number`] }"
                 />
+                <FormFieldError :error="fieldErrors?.[`lines[${idx}].batch_number`]" />
               </div>
               <div class="form-group mb-0">
                 <label class="form-label">Expiry Date (if applicable)</label>
@@ -238,7 +274,9 @@ function onSubmit(): void {
                   v-model="line.expiry_date"
                   type="date"
                   class="form-input"
+                  :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].expiry_date`] }"
                 />
+                <FormFieldError :error="fieldErrors?.[`lines[${idx}].expiry_date`]" />
               </div>
             </div>
           </div>

@@ -13,6 +13,7 @@ const {
   selectedGrn,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   inspectGoodsReceipt,
   clearMessages,
@@ -39,6 +40,7 @@ async function onViewGrn(grn: GoodsReceiptNote) {
 }
 
 async function onInspectGrn(grn: GoodsReceiptNote) {
+  clearMessages();
   isViewingDetail.value = false;
   selectedGrn.value = grn.items?.length ? grn : await loadGrnDetail(grn);
   isInspecting.value = true;
@@ -99,6 +101,8 @@ async function handleInspectionSubmit(payload: {
       :show="isInspecting"
       :grn="selectedGrn"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="isInspecting = false"
       @submit="handleInspectionSubmit"
     />

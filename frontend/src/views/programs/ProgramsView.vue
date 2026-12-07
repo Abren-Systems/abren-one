@@ -6,10 +6,22 @@ import PageShell from "@/components/common/PageShell.vue";
 import ProgramsTable from "@/components/programs/ProgramsTable.vue";
 import CreateProgramModal from "@/components/programs/modals/CreateProgramModal.vue";
 
-const { programs, isLoading, errorMessage, successMessage, createProgram, clearMessages } =
-  usePrograms("programs");
+const {
+  programs,
+  isLoading,
+  errorMessage,
+  fieldErrors,
+  successMessage,
+  createProgram,
+  clearMessages,
+} = usePrograms("programs");
 
 const showCreateModal = ref(false);
+
+function openCreateModal() {
+  clearMessages();
+  showCreateModal.value = true;
+}
 
 async function handleCreate(payload: CreateProgramPayload) {
   try {
@@ -35,12 +47,14 @@ async function handleCreate(payload: CreateProgramPayload) {
     <ProgramsTable
       :programs="programs"
       :is-loading="isLoading"
-      @open-create-program="showCreateModal = true"
+      @open-create-program="openCreateModal"
     />
 
     <CreateProgramModal
       :open="showCreateModal"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateModal = false"
       @create="handleCreate"
     />

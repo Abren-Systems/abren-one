@@ -3,11 +3,14 @@ import { ref, watch } from "vue";
 import type { ApiSchema } from "@/types/api";
 import type { Beneficiary, RecordDeliveryPayload } from "@/types/beneficiary";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   beneficiaries: Beneficiary[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -51,22 +54,35 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Record Delivery" @close="emit('close')">
+  <ModalDialog :show="open" title="Record Delivery" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="del-ben">Recipient Beneficiary *</label>
-        <select id="del-ben" v-model="beneficiaryId" class="form-select" required>
+        <select
+          id="del-ben"
+          v-model="beneficiaryId"
+          class="form-select"
+          :class="{ 'border-error!': fieldErrors?.beneficiary_id }"
+          required
+        >
           <option value="" disabled>Select Recipient</option>
           <option v-for="b in beneficiaries" :key="b.id" :value="b.id">
             {{ b.display_name }} ({{ b.beneficiary_type }} - {{ b.vulnerability_level }})
           </option>
         </select>
+        <FormFieldError :error="fieldErrors?.beneficiary_id" />
       </div>
 
       <div class="form-row">
         <div class="form-group mb-0 flex-1 min-w-35">
           <label class="form-label" for="del-type">Service / Aid Modality *</label>
-          <select id="del-type" v-model="serviceType" class="form-select" required>
+          <select
+            id="del-type"
+            v-model="serviceType"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.service_type }"
+            required
+          >
             <option value="food_assistance">Food Assistance</option>
             <option value="medical_support">Medical Support</option>
             <option value="cash_transfer">Cash Transfer</option>
@@ -75,6 +91,7 @@ function handleSubmit() {
             <option value="legal_advocacy">Legal Advocacy</option>
             <option value="other">Other Humanitarian Aid</option>
           </select>
+          <FormFieldError :error="fieldErrors?.service_type" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-35">
@@ -85,7 +102,9 @@ function handleSubmit() {
             type="date"
             required
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.delivery_date }"
           />
+          <FormFieldError :error="fieldErrors?.delivery_date" />
         </div>
       </div>
 
@@ -101,7 +120,9 @@ function handleSubmit() {
             placeholder="e.g. 5.00"
             required
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.quantity }"
           />
+          <FormFieldError :error="fieldErrors?.quantity" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-35">
@@ -113,7 +134,9 @@ function handleSubmit() {
             placeholder="e.g. rations, kits, MT, USD"
             required
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.unit }"
           />
+          <FormFieldError :error="fieldErrors?.unit" />
         </div>
       </div>
 
@@ -125,7 +148,9 @@ function handleSubmit() {
           type="text"
           placeholder="e.g. Verification verified with fingerprint / ration token"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.notes }"
         />
+        <FormFieldError :error="fieldErrors?.notes" />
       </div>
 
       <div class="modal-actions">

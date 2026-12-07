@@ -60,4 +60,26 @@ describe("CreateBranchModal.vue", () => {
     await wrapper.find("button.btn-secondary").trigger("click");
     expect(wrapper.emitted("close")).toBeTruthy();
   });
+
+  it("renders errorMessage banner and inline fieldErrors", () => {
+    const wrapper = mount(CreateBranchModal, {
+      props: {
+        open: true,
+        errorMessage: "Branch validation failed.",
+        fieldErrors: {
+          name: "Branch name is required.",
+          code: "Code already in use.",
+        },
+      },
+    });
+
+    expect(wrapper.find('.form-error-banner[role="alert"]').text()).toBe(
+      "Branch validation failed."
+    );
+    const alerts = wrapper.findAll('p.form-error[role="alert"]').map((n) => n.text());
+    expect(alerts).toContain("Branch name is required.");
+    expect(alerts).toContain("Code already in use.");
+    expect(wrapper.find("input#branch-name").classes()).toContain("border-error!");
+    expect(wrapper.find("input#branch-code").classes()).toContain("border-error!");
+  });
 });

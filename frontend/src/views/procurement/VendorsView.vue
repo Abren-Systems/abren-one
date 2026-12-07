@@ -11,6 +11,7 @@ const {
   vendors,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   createVendor,
   deactivateVendor,
@@ -19,6 +20,16 @@ const {
 
 const isCreating = ref(false);
 const vendorPendingDeactivate = ref<Vendor | null>(null);
+
+function openCreateModal() {
+  clearMessages();
+  isCreating.value = true;
+}
+
+function openDeactivateModal(vendor: Vendor) {
+  clearMessages();
+  vendorPendingDeactivate.value = vendor;
+}
 
 async function confirmDeactivate() {
   if (!vendorPendingDeactivate.value) return;
@@ -53,13 +64,15 @@ async function handleSubmit(payload: unknown) {
   >
     <VendorsTable
       :vendors="vendors"
-      @create-vendor="isCreating = true"
-      @deactivate-vendor="vendorPendingDeactivate = $event"
+      @create-vendor="openCreateModal"
+      @deactivate-vendor="openDeactivateModal"
     />
 
     <CreateVendorModal
       :show="isCreating"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="isCreating = false"
       @submit="handleSubmit"
     />
@@ -68,6 +81,7 @@ async function handleSubmit(payload: unknown) {
       :show="!!vendorPendingDeactivate"
       title="Deactivate Supplier"
       max-width="440px"
+      :error-message="errorMessage"
       @close="vendorPendingDeactivate = null"
     >
       <p class="text-sm text-toned leading-relaxed">

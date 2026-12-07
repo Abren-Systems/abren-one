@@ -11,12 +11,18 @@ const {
   activities,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   createActivity,
   clearMessages,
 } = usePrograms("activities");
 
 const showCreateModal = ref(false);
+
+function openCreateModal() {
+  clearMessages();
+  showCreateModal.value = true;
+}
 
 async function handleCreate(payload: CreateActivityPayload) {
   try {
@@ -43,13 +49,15 @@ async function handleCreate(payload: CreateActivityPayload) {
       :activities="activities"
       :projects="projects"
       :is-loading="isLoading"
-      @open-create-activity="showCreateModal = true"
+      @open-create-activity="openCreateModal"
     />
 
     <CreateActivityModal
       :open="showCreateModal"
       :projects="projects"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateModal = false"
       @create="handleCreate"
     />

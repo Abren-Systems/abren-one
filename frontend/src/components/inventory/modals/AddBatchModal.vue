@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   show: boolean;
   itemId: string;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -41,6 +44,7 @@ function onSubmit() {
     :show="show"
     title="Register Item Batch / Lot"
     max-width="480px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form id="add-batch-form" @submit.prevent="onSubmit">
@@ -52,7 +56,9 @@ function onSubmit() {
           required
           placeholder="e.g. LOT-2026-X"
           class="form-input font-mono"
+          :class="{ 'border-error!': fieldErrors?.batch_number }"
         />
+        <FormFieldError :error="fieldErrors?.batch_number" />
       </div>
 
       <div class="grid grid-cols-2 gap-4">
@@ -62,7 +68,9 @@ function onSubmit() {
             v-model="manufactureDate"
             type="date"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.manufacture_date }"
           />
+          <FormFieldError :error="fieldErrors?.manufacture_date" />
         </div>
         <div class="form-group mb-0">
           <label class="form-label">Expiry Date</label>
@@ -70,7 +78,9 @@ function onSubmit() {
             v-model="expiryDate"
             type="date"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.expiry_date }"
           />
+          <FormFieldError :error="fieldErrors?.expiry_date" />
         </div>
       </div>
     </form>

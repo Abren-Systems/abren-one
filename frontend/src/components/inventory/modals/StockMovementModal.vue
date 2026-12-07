@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import type { ItemSummary, WarehouseSummary } from "@/types/inventory";
 
 export type MovementType =
@@ -17,6 +18,8 @@ const props = defineProps<{
   warehouses: WarehouseSummary[];
   items: ItemSummary[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -237,35 +240,60 @@ function onSubmit() {
     :show="show"
     :title="modalTitle"
     max-width="680px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form id="movement-form" @submit.prevent="onSubmit">
-      <div class="flex gap-4 items-end">
+      <div class="flex gap-4 items-start">
         <div class="form-group flex-1">
           <label class="form-label">
             {{ type === "transfer" ? "Source Warehouse" : "Warehouse" }}
           </label>
-          <select v-model="warehouseId" required class="form-select">
+          <select
+            v-model="warehouseId"
+            required
+            class="form-select"
+            :class="{
+              'border-error!':
+                type === 'transfer' ? fieldErrors?.source_warehouse_id : fieldErrors?.warehouse_id,
+            }"
+          >
             <option value="" disabled>Select warehouse</option>
             <option v-for="w in warehouses" :key="w.id" :value="w.id">
               {{ w.name }} ({{ w.code }})
             </option>
           </select>
+          <FormFieldError
+            :error="type === 'transfer' ? fieldErrors?.source_warehouse_id : fieldErrors?.warehouse_id"
+          />
         </div>
 
         <div v-if="type === 'transfer'" class="form-group flex-1">
           <label class="form-label">Destination Warehouse</label>
-          <select v-model="destWarehouseId" required class="form-select">
+          <select
+            v-model="destWarehouseId"
+            required
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.destination_warehouse_id }"
+          >
             <option value="" disabled>Select destination</option>
             <option v-for="w in warehouses" :key="w.id" :value="w.id">
               {{ w.name }} ({{ w.code }})
             </option>
           </select>
+          <FormFieldError :error="fieldErrors?.destination_warehouse_id" />
         </div>
 
         <div class="form-group flex-1">
           <label class="form-label">Date</label>
-          <input v-model="transactionDate" type="date" required class="form-input" />
+          <input
+            v-model="transactionDate"
+            type="date"
+            required
+            class="form-input"
+            :class="{ 'border-error!': fieldErrors?.transaction_date }"
+          />
+          <FormFieldError :error="fieldErrors?.transaction_date" />
         </div>
       </div>
 
@@ -277,10 +305,12 @@ function onSubmit() {
           required
           placeholder="e.g. UNICEF, USAID, Red Cross"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.donor_name }"
         />
+        <FormFieldError :error="fieldErrors?.donor_name" />
       </div>
 
-      <div v-if="type === 'issue'" class="flex gap-4 items-end">
+      <div v-if="type === 'issue'" class="flex gap-4 items-start">
         <div class="form-group flex-1">
           <label class="form-label">Recipient Name / Community</label>
           <input
@@ -289,9 +319,11 @@ function onSubmit() {
             required
             placeholder="e.g. Ward 4 Clinic Staff"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.recipient_name }"
           />
+          <FormFieldError :error="fieldErrors?.recipient_name" />
         </div>
-        <div class="form-group flex-1 pb-2">
+        <div class="form-group flex-1 pt-7">
           <label class="inline-flex items-center gap-2 text-sm text-highlighted cursor-pointer">
             <input v-model="isProgramIssue" type="checkbox" />
             <span>Program Relief Activity</span>
@@ -299,7 +331,7 @@ function onSubmit() {
         </div>
       </div>
 
-      <div v-if="type === 'adjust' || type === 'write_off'" class="flex gap-4 items-end">
+      <div v-if="type === 'adjust' || type === 'write_off'" class="flex gap-4 items-start">
         <div v-if="type === 'write_off'" class="form-group flex-1">
           <label class="form-label">Approval Reference #</label>
           <input
@@ -308,7 +340,9 @@ function onSubmit() {
             required
             placeholder="e.g. BOARD-APPROVAL-2026-09"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.approval_reference }"
           />
+          <FormFieldError :error="fieldErrors?.approval_reference" />
         </div>
         <div class="form-group flex-1">
           <label class="form-label">Justification / Reason</label>
@@ -318,7 +352,9 @@ function onSubmit() {
             required
             placeholder="Reason for discrepancy or write-off"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.justification }"
           />
+          <FormFieldError :error="fieldErrors?.justification" />
         </div>
       </div>
 
@@ -329,7 +365,9 @@ function onSubmit() {
           type="text"
           placeholder="Optional tracking reference..."
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.reference_document }"
         />
+        <FormFieldError :error="fieldErrors?.reference_document" />
       </div>
 
       <div class="border border-default rounded-md p-4 mt-4 bg-muted">
@@ -340,52 +378,74 @@ function onSubmit() {
           </button>
         </div>
 
-        <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-center">
-          <select v-model="line.item_id" required class="form-select flex-2">
-            <option value="" disabled>Select Item</option>
-            <option v-for="item in items" :key="item.id" :value="item.id">
-              {{ item.name }} ({{ item.item_code }})
-            </option>
-          </select>
+        <FormFieldError :error="fieldErrors?.lines" />
 
-          <input
-            v-if="type === 'adjust'"
-            v-model.number="line.actual_quantity_counted"
-            type="number"
-            step="0.01"
-            min="0"
-            required
-            placeholder="Counted Qty"
-            class="form-input flex-1"
-          />
-          <input
-            v-else
-            v-model.number="line.quantity"
-            type="number"
-            step="0.01"
-            min="0.01"
-            required
-            placeholder="Quantity"
-            class="form-input flex-1"
-          />
+        <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-start">
+          <div class="flex-2">
+            <select
+              v-model="line.item_id"
+              required
+              class="form-select"
+              :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].item_id`] }"
+            >
+              <option value="" disabled>Select Item</option>
+              <option v-for="item in items" :key="item.id" :value="item.id">
+                {{ item.name }} ({{ item.item_code }})
+              </option>
+            </select>
+            <FormFieldError :error="fieldErrors?.[`lines[${idx}].item_id`]" />
+          </div>
 
-          <input
-            v-if="type === 'opening' || type === 'donation'"
-            v-model.number="line.unit_cost"
-            type="number"
-            step="0.01"
-            min="0"
-            placeholder="Unit Cost ($)"
-            class="form-input flex-1"
-          />
+          <div v-if="type === 'adjust'" class="flex-1">
+            <input
+              v-model.number="line.actual_quantity_counted"
+              type="number"
+              step="0.01"
+              min="0"
+              required
+              placeholder="Counted Qty"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].actual_quantity_counted`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`lines[${idx}].actual_quantity_counted`]" />
+          </div>
+          <div v-else class="flex-1">
+            <input
+              v-model.number="line.quantity"
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              placeholder="Quantity"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].quantity`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`lines[${idx}].quantity`]" />
+          </div>
 
-          <input
-            v-if="type === 'adjust' || type === 'write_off'"
-            v-model="line.reason"
-            type="text"
-            placeholder="Discrepancy reason"
-            class="form-input flex-1"
-          />
+          <div v-if="type === 'opening' || type === 'donation'" class="flex-1">
+            <input
+              v-model.number="line.unit_cost"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="Unit Cost ($)"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].unit_cost`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`lines[${idx}].unit_cost`]" />
+          </div>
+
+          <div v-if="type === 'adjust' || type === 'write_off'" class="flex-1">
+            <input
+              v-model="line.reason"
+              type="text"
+              placeholder="Discrepancy reason"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].reason`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`lines[${idx}].reason`]" />
+          </div>
 
           <button
             v-if="lines.length > 1"

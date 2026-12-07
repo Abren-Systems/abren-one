@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { usePrograms } from "./usePrograms";
+import { ApiError } from "@/api/client";
 import { programsApi } from "@/api/modules/programs";
 import { useTenantStore } from "@/stores/tenant";
 
@@ -132,14 +133,25 @@ describe("usePrograms composable", () => {
     expect(successMessage.value).toBe('Activity "Borehole Drilling" created successfully.');
   });
 
-  it("createProgram throws and sets errorMessage on failure", async () => {
+  it("createProgram throws and sets errorMessage and fieldErrors on failure", async () => {
     vi.spyOn(programsApi, "createProgram").mockRejectedValue(
-      Object.assign(new Error("Server error"), { data: { detail: "Invalid program name" } })
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Validation failed.",
+        details: [{ field: "name", message: "Invalid program name", code: "invalid" }],
+      })
     );
 
-    const { createProgram, errorMessage } = usePrograms();
+    const { createProgram, errorMessage, fieldErrors, clearMessages } = usePrograms();
 
-    await expect(createProgram({ name: "Bad", description: undefined, start_date: null, end_date: null })).rejects.toThrow();
-    expect(errorMessage.value).toBe("Invalid program name");
+    await expect(
+      createProgram({ name: "Bad", description: undefined, start_date: null, end_date: null })
+    ).rejects.toThrow();
+    expect(errorMessage.value).toBe("Validation failed.");
+    expect(fieldErrors.value).toEqual({ name: "Invalid program name" });
+
+    clearMessages();
+    expect(errorMessage.value).toBeNull();
+    expect(fieldErrors.value).toEqual({});
   });
 });

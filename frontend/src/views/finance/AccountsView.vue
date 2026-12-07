@@ -6,10 +6,22 @@ import PageShell from "@/components/common/PageShell.vue";
 import AccountsTable from "@/components/finance/AccountsTable.vue";
 import CreateAccountModal from "@/components/finance/modals/CreateAccountModal.vue";
 
-const { accounts, isLoading, errorMessage, successMessage, createAccount, clearMessages } =
-  useFinance("accounts");
+const {
+  accounts,
+  isLoading,
+  errorMessage,
+  fieldErrors,
+  successMessage,
+  createAccount,
+  clearMessages,
+} = useFinance("accounts");
 
 const showCreateModal = ref(false);
+
+function openCreateModal() {
+  clearMessages();
+  showCreateModal.value = true;
+}
 
 async function handleCreate(payload: CreateAccountPayload) {
   try {
@@ -35,12 +47,14 @@ async function handleCreate(payload: CreateAccountPayload) {
     <AccountsTable
       :accounts="accounts"
       :is-loading="isLoading"
-      @open-create-account="showCreateModal = true"
+      @open-create-account="openCreateModal"
     />
 
     <CreateAccountModal
       :open="showCreateModal"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateModal = false"
       @create="handleCreate"
     />

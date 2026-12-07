@@ -61,4 +61,21 @@ describe("ModalDialog", () => {
     expect(wrapper.find(".modal-footer").exists()).toBe(true);
     expect(wrapper.find(".footer-btn").text()).toBe("Submit Action");
   });
+
+  it("renders errorMessage banner when provided and hides when null", async () => {
+    const wrapper = mount(ModalDialog, {
+      props: {
+        show: true,
+        title: "Dialog With Error",
+        errorMessage: "Validation failed.",
+      },
+    });
+
+    const banner = wrapper.find('.form-error-banner[role="alert"]');
+    expect(banner.exists()).toBe(true);
+    expect(banner.text()).toBe("Validation failed.");
+
+    await wrapper.setProps({ errorMessage: null });
+    expect(wrapper.find(".form-error-banner").exists()).toBe(false);
+  });
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { parseApiError } from "@/api/client";
 import { procurementApi } from "@/api/modules/procurement";
 import { usePermissions } from "@/composables/usePermissions";
 import { handleRowClick } from "@/composables/useRowNavigation";
@@ -13,6 +14,7 @@ import type {
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import RecordGoodsReceiptModal from "@/components/procurement/modals/RecordGoodsReceiptModal.vue";
@@ -30,6 +32,7 @@ const receipts = ref<GoodsReceiptNote[]>([]);
 const activeTab = ref("items");
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
+const fieldErrors = ref<Record<string, string>>({});
 
 const showReceiptModal = ref(false);
 const showCancelModal = ref(false);
@@ -37,6 +40,27 @@ const showCloseModal = ref(false);
 const selectedReceiptDetail = ref<GoodsReceiptNote | null>(null);
 const showReceiptDetailModal = ref(false);
 const cancelReason = ref("");
+
+function clearModalErrors() {
+  errorMessage.value = null;
+  fieldErrors.value = {};
+}
+
+function openReceiptModal() {
+  clearModalErrors();
+  showReceiptModal.value = true;
+}
+
+function openCancelModal() {
+  clearModalErrors();
+  cancelReason.value = "";
+  showCancelModal.value = true;
+}
+
+function openCloseModal() {
+  clearModalErrors();
+  showCloseModal.value = true;
+}
 
 const tabs = computed<DetailTabItem[]>(() => [
   { id: "items", label: "Overview & Items", count: order.value?.items?.length || 0 },
@@ -58,7 +82,7 @@ async function loadOrderDetail() {
     deliveryPosition.value = posRes;
     receipts.value = Array.isArray(receiptRes) ? receiptRes : [];
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to load purchase order.";
+    errorMessage.value = parseApiError(err, "Failed to load purchase order.").message;
   } finally {
     isLoading.value = false;
   }
@@ -67,12 +91,13 @@ async function loadOrderDetail() {
 async function handleIssue() {
   if (!order.value) return;
   isLoading.value = true;
+  clearModalErrors();
   try {
     await procurementApi.issueOrder(order.value.id);
     toastStore.success("Purchase Order issued to vendor.");
     await loadOrderDetail();
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to issue purchase order.";
+    errorMessage.value = parseApiError(err, "Failed to issue purchase order.").message;
   } finally {
     isLoading.value = false;
   }
@@ -81,6 +106,7 @@ async function handleIssue() {
 async function confirmCancel() {
   if (!order.value || !cancelReason.value.trim()) return;
   isLoading.value = true;
+  clearModalErrors();
   try {
     await procurementApi.cancelOrder(order.value.id, cancelReason.value.trim());
     toastStore.success("Purchase Order cancelled.");
@@ -88,7 +114,9 @@ async function confirmCancel() {
     cancelReason.value = "";
     await loadOrderDetail();
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to cancel purchase order.";
+    const parsed = parseApiError(err, "Failed to cancel purchase order.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
   } finally {
     isLoading.value = false;
   }
@@ -97,13 +125,16 @@ async function confirmCancel() {
 async function confirmClose() {
   if (!order.value) return;
   isLoading.value = true;
+  clearModalErrors();
   try {
     await procurementApi.closeOrder(order.value.id);
     toastStore.success("Purchase Order closed.");
     showCloseModal.value = false;
     await loadOrderDetail();
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to close purchase order.";
+    const parsed = parseApiError(err, "Failed to close purchase order.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
   } finally {
     isLoading.value = false;
   }
@@ -120,13 +151,16 @@ async function openReceiptDetail(grn: GoodsReceiptNote) {
 
 async function handleReceiptSubmit(payload: unknown) {
   isLoading.value = true;
+  clearModalErrors();
   try {
     await procurementApi.createGoodsReceipt(payload);
     toastStore.success("Goods Receipt recorded.");
     showReceiptModal.value = false;
     router.push("/procurement/receipts");
   } catch (err: unknown) {
-    errorMessage.value = err instanceof Error ? err.message : "Failed to record goods receipt.";
+    const parsed = parseApiError(err, "Failed to record goods receipt.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
   } finally {
     isLoading.value = false;
   }
@@ -167,7 +201,7 @@ onMounted(loadOrderDetail);
         v-if="order?.status === 'issued' && can('procurement:record_receipt')"
         type="button"
         class="btn btn-primary btn-sm"
-        @click="showReceiptModal = true"
+        @click="openReceiptModal"
       >
         Receive Delivery
       </button>
@@ -175,7 +209,7 @@ onMounted(loadOrderDetail);
         v-if="order?.status === 'issued' && can('procurement:close_order')"
         type="button"
         class="btn btn-secondary btn-sm"
-        @click="showCloseModal = true"
+        @click="openCloseModal"
       >
         Close Order
       </button>
@@ -183,7 +217,7 @@ onMounted(loadOrderDetail);
         v-if="order && (order.status === 'draft' || order.status === 'issued') && can('procurement:cancel_order')"
         type="button"
         class="btn btn-danger btn-sm"
-        @click="showCancelModal = true"
+        @click="openCancelModal"
       >
         Cancel Order
       </button>
@@ -325,6 +359,8 @@ onMounted(loadOrderDetail);
       :show="showReceiptModal"
       :order="order"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showReceiptModal = false"
       @submit="handleReceiptSubmit"
     />
@@ -333,6 +369,7 @@ onMounted(loadOrderDetail);
       :show="showCancelModal"
       title="Cancel Purchase Order"
       max-width="460px"
+      :error-message="errorMessage"
       @close="showCancelModal = false"
     >
       <form @submit.prevent="confirmCancel" class="modal-form">
@@ -342,11 +379,13 @@ onMounted(loadOrderDetail);
             id="po-cancel-reason"
             v-model="cancelReason"
             class="form-textarea"
+            :class="{ 'border-error!': fieldErrors?.reason || fieldErrors?.cancellation_reason }"
             rows="3"
             required
             placeholder="Explain why this purchase order is being cancelled..."
             :disabled="isLoading"
           />
+          <FormFieldError :error="fieldErrors?.reason || fieldErrors?.cancellation_reason" />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" :disabled="isLoading" @click="showCancelModal = false">
@@ -367,6 +406,7 @@ onMounted(loadOrderDetail);
       :show="showCloseModal"
       title="Close Purchase Order"
       max-width="440px"
+      :error-message="errorMessage"
       @close="showCloseModal = false"
     >
       <p class="text-sm text-toned leading-relaxed">

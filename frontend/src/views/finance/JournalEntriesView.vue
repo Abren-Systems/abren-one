@@ -12,6 +12,7 @@ const {
   journalEntries,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   createJournalEntry,
   postJournalEntry,
@@ -22,6 +23,11 @@ const {
 const showCreateModal = ref(false);
 const showReverseModal = ref(false);
 const entryToReverse = ref<JournalEntry | null>(null);
+
+function openCreateModal() {
+  clearMessages();
+  showCreateModal.value = true;
+}
 
 async function handleCreate(payload: CreateJournalEntryPayload) {
   try {
@@ -41,6 +47,7 @@ async function handlePost(entryId: string) {
 }
 
 function handleOpenReverse(entry: JournalEntry) {
+  clearMessages();
   entryToReverse.value = entry;
   showReverseModal.value = true;
 }
@@ -70,7 +77,7 @@ async function handleConfirmReverse(entryId: string, reason: string) {
     <JournalEntriesTable
       :journal-entries="journalEntries"
       :is-loading="isLoading"
-      @open-create-entry="showCreateModal = true"
+      @open-create-entry="openCreateModal"
       @post-entry="handlePost"
       @reverse-entry="handleOpenReverse"
     />
@@ -79,6 +86,8 @@ async function handleConfirmReverse(entryId: string, reason: string) {
       :open="showCreateModal"
       :accounts="accounts"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateModal = false"
       @create="handleCreate"
     />
@@ -87,6 +96,8 @@ async function handleConfirmReverse(entryId: string, reason: string) {
       :open="showReverseModal"
       :entry="entryToReverse"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showReverseModal = false"
       @confirm="handleConfirmReverse"
     />

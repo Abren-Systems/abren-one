@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { CreateBranchPayload } from "@/api/modules/organizations";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 
 const props = defineProps<{
   open: boolean;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -37,7 +40,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="New Branch" @close="emit('close')">
+  <ModalDialog :show="open" title="New Branch" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="branch-name">Branch Name *</label>
@@ -48,7 +51,9 @@ function handleSubmit() {
           placeholder="e.g. Regional Office – North"
           required
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.name }"
         />
+        <FormFieldError :error="fieldErrors?.name" />
       </div>
 
       <div class="form-group mb-0">
@@ -60,8 +65,10 @@ function handleSubmit() {
           placeholder="e.g. RO-N"
           required
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.code }"
         />
-        <span class="field-hint">Short uppercase identifier (e.g. HQ, RO-N, FO-01)</span>
+        <FormFieldError :error="fieldErrors?.code" />
+        <span v-if="!fieldErrors?.code" class="field-hint">Short uppercase identifier (e.g. HQ, RO-N, FO-01)</span>
       </div>
 
       <div class="modal-actions">

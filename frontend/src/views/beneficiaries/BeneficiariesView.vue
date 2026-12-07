@@ -10,12 +10,18 @@ const {
   beneficiaries,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   registerBeneficiary,
   clearMessages,
 } = useBeneficiaries("beneficiaries");
 
 const showRegisterModal = ref(false);
+
+function openRegisterModal() {
+  clearMessages();
+  showRegisterModal.value = true;
+}
 
 async function handleRegister(payload: RegisterBeneficiaryPayload) {
   try {
@@ -41,12 +47,14 @@ async function handleRegister(payload: RegisterBeneficiaryPayload) {
     <BeneficiariesTable
       :beneficiaries="beneficiaries"
       :is-loading="isLoading"
-      @open-register="showRegisterModal = true"
+      @open-register="openRegisterModal"
     />
 
     <RegisterBeneficiaryModal
       :open="showRegisterModal"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showRegisterModal = false"
       @create="handleRegister"
     />

@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { Shield, Lock, Eye, EyeOff } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
+import { parseApiError } from "@/api/client";
 
 const authStore = useAuthStore();
 const toastStore = useToastStore();
@@ -47,8 +48,8 @@ async function onSubmit() {
     });
     toastStore.success(`Signed in as ${authStore.user?.username || username.value.trim()}.`);
     router.push({ name: "dashboard" });
-  } catch (err: any) {
-    errorMessage.value = err?.data?.detail || err?.message || "Invalid credentials.";
+  } catch (err: unknown) {
+    errorMessage.value = parseApiError(err, "Invalid credentials.").message;
   }
 }
 </script>

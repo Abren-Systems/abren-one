@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 defineProps<{
   show: boolean;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -43,6 +46,7 @@ function onSubmit() {
     :show="show"
     title="Create Storage Facility / Warehouse"
     max-width="500px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form id="create-warehouse-form" @submit.prevent="onSubmit">
@@ -54,7 +58,9 @@ function onSubmit() {
           required
           placeholder="e.g. Central Supply Hub"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.name }"
         />
+        <FormFieldError :error="fieldErrors?.name" />
       </div>
 
       <div class="grid grid-cols-2 gap-4">
@@ -66,16 +72,23 @@ function onSubmit() {
             required
             placeholder="e.g. WH-CENTRAL"
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.code }"
           />
+          <FormFieldError :error="fieldErrors?.code" />
         </div>
         <div class="form-group">
           <label class="form-label">Type</label>
-          <select v-model="form.warehouse_type" class="form-select">
+          <select
+            v-model="form.warehouse_type"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.warehouse_type }"
+          >
             <option value="central_warehouse">Central Warehouse</option>
             <option value="regional_depot">Regional Depot</option>
             <option value="field_post">Field Post</option>
             <option value="transit_hub">Transit Hub</option>
           </select>
+          <FormFieldError :error="fieldErrors?.warehouse_type" />
         </div>
       </div>
 
@@ -86,7 +99,9 @@ function onSubmit() {
           rows="2"
           placeholder="Physical address or GPS coordinates..."
           class="form-textarea"
+          :class="{ 'border-error!': fieldErrors?.address }"
         ></textarea>
+        <FormFieldError :error="fieldErrors?.address" />
       </div>
     </form>
 

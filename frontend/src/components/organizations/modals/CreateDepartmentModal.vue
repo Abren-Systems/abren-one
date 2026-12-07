@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { CreateDepartmentPayload } from "@/api/modules/organizations";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 
 const props = defineProps<{
   open: boolean;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -37,7 +40,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="New Department" @close="emit('close')">
+  <ModalDialog :show="open" title="New Department" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="dept-name">Department Name *</label>
@@ -48,7 +51,9 @@ function handleSubmit() {
           placeholder="e.g. Logistics & Supply Chain"
           required
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.name }"
         />
+        <FormFieldError :error="fieldErrors?.name" />
       </div>
 
       <div class="form-group mb-0">
@@ -60,7 +65,9 @@ function handleSubmit() {
           placeholder="e.g. LOG"
           required
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.code }"
         />
+        <FormFieldError :error="fieldErrors?.code" />
         <span class="field-hint">Short uppercase identifier (e.g. FIN, HR, OPS, LOG)</span>
       </div>
 

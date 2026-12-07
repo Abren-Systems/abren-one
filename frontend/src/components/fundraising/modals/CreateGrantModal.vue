@@ -2,11 +2,14 @@
 import { ref, watch } from "vue";
 import type { CreateGrantPayload, Donor } from "@/types/fundraising";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   donors: Donor[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -55,16 +58,23 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="New Grant" @close="emit('close')">
+  <ModalDialog :show="open" title="New Grant" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="grant-donor">Donor *</label>
-        <select id="grant-donor" v-model="donorId" class="form-select" required>
+        <select
+          id="grant-donor"
+          v-model="donorId"
+          class="form-select"
+          :class="{ 'border-error!': fieldErrors?.donor_id }"
+          required
+        >
           <option value="" disabled>Select Donor</option>
           <option v-for="d in donors" :key="d.id" :value="d.id">
             {{ d.name }} ({{ d.donor_type }})
           </option>
         </select>
+        <FormFieldError :error="fieldErrors?.donor_id" />
       </div>
 
       <div class="form-group mb-0">
@@ -76,7 +86,9 @@ function handleSubmit() {
           placeholder="e.g. Emergency Food Security Window 2026"
           required
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.title }"
         />
+        <FormFieldError :error="fieldErrors?.title" />
       </div>
 
       <div class="form-row">
@@ -89,7 +101,9 @@ function handleSubmit() {
             placeholder="e.g. GR-2026-ECHO-01"
             required
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.reference_code }"
           />
+          <FormFieldError :error="fieldErrors?.reference_code" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-35">
@@ -103,17 +117,25 @@ function handleSubmit() {
             placeholder="e.g. 500000.00"
             required
             class="form-input font-mono"
+            :class="{ 'border-error!': fieldErrors?.total_amount }"
           />
+          <FormFieldError :error="fieldErrors?.total_amount" />
         </div>
 
         <div class="form-group mb-0 w-22.5">
           <label class="form-label" for="grant-curr">Currency</label>
-          <select id="grant-curr" v-model="currency" class="form-select">
+          <select
+            id="grant-curr"
+            v-model="currency"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.currency }"
+          >
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
             <option value="GBP">GBP</option>
             <option value="ETB">ETB</option>
           </select>
+          <FormFieldError :error="fieldErrors?.currency" />
         </div>
       </div>
 
@@ -126,7 +148,9 @@ function handleSubmit() {
             type="date"
             required
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.start_date }"
           />
+          <FormFieldError :error="fieldErrors?.start_date" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-35">
@@ -137,7 +161,9 @@ function handleSubmit() {
             type="date"
             required
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.end_date }"
           />
+          <FormFieldError :error="fieldErrors?.end_date" />
         </div>
       </div>
 

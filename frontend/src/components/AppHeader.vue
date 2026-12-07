@@ -5,7 +5,9 @@ import { Building2, LogOut, ChevronDown, ChevronRight, Menu, Search, Shield } fr
 import { useAuthStore } from "@/stores/auth";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
+import { parseApiError } from "@/api/client";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import CommandPalette from "@/components/common/CommandPalette.vue";
 
 const emit = defineEmits<{
@@ -47,6 +49,7 @@ const newOrgName = ref("");
 const newOrgSlug = ref("");
 const isCreatingOrg = ref(false);
 const orgError = ref<string | null>(null);
+const orgFieldErrors = ref<Record<string, string>>({});
 
 const userInitials = computed(() => {
   const u = authStore.user;
@@ -71,6 +74,7 @@ function onOrgChange(event: Event) {
   if (target.value === "__NEW__") {
     showOrgModal.value = true;
     orgError.value = null;
+    orgFieldErrors.value = {};
     newOrgName.value = "";
     newOrgSlug.value = "";
     target.value = tenantStore.currentOrganizationId || "";
@@ -83,6 +87,7 @@ function onOrgChange(event: Event) {
 function closeOrgModal() {
   showOrgModal.value = false;
   orgError.value = null;
+  orgFieldErrors.value = {};
   newOrgName.value = "";
   newOrgSlug.value = "";
 }
@@ -90,14 +95,17 @@ function closeOrgModal() {
 async function createOrg() {
   if (!newOrgName.value.trim() || !newOrgSlug.value.trim()) return;
   orgError.value = null;
+  orgFieldErrors.value = {};
   try {
     isCreatingOrg.value = true;
     await tenantStore.provisionOrganization(newOrgName.value.trim(), newOrgSlug.value.trim());
     toastStore.success(`Organization "${newOrgName.value.trim()}" created.`);
     closeOrgModal();
     window.location.reload();
-  } catch (err: any) {
-    orgError.value = err?.data?.detail || err?.message || "Failed to create organization.";
+  } catch (err: unknown) {
+    const parsed = parseApiError(err, "Failed to create organization.");
+    orgError.value = parsed.message;
+    orgFieldErrors.value = parsed.fieldErrors;
   } finally {
     isCreatingOrg.value = false;
   }
@@ -246,10 +254,12 @@ async function createOrg() {
             v-model="newOrgName"
             type="text"
             class="form-input"
+            :class="{ 'border-error!': orgFieldErrors.name }"
             required
             placeholder="e.g. Sahel Drought Relief"
             :disabled="isCreatingOrg"
           />
+          <FormFieldError :error="orgFieldErrors.name" />
         </div>
 
         <div class="form-group">
@@ -259,11 +269,13 @@ async function createOrg() {
             v-model="newOrgSlug"
             type="text"
             class="form-input"
+            :class="{ 'border-error!': orgFieldErrors.slug }"
             required
             placeholder="e.g. sahel-drought-relief"
             :disabled="isCreatingOrg"
           />
-          <span class="block text-xs text-dimmed mt-1.5">
+          <FormFieldError :error="orgFieldErrors.slug" />
+          <span v-if="!orgFieldErrors.slug" class="block text-xs text-dimmed mt-1.5">
             Lowercase letters, numbers and hyphens only. Used for API routing and subdomain mapping.
           </span>
         </div>

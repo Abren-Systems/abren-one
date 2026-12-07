@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import type { AddMemberPayload } from "@/api/modules/organizations";
 
 const props = defineProps<{
   open: boolean;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -45,7 +48,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="New Member" @close="emit('close')">
+  <ModalDialog :show="open" title="New Member" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="member-user-id">User ID (UUID) *</label>
@@ -56,21 +59,30 @@ function handleSubmit() {
           placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
           required
           class="form-input font-mono"
-          :class="{ 'border-error!': uuidError }"
+          :class="{ 'border-error!': uuidError || fieldErrors?.user_id }"
           @input="uuidError = ''"
         />
-        <span v-if="uuidError" class="form-error" role="alert">{{ uuidError }}</span>
-        <span v-else class="field-hint">UUID identifier of the existing user account to add.</span>
+        <FormFieldError :error="uuidError || fieldErrors?.user_id" />
+        <span v-if="!uuidError && !fieldErrors?.user_id" class="field-hint">
+          UUID identifier of the existing user account to add.
+        </span>
       </div>
 
       <div class="form-group mb-0">
         <label class="form-label" for="member-role">Role *</label>
-        <select id="member-role" v-model="role" class="form-select" required>
+        <select
+          id="member-role"
+          v-model="role"
+          class="form-select"
+          :class="{ 'border-error!': fieldErrors?.role }"
+          required
+        >
           <option value="member">Member — Read-only access</option>
           <option value="staff">Staff — Create and update records</option>
           <option value="admin">Admin — Approve workflows and configure structure</option>
           <option value="owner">Owner — Full organization control</option>
         </select>
+        <FormFieldError :error="fieldErrors?.role" />
       </div>
 
       <div class="modal-actions">

@@ -7,9 +7,11 @@ const props = withDefaults(
     show: boolean;
     title: string;
     maxWidth?: string;
+    errorMessage?: string | null;
   }>(),
   {
     maxWidth: "540px",
+    errorMessage: null,
   }
 );
 
@@ -76,6 +78,9 @@ function onBackdropClick(e: MouseEvent) {
       </header>
 
       <div class="p-7 overflow-y-auto">
+        <div v-if="errorMessage" class="form-error-banner mb-4" role="alert">
+          {{ errorMessage }}
+        </div>
         <slot></slot>
       </div>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 interface ReqFormLine {
   description: string;
@@ -12,6 +13,8 @@ interface ReqFormLine {
 const props = defineProps<{
   show: boolean;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -89,6 +92,7 @@ function onSubmit() {
     :show="show"
     title="New Requisition"
     max-width="640px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form id="create-req-form" @submit.prevent="onSubmit">
@@ -100,7 +104,9 @@ function onSubmit() {
           required
           placeholder="e.g. Q1 Dormitory Food Supplies"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.title }"
         />
+        <FormFieldError :error="fieldErrors?.title" />
       </div>
 
       <div class="grid grid-cols-2 gap-4">
@@ -111,7 +117,9 @@ function onSubmit() {
             type="text"
             maxlength="3"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.currency }"
           />
+          <FormFieldError :error="fieldErrors?.currency" />
         </div>
         <div class="form-group">
           <label class="form-label">Estimated Total</label>
@@ -131,37 +139,55 @@ function onSubmit() {
           </button>
         </div>
 
-        <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-center">
-          <input
-            v-model="line.description"
-            type="text"
-            required
-            placeholder="Item description"
-            class="form-input flex-2"
-          />
-          <input
-            v-model.number="line.quantity"
-            type="number"
-            min="1"
-            required
-            placeholder="Qty"
-            class="form-input flex-1"
-          />
-          <input
-            v-model="line.unit"
-            type="text"
-            required
-            placeholder="Unit"
-            class="form-input flex-1"
-          />
-          <input
-            v-model.number="line.estimated_unit_price"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="Est. Price"
-            class="form-input flex-1"
-          />
+        <FormFieldError :error="fieldErrors?.items" />
+
+        <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-start">
+          <div class="flex-2">
+            <input
+              v-model="line.description"
+              type="text"
+              required
+              placeholder="Item description"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`items[${idx}].description`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`items[${idx}].description`]" />
+          </div>
+          <div class="flex-1">
+            <input
+              v-model.number="line.quantity"
+              type="number"
+              min="1"
+              required
+              placeholder="Qty"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`items[${idx}].quantity`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`items[${idx}].quantity`]" />
+          </div>
+          <div class="flex-1">
+            <input
+              v-model="line.unit"
+              type="text"
+              required
+              placeholder="Unit"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`items[${idx}].unit`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`items[${idx}].unit`]" />
+          </div>
+          <div class="flex-1">
+            <input
+              v-model.number="line.estimated_unit_price"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Est. Price"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.[`items[${idx}].estimated_unit_price`] }"
+            />
+            <FormFieldError :error="fieldErrors?.[`items[${idx}].estimated_unit_price`]" />
+          </div>
           <button
             v-if="lines.length > 1"
             type="button"
@@ -180,7 +206,9 @@ function onSubmit() {
           rows="2"
           placeholder="Program activity context, justification..."
           class="form-textarea"
+          :class="{ 'border-error!': fieldErrors?.notes }"
         ></textarea>
+        <FormFieldError :error="fieldErrors?.notes" />
       </div>
     </form>
 

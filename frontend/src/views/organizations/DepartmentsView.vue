@@ -6,14 +6,23 @@ import PageShell from "@/components/common/PageShell.vue";
 import DepartmentsTable from "@/components/organizations/DepartmentsTable.vue";
 import CreateDepartmentModal from "@/components/organizations/modals/CreateDepartmentModal.vue";
 
-const { departments, isLoading, errorMessage, successMessage, createDepartment, clearMessages } =
+const { departments, isLoading, errorMessage, fieldErrors, successMessage, createDepartment, clearMessages } =
   useOrganizations("departments");
 
 const showCreate = ref(false);
 
+function openCreate() {
+  clearMessages();
+  showCreate.value = true;
+}
+
 async function handleCreate(payload: CreateDepartmentPayload) {
-  await createDepartment(payload);
-  showCreate.value = false;
+  try {
+    await createDepartment(payload);
+    showCreate.value = false;
+  } catch {
+    // Handled in composable
+  }
 }
 </script>
 
@@ -31,12 +40,14 @@ async function handleCreate(payload: CreateDepartmentPayload) {
     <DepartmentsTable
       :departments="departments"
       :is-loading="isLoading"
-      @open-create-department="showCreate = true"
+      @open-create-department="openCreate"
     />
 
     <CreateDepartmentModal
       :open="showCreate"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreate = false"
       @create="handleCreate"
     />

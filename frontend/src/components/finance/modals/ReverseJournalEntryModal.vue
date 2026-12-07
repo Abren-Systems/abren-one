@@ -2,11 +2,14 @@
 import { ref, watch } from "vue";
 import type { JournalEntry } from "@/types/finance";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   entry: JournalEntry | null;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -35,6 +38,7 @@ function handleSubmit() {
   <ModalDialog
     :show="open"
     title="Reverse Journal Entry"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <div v-if="entry" class="flex flex-col gap-4">
@@ -74,7 +78,9 @@ function handleSubmit() {
             placeholder="Explain why this entry is being reversed (e.g. Inadvertent duplicate entry, incorrect coding)"
             required
             class="form-textarea resize-y"
+            :class="{ 'border-error!': fieldErrors?.reason }"
           ></textarea>
+          <FormFieldError :error="fieldErrors?.reason" />
         </div>
 
         <div class="modal-actions">

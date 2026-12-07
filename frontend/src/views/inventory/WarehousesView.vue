@@ -12,6 +12,7 @@ const {
   selectedWarehouse,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   fetchWarehouseDetail,
   createWarehouse,
@@ -24,9 +25,33 @@ const showAddLocation = ref(false);
 const selectedWarehouseId = ref("");
 const showWarehouseDetail = ref(false);
 
+function openCreateWarehouse() {
+  clearMessages();
+  showCreateWarehouse.value = true;
+}
+
 function onAddLocation(warehouseId: string) {
+  clearMessages();
   selectedWarehouseId.value = warehouseId;
   showAddLocation.value = true;
+}
+
+async function handleCreateWarehouse(data: Parameters<typeof createWarehouse>[0]) {
+  try {
+    await createWarehouse(data);
+    showCreateWarehouse.value = false;
+  } catch {
+    // Handled by composable
+  }
+}
+
+async function handleCreateLocation(data: { warehouseId: string; name: string; code: string }) {
+  try {
+    await createLocation(data.warehouseId, data);
+    showAddLocation.value = false;
+  } catch {
+    // Handled by composable
+  }
 }
 
 async function handleViewWarehouse(id: string) {
@@ -51,7 +76,7 @@ async function handleViewWarehouse(id: string) {
   >
     <WarehousesDirectory
       :warehouses="warehouses"
-      @create-warehouse="showCreateWarehouse = true"
+      @create-warehouse="openCreateWarehouse"
       @add-location="onAddLocation"
       @view-warehouse="handleViewWarehouse"
     />
@@ -59,16 +84,20 @@ async function handleViewWarehouse(id: string) {
     <CreateWarehouseModal
       :show="showCreateWarehouse"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateWarehouse = false"
-      @submit="(data) => createWarehouse(data).then(() => (showCreateWarehouse = false))"
+      @submit="handleCreateWarehouse"
     />
 
     <AddLocationModal
       :show="showAddLocation"
       :warehouse-id="selectedWarehouseId"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showAddLocation = false"
-      @submit="(data) => createLocation(data.warehouseId, data).then(() => (showAddLocation = false))"
+      @submit="handleCreateLocation"
     />
 
     <ModalDialog

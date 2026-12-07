@@ -17,6 +17,7 @@ const {
   selectedTransaction,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   loadPendingGrns,
   fetchTransactionDetail,
@@ -31,11 +32,13 @@ const showTransactionModal = ref(false);
 const activeMovementType = ref<MovementType>("donation");
 
 function openMovement(type: MovementType) {
+  clearMessages();
   activeMovementType.value = type;
   showMovementModal.value = true;
 }
 
 async function openReceivePurchase() {
+  clearMessages();
   await loadPendingGrns();
   showReceiveModal.value = true;
 }
@@ -95,6 +98,8 @@ async function handleMovementSubmit(payload: { endpoint: string; data: Record<st
       :warehouses="warehouses"
       :items="items"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showMovementModal = false"
       @submit="handleMovementSubmit"
     />
@@ -105,6 +110,8 @@ async function handleMovementSubmit(payload: { endpoint: string; data: Record<st
       :warehouses="warehouses"
       :items="items"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showReceiveModal = false"
       @submit="handleReceiveSubmit"
     />

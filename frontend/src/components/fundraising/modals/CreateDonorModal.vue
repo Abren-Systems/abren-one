@@ -2,10 +2,13 @@
 import { ref, watch } from "vue";
 import type { CreateDonorPayload } from "@/types/fundraising";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -43,7 +46,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="New Donor" @close="emit('close')">
+  <ModalDialog :show="open" title="New Donor" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="donor-name">Donor Name *</label>
@@ -54,18 +57,27 @@ function handleSubmit() {
           placeholder="e.g. Global Humanitarian Foundation"
           required
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.name }"
         />
+        <FormFieldError :error="fieldErrors?.name" />
       </div>
 
       <div class="form-row">
         <div class="form-group mb-0 flex-1 min-w-35">
           <label class="form-label" for="donor-type">Donor Classification *</label>
-          <select id="donor-type" v-model="donorType" class="form-select" required>
+          <select
+            id="donor-type"
+            v-model="donorType"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.donor_type }"
+            required
+          >
             <option value="foundation">Foundation</option>
             <option value="individual">Individual Supporter</option>
             <option value="corporation">Corporation / CSR</option>
             <option value="government">Government / Multilateral</option>
           </select>
+          <FormFieldError :error="fieldErrors?.donor_type" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-35">
@@ -76,7 +88,9 @@ function handleSubmit() {
             type="tel"
             placeholder="+1 (555) 000-0000"
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.phone }"
           />
+          <FormFieldError :error="fieldErrors?.phone" />
         </div>
       </div>
 
@@ -88,7 +102,9 @@ function handleSubmit() {
           type="email"
           placeholder="grants@foundation.org"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.email }"
         />
+        <FormFieldError :error="fieldErrors?.email" />
       </div>
 
       <div class="modal-actions">

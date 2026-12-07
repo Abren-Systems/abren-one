@@ -66,4 +66,24 @@ describe("CreateAccountModal", () => {
 
     expect(wrapper.emitted("close")).toHaveLength(1);
   });
+
+  it("renders errorMessage banner and inline fieldErrors", () => {
+    const wrapper = mount(CreateAccountModal, {
+      props: {
+        open: true,
+        errorMessage: "Validation failed.",
+        fieldErrors: {
+          code: "Account code already exists.",
+          name: "Account name is required.",
+        },
+      },
+    });
+
+    expect(wrapper.find('.form-error-banner[role="alert"]').text()).toBe("Validation failed.");
+    const alerts = wrapper.findAll('p.form-error[role="alert"]').map((n) => n.text());
+    expect(alerts).toContain("Account code already exists.");
+    expect(alerts).toContain("Account name is required.");
+    expect(wrapper.find("#acc-code").classes()).toContain("border-error!");
+    expect(wrapper.find("#acc-name").classes()).toContain("border-error!");
+  });
 });

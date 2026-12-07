@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useOrganizations } from "./useOrganizations";
+import { ApiError } from "@/api/client";
 import { organizationsApi } from "@/api/modules/organizations";
 import { useTenantStore } from "@/stores/tenant";
 
@@ -137,5 +138,25 @@ describe("useOrganizations composable", () => {
     await revokeMember("mem-2");
     expect(revokeSpy).toHaveBeenCalledWith("mem-2");
     expect(successMessage.value).toBe("Membership revoked.");
+  });
+
+  it("populates fieldErrors on ApiError failure and clears them in clearMessages", async () => {
+    vi.spyOn(organizationsApi, "createBranch").mockRejectedValue(
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Branch validation failed.",
+        details: [{ field: "code", message: "Branch code already exists.", code: "unique" }],
+      })
+    );
+
+    const { createBranch, errorMessage, fieldErrors, clearMessages } = useOrganizations();
+
+    await expect(createBranch({ name: "North", code: "HQ" })).rejects.toThrow();
+    expect(errorMessage.value).toBe("Branch validation failed.");
+    expect(fieldErrors.value).toEqual({ code: "Branch code already exists." });
+
+    clearMessages();
+    expect(errorMessage.value).toBeNull();
+    expect(fieldErrors.value).toEqual({});
   });
 });

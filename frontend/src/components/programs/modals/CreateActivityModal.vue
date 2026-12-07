@@ -2,11 +2,14 @@
 import { ref, watch } from "vue";
 import type { CreateActivityPayload, Project } from "@/types/program";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   projects: Project[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -41,16 +44,23 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="New Activity" @close="emit('close')">
+  <ModalDialog :show="open" title="New Activity" :error-message="errorMessage" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="act-prj">Parent Project *</label>
-        <select id="act-prj" v-model="projectId" class="form-select" required>
+        <select
+          id="act-prj"
+          v-model="projectId"
+          class="form-select"
+          :class="{ 'border-error!': fieldErrors?.project_id }"
+          required
+        >
           <option value="" disabled>Select Project</option>
           <option v-for="prj in projects" :key="prj.id" :value="prj.id">
             {{ prj.name }}
           </option>
         </select>
+        <FormFieldError :error="fieldErrors?.project_id" />
       </div>
 
       <div class="form-group mb-0">
@@ -62,7 +72,9 @@ function handleSubmit() {
           placeholder="e.g. Borehole Pump Maintenance Check"
           required
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.name }"
         />
+        <FormFieldError :error="fieldErrors?.name" />
       </div>
 
       <div class="form-group mb-0">
@@ -72,7 +84,9 @@ function handleSubmit() {
           v-model="dueDate"
           type="date"
           class="form-input"
+          :class="{ 'border-error!': fieldErrors?.due_date }"
         />
+        <FormFieldError :error="fieldErrors?.due_date" />
       </div>
 
       <div class="modal-actions">

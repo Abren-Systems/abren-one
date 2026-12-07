@@ -14,6 +14,7 @@ const {
   selectedItem,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   fetchItemDetail,
   createCategory,
@@ -28,9 +29,52 @@ const showAddBatch = ref(false);
 const selectedBatchItemId = ref("");
 const showItemDetail = ref(false);
 
+function openCreateItem() {
+  clearMessages();
+  showCreateItem.value = true;
+}
+
+function openCreateCategory() {
+  clearMessages();
+  showCreateCategory.value = true;
+}
+
 function onAddBatch(itemId: string) {
+  clearMessages();
   selectedBatchItemId.value = itemId;
   showAddBatch.value = true;
+}
+
+async function handleCreateItem(data: Parameters<typeof createItem>[0]) {
+  try {
+    await createItem(data);
+    showCreateItem.value = false;
+  } catch {
+    // Handled by composable
+  }
+}
+
+async function handleCreateCategory(data: Parameters<typeof createCategory>[0]) {
+  try {
+    await createCategory(data);
+    showCreateCategory.value = false;
+  } catch {
+    // Handled by composable
+  }
+}
+
+async function handleCreateBatch(data: {
+  itemId: string;
+  batch_number: string;
+  manufacture_date?: string;
+  expiry_date?: string;
+}) {
+  try {
+    await createBatch(data.itemId, data);
+    showAddBatch.value = false;
+  } catch {
+    // Handled by composable
+  }
 }
 
 async function handleViewItem(id: string) {
@@ -56,8 +100,8 @@ async function handleViewItem(id: string) {
     <ItemsCatalogTable
       :items="items"
       :categories="categories"
-      @create-item="showCreateItem = true"
-      @create-category="showCreateCategory = true"
+      @create-item="openCreateItem"
+      @create-category="openCreateCategory"
       @add-batch="onAddBatch"
       @view-item="handleViewItem"
     />
@@ -66,24 +110,30 @@ async function handleViewItem(id: string) {
       :show="showCreateItem"
       :categories="categories"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateItem = false"
-      @submit="(data) => createItem(data).then(() => (showCreateItem = false))"
+      @submit="handleCreateItem"
     />
 
     <CreateCategoryModal
       :show="showCreateCategory"
       :categories="categories"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showCreateCategory = false"
-      @submit="(data) => createCategory(data).then(() => (showCreateCategory = false))"
+      @submit="handleCreateCategory"
     />
 
     <AddBatchModal
       :show="showAddBatch"
       :item-id="selectedBatchItemId"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showAddBatch = false"
-      @submit="(data) => createBatch(data.itemId, data).then(() => (showAddBatch = false))"
+      @submit="handleCreateBatch"
     />
 
     <ModalDialog

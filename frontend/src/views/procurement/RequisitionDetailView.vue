@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ArrowUpRight } from "lucide-vue-next";
+import { parseApiError } from "@/api/client";
 import { procurementApi } from "@/api/modules/procurement";
 import { usePermissions } from "@/composables/usePermissions";
 import { handleRowClick } from "@/composables/useRowNavigation";
@@ -15,6 +16,7 @@ import type {
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 
@@ -31,9 +33,21 @@ const linkedOrders = ref<PurchaseOrder[]>([]);
 const activeTab = ref("items");
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
+const fieldErrors = ref<Record<string, string>>({});
 
 const showRejectModal = ref(false);
 const rejectReason = ref("");
+
+function clearModalErrors() {
+  errorMessage.value = null;
+  fieldErrors.value = {};
+}
+
+function openRejectModal() {
+  clearModalErrors();
+  rejectReason.value = "";
+  showRejectModal.value = true;
+}
 
 const canReturnToDraft = computed(() => {
   const status = requisition.value?.authorization_status;
@@ -65,8 +79,7 @@ async function loadRequisitionDetail() {
       ? ordersRes.filter((o) => o.requisition_id === requisitionId.value)
       : [];
   } catch (err: unknown) {
-    errorMessage.value =
-      err instanceof Error ? err.message : "Failed to load requisition details.";
+    errorMessage.value = parseApiError(err, "Failed to load requisition details.").message;
   } finally {
     isLoading.value = false;
   }
@@ -75,14 +88,14 @@ async function loadRequisitionDetail() {
 async function handleSubmit() {
   if (!requisition.value) return;
   isLoading.value = true;
+  clearModalErrors();
   try {
     await procurementApi.submitRequisition(requisition.value.id);
     lookupsStore.invalidate("requisitions");
     toastStore.success("Requisition submitted for approval.");
     await loadRequisitionDetail();
   } catch (err: unknown) {
-    errorMessage.value =
-      err instanceof Error ? err.message : "Failed to submit requisition.";
+    errorMessage.value = parseApiError(err, "Failed to submit requisition.").message;
   } finally {
     isLoading.value = false;
   }
@@ -91,14 +104,14 @@ async function handleSubmit() {
 async function handleApprove() {
   if (!requisition.value) return;
   isLoading.value = true;
+  clearModalErrors();
   try {
     await procurementApi.approveRequisition(requisition.value.id);
     lookupsStore.invalidate("requisitions");
     toastStore.success("Requisition approved.");
     await loadRequisitionDetail();
   } catch (err: unknown) {
-    errorMessage.value =
-      err instanceof Error ? err.message : "Failed to approve requisition.";
+    errorMessage.value = parseApiError(err, "Failed to approve requisition.").message;
   } finally {
     isLoading.value = false;
   }
@@ -107,6 +120,7 @@ async function handleApprove() {
 async function confirmReject() {
   if (!requisition.value || !rejectReason.value.trim()) return;
   isLoading.value = true;
+  clearModalErrors();
   try {
     await procurementApi.rejectRequisition(requisition.value.id, rejectReason.value.trim());
     lookupsStore.invalidate("requisitions");
@@ -115,8 +129,9 @@ async function confirmReject() {
     rejectReason.value = "";
     await loadRequisitionDetail();
   } catch (err: unknown) {
-    errorMessage.value =
-      err instanceof Error ? err.message : "Failed to reject requisition.";
+    const parsed = parseApiError(err, "Failed to reject requisition.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
   } finally {
     isLoading.value = false;
   }
@@ -125,14 +140,14 @@ async function confirmReject() {
 async function handleReturnToDraft() {
   if (!requisition.value) return;
   isLoading.value = true;
+  clearModalErrors();
   try {
     await procurementApi.returnRequisition(requisition.value.id);
     lookupsStore.invalidate("requisitions");
     toastStore.success("Requisition returned to draft.");
     await loadRequisitionDetail();
   } catch (err: unknown) {
-    errorMessage.value =
-      err instanceof Error ? err.message : "Failed to return requisition.";
+    errorMessage.value = parseApiError(err, "Failed to return requisition.").message;
   } finally {
     isLoading.value = false;
   }
@@ -196,7 +211,7 @@ onMounted(loadRequisitionDetail);
         type="button"
         class="btn btn-danger btn-sm"
         :disabled="isLoading"
-        @click="showRejectModal = true"
+        @click="openRejectModal"
       >
         Reject
       </button>
@@ -367,6 +382,7 @@ onMounted(loadRequisitionDetail);
       :show="showRejectModal"
       title="Reject Purchase Requisition"
       max-width="460px"
+      :error-message="errorMessage"
       @close="showRejectModal = false"
     >
       <form @submit.prevent="confirmReject" class="modal-form">
@@ -376,11 +392,13 @@ onMounted(loadRequisitionDetail);
             id="req-detail-reject-reason"
             v-model="rejectReason"
             class="form-textarea"
+            :class="{ 'border-error!': fieldErrors?.reason || fieldErrors?.rejection_reason }"
             rows="3"
             required
             placeholder="Explain why this requisition is being rejected..."
             :disabled="isLoading"
           />
+          <FormFieldError :error="fieldErrors?.reason || fieldErrors?.rejection_reason" />
         </div>
         <div class="modal-actions">
           <button

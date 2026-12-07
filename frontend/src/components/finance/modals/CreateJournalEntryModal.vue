@@ -2,11 +2,14 @@
 import { computed, ref, watch } from "vue";
 import type { Account, CreateJournalEntryPayload } from "@/types/finance";
 import ModalDialog from "@/components/common/ModalDialog.vue";
+import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
   accounts: Account[];
   isLoading?: boolean;
+  errorMessage?: string | null;
+  fieldErrors?: Record<string, string>;
 }>();
 
 const emit = defineEmits<{
@@ -105,6 +108,7 @@ function handleSubmit() {
     :show="open"
     title="Record Journal Entry"
     max-width="760px"
+    :error-message="errorMessage"
     @close="emit('close')"
   >
     <form @submit.prevent="handleSubmit" class="modal-form">
@@ -117,7 +121,9 @@ function handleSubmit() {
             type="date"
             required
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.entry_date }"
           />
+          <FormFieldError :error="fieldErrors?.entry_date" />
         </div>
 
         <div class="form-group mb-0 flex-2 min-w-55">
@@ -129,17 +135,25 @@ function handleSubmit() {
             placeholder="e.g. Allocation for emergency relief supplies"
             required
             class="form-input"
+            :class="{ 'border-error!': fieldErrors?.memo }"
           />
+          <FormFieldError :error="fieldErrors?.memo" />
         </div>
 
         <div class="form-group mb-0 flex-1 min-w-28">
           <label class="form-label" for="je-curr">Currency</label>
-          <select id="je-curr" v-model="currency" class="form-select">
+          <select
+            id="je-curr"
+            v-model="currency"
+            class="form-select"
+            :class="{ 'border-error!': fieldErrors?.currency }"
+          >
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
             <option value="GBP">GBP</option>
             <option value="ETB">ETB</option>
           </select>
+          <FormFieldError :error="fieldErrors?.currency" />
         </div>
       </div>
 
@@ -155,16 +169,19 @@ function handleSubmit() {
           </button>
         </div>
 
+        <FormFieldError :error="fieldErrors?.lines" />
+
         <div class="flex flex-col gap-2">
           <div
             v-for="(line, idx) in lines"
             :key="idx"
-            class="line-row grid grid-cols-[2fr_1fr_1fr_1.5fr_36px] gap-2 items-center"
+            class="line-row grid grid-cols-[2fr_1fr_1fr_1.5fr_36px] gap-2 items-start"
           >
             <div>
               <select
                 v-model="line.account_id"
                 class="form-select text-[0.8125rem]"
+                :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].account_id`] }"
                 required
               >
                 <option value="" disabled>Select Account</option>
@@ -176,6 +193,7 @@ function handleSubmit() {
                   {{ acc.code }} - {{ acc.name }} ({{ acc.account_type }})
                 </option>
               </select>
+              <FormFieldError :error="fieldErrors?.[`lines[${idx}].account_id`]" />
             </div>
 
             <div class="amount-col">
@@ -186,8 +204,10 @@ function handleSubmit() {
                 min="0"
                 placeholder="Debit"
                 class="form-input font-mono text-right"
+                :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].debit`] }"
                 @focus="line.credit = 0"
               />
+              <FormFieldError :error="fieldErrors?.[`lines[${idx}].debit`]" />
             </div>
 
             <div class="amount-col">
@@ -198,8 +218,10 @@ function handleSubmit() {
                 min="0"
                 placeholder="Credit"
                 class="form-input font-mono text-right"
+                :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].credit`] }"
                 @focus="line.debit = 0"
               />
+              <FormFieldError :error="fieldErrors?.[`lines[${idx}].credit`]" />
             </div>
 
             <div>
@@ -208,7 +230,9 @@ function handleSubmit() {
                 type="text"
                 placeholder="Line memo"
                 class="form-input"
+                :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].memo`] }"
               />
+              <FormFieldError :error="fieldErrors?.[`lines[${idx}].memo`]" />
             </div>
 
             <button

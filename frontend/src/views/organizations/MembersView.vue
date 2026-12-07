@@ -12,6 +12,7 @@ const {
   members,
   isLoading,
   errorMessage,
+  fieldErrors,
   successMessage,
   addMember,
   activateMember,
@@ -22,6 +23,11 @@ const {
 
 const showAdd = ref(false);
 const memberPendingRevoke = ref<Member | null>(null);
+
+function openAddMember() {
+  clearMessages();
+  showAdd.value = true;
+}
 
 async function handleAddMember(payload: AddMemberPayload) {
   try {
@@ -57,7 +63,7 @@ async function confirmRevoke() {
     <MembersTable
       :members="members"
       :is-loading="isLoading"
-      @open-add-member="showAdd = true"
+      @open-add-member="openAddMember"
       @activate-member="activateMember"
       @suspend-member="suspendMember"
       @revoke-member="memberPendingRevoke = $event"
@@ -66,6 +72,8 @@ async function confirmRevoke() {
     <AddMemberModal
       :open="showAdd"
       :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
       @close="showAdd = false"
       @create="handleAddMember"
     />

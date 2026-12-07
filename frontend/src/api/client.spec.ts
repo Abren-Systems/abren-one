@@ -4,6 +4,7 @@ import {
   ApiError,
   buildQueryString,
   getActiveOrganizationId,
+  parseApiError,
   setActiveOrganizationId,
 } from "./client";
 
@@ -139,6 +140,45 @@ describe("API Client", () => {
       expect(err.fieldErrors).toEqual({
         code: "This field is required.",
         name: "Ensure this field has no more than 50 characters.",
+      });
+    });
+  });
+
+  describe("parseApiError", () => {
+    it("extracts message and fieldErrors from ApiError", () => {
+      const apiErr = new ApiError(400, {
+        code: "validation_error",
+        message: "Validation failed.",
+        details: [
+          { field: "code", message: "Duplicate code.", code: "unique" },
+          { field: "non_field_errors", message: "Already exists.", code: "invalid" },
+        ],
+      });
+      expect(parseApiError(apiErr, "Fallback")).toEqual({
+        message: "Validation failed.",
+        fieldErrors: {
+          code: "Duplicate code.",
+          non_field_errors: "Already exists.",
+        },
+      });
+    });
+
+    it("extracts legacy data detail and plain Error fallback", () => {
+      expect(
+        parseApiError({ data: { detail: "Invalid credentials" } }, "Fallback")
+      ).toEqual({
+        message: "Invalid credentials",
+        fieldErrors: {},
+      });
+
+      expect(parseApiError(new Error("Network error"), "Fallback")).toEqual({
+        message: "Network error",
+        fieldErrors: {},
+      });
+
+      expect(parseApiError(null, "Fallback message")).toEqual({
+        message: "Fallback message",
+        fieldErrors: {},
       });
     });
   });
