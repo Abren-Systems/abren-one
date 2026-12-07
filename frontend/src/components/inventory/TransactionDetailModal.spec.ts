@@ -1,9 +1,21 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { mount } from "@vue/test-utils";
 import TransactionDetailModal from "./TransactionDetailModal.vue";
 import type { TransactionDetail } from "@/types/inventory";
 
 describe("TransactionDetailModal", () => {
+  beforeAll(() => {
+    if (!HTMLDialogElement.prototype.showModal) {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.open = true;
+      };
+    }
+    if (!HTMLDialogElement.prototype.close) {
+      HTMLDialogElement.prototype.close = function () {
+        this.open = false;
+      };
+    }
+  });
   const mockTransaction: TransactionDetail = {
     id: "tx-123",
     transaction_number: "TXN-202611-0001",
@@ -40,14 +52,14 @@ describe("TransactionDetailModal", () => {
     ],
   };
 
-  it("does not render when show is false", () => {
+  it("does not open dialog when show is false", () => {
     const wrapper = mount(TransactionDetailModal, {
       props: {
         show: false,
         transaction: mockTransaction,
       },
     });
-    expect(wrapper.find(".modal-backdrop").exists()).toBe(false);
+    expect((wrapper.find("dialog").element as HTMLDialogElement).open).toBe(false);
   });
 
   it("renders transaction details and ledger entries when show is true", () => {
@@ -57,7 +69,7 @@ describe("TransactionDetailModal", () => {
         transaction: mockTransaction,
       },
     });
-    expect(wrapper.find(".modal-backdrop").exists()).toBe(true);
+    expect((wrapper.find("dialog").element as HTMLDialogElement).open).toBe(true);
     expect(wrapper.text()).toContain("Transaction TXN-202611-0001");
     expect(wrapper.text()).toContain("Central Warehouse");
     expect(wrapper.text()).toContain("Tarpaulin 4x5m");

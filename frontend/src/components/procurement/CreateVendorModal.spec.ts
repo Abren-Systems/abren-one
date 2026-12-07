@@ -1,16 +1,29 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { mount } from "@vue/test-utils";
 import CreateVendorModal from "./CreateVendorModal.vue";
 
 describe("CreateVendorModal", () => {
-  it("does not render when show is false", () => {
+  beforeAll(() => {
+    if (!HTMLDialogElement.prototype.showModal) {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.open = true;
+      };
+    }
+    if (!HTMLDialogElement.prototype.close) {
+      HTMLDialogElement.prototype.close = function () {
+        this.open = false;
+      };
+    }
+  });
+
+  it("does not open dialog when show is false", () => {
     const wrapper = mount(CreateVendorModal, {
       props: {
         show: false,
         isLoading: false,
       },
     });
-    expect(wrapper.find(".modal-backdrop").exists()).toBe(false);
+    expect((wrapper.find("dialog").element as HTMLDialogElement).open).toBe(false);
   });
 
   it("renders form fields and emits submit with payload", async () => {
@@ -20,7 +33,7 @@ describe("CreateVendorModal", () => {
         isLoading: false,
       },
     });
-    expect(wrapper.find(".modal-backdrop").exists()).toBe(true);
+    expect((wrapper.find("dialog").element as HTMLDialogElement).open).toBe(true);
     expect(wrapper.text()).toContain("New Vendor");
 
     // Fill in vendor name
@@ -28,9 +41,8 @@ describe("CreateVendorModal", () => {
     const nameInput = inputs[0]; // vendorName
     await nameInput.setValue("Acme Relief Supplies");
 
-    // Click submit
-    const submitBtn = wrapper.find("button.btn-primary");
-    await submitBtn.trigger("click");
+    // Submit form
+    await wrapper.find("form#create-vendor-form").trigger("submit.prevent");
 
     expect(wrapper.emitted("submit")).toHaveLength(1);
     const emittedPayload = wrapper.emitted("submit")![0][0] as any;
@@ -46,7 +58,7 @@ describe("CreateVendorModal", () => {
         isLoading: false,
       },
     });
-    const closeBtn = wrapper.find("button.modal-close");
+    const closeBtn = wrapper.find("button.modal-close-btn");
     await closeBtn.trigger("click");
     expect(wrapper.emitted("close")).toHaveLength(1);
   });

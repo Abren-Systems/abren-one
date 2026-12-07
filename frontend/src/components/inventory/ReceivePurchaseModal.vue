@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import ModalDialog from "@/components/common/ModalDialog.vue";
 import type { ItemSummary, PendingGRN, WarehouseSummary } from "@/types/inventory";
 
 interface ReceiveLineForm {
@@ -105,23 +106,17 @@ function onSubmit(): void {
 </script>
 
 <template>
-  <div
-    v-if="show"
-    class="modal-backdrop fixed inset-0 bg-neutral-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+  <ModalDialog
+    :show="show"
+    title="Receive Purchased Stock"
+    max-width="760px"
+    @close="emit('close')"
   >
-    <div
-      class="bg-default border border-default rounded-lg p-6 max-w-190 w-full shadow-xl flex flex-col gap-5 max-h-[90vh] overflow-y-auto"
-    >
-      <div>
-        <h3 class="m-0 text-lg font-semibold text-highlighted">
-          Receive Purchased Stock from Procurement GRN
-        </h3>
-        <p class="text-muted text-sm mt-1 mb-0">
-          Intake inspected and accepted items from a Goods Receipt Note into warehouse stock balances.
-        </p>
-      </div>
+    <p class="text-muted text-sm mt-0 mb-4">
+      Receive inspected items from a Goods Receipt Note into warehouse stock balances.
+    </p>
 
-      <form @submit.prevent="onSubmit">
+    <form id="receive-purchase-form" @submit.prevent="onSubmit">
         <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3 mb-3">
           <div class="form-group mb-0">
             <label class="form-label">Select Pending Goods Receipt *</label>
@@ -250,24 +245,24 @@ function onSubmit(): void {
         </div>
         <div
           v-else
-          class="p-6 border border-dashed border-default rounded-md mb-4 text-center text-muted text-sm"
+          class="p-6 border border-dashed border-default rounded-md mb-2 text-center text-muted text-sm"
         >
           Please select an inspected Goods Receipt Note above to view and map its line items.
         </div>
+    </form>
 
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" @click="emit('close')">
-            Cancel
-          </button>
-          <button
-            type="submit"
-            class="btn btn-primary"
-            :disabled="isLoading || !selectedGrn || form.lines.length === 0"
-          >
-            Post Stock Receipt
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
+    <template #footer>
+      <button type="button" class="btn btn-secondary" @click="emit('close')">
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="receive-purchase-form"
+        class="btn btn-primary"
+        :disabled="isLoading || !selectedGrn || form.lines.length === 0"
+      >
+        Post Stock Receipt
+      </button>
+    </template>
+  </ModalDialog>
 </template>

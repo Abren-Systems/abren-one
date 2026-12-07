@@ -10,6 +10,10 @@ import {
   ArrowUpRight,
   Receipt,
   AlertCircle,
+  AlertTriangle,
+  ClipboardCheck,
+  Clock,
+  PackageCheck,
 } from "lucide-vue-next";
 import { useTenantStore } from "@/stores/tenant";
 import { programsApi } from "@/api/modules/programs";
@@ -27,7 +31,60 @@ const donorsCount = ref<number | null>(null);
 const grantsCount = ref<number | null>(null);
 const requisitionsCount = ref<number | null>(null);
 const itemsCount = ref<number | null>(null);
+const pendingApprovalsCount = ref(0);
+const pendingInspectionsCount = ref(0);
+const lowStockAlertsCount = ref(0);
+const expiringBatchesCount = ref(0);
 const isLoading = ref(false);
+
+interface AttentionItem {
+  to: string;
+  label: string;
+  count: number;
+  icon: Component;
+  toneClass: string;
+}
+
+const attentionItems = computed<AttentionItem[]>(() => {
+  const list: AttentionItem[] = [];
+  if (pendingApprovalsCount.value > 0) {
+    list.push({
+      to: "/procurement?status=submitted",
+      label: "Requisitions awaiting approval",
+      count: pendingApprovalsCount.value,
+      icon: ClipboardCheck,
+      toneClass: "bg-warning-50 text-warning-700 border-warning-200",
+    });
+  }
+  if (pendingInspectionsCount.value > 0) {
+    list.push({
+      to: "/procurement/receipts?status=pending_inspection",
+      label: "Receipts awaiting inspection",
+      count: pendingInspectionsCount.value,
+      icon: PackageCheck,
+      toneClass: "bg-info-50 text-info-700 border-info-200",
+    });
+  }
+  if (lowStockAlertsCount.value > 0) {
+    list.push({
+      to: "/inventory?low_stock=1",
+      label: "Items below reorder threshold",
+      count: lowStockAlertsCount.value,
+      icon: AlertTriangle,
+      toneClass: "bg-error-50 text-error-700 border-error-200",
+    });
+  }
+  if (expiringBatchesCount.value > 0) {
+    list.push({
+      to: "/inventory",
+      label: "Batches expiring soon",
+      count: expiringBatchesCount.value,
+      icon: Clock,
+      toneClass: "bg-warning-50 text-warning-700 border-warning-200",
+    });
+  }
+  return list;
+});
 
 interface KpiItem {
   to: string;
@@ -202,13 +259,15 @@ async function loadDashboardData() {
   if (!tenantStore.currentOrganizationId) return;
   isLoading.value = true;
   try {
-    const [progs, bens, donors, grants, reqs, items] = await Promise.all([
+    const [progs, bens, donors, grants, reqs, items, receipts, alerts] = await Promise.all([
       programsApi.getPrograms().catch(() => []),
       beneficiariesApi.getBeneficiaries().catch(() => []),
       fundraisingApi.getDonors().catch(() => []),
       fundraisingApi.getGrants().catch(() => []),
       procurementApi.getRequisitions().catch(() => []),
       inventoryApi.getItems().catch(() => []),
+      procurementApi.getGoodsReceipts().catch(() => []),
+      inventoryApi.getAlerts().catch(() => null),
     ]);
 
     programsCount.value = progs.length;
@@ -217,6 +276,10 @@ async function loadDashboardData() {
     grantsCount.value = grants.length;
     requisitionsCount.value = reqs.length;
     itemsCount.value = items.length;
+    pendingApprovalsCount.value = reqs.filter((r) => r.authorization_status === "submitted").length;
+    pendingInspectionsCount.value = receipts.filter((g) => !g.is_fully_inspected).length;
+    lowStockAlertsCount.value = alerts?.reorder_alerts?.length ?? 0;
+    expiringBatchesCount.value = alerts?.expiring_batches?.length ?? 0;
   } finally {
     isLoading.value = false;
   }
@@ -296,6 +359,35 @@ onMounted(() => {
             <span class="text-sm font-semibold text-toned mt-1.5">{{ kpi.label }}</span>
             <span class="text-xs text-muted">{{ kpi.caption }}</span>
           </div>
+        </div>
+      </section>
+
+      <!-- Actionable Items Needing Attention -->
+      <section v-if="attentionItems.length > 0" aria-label="Needs attention" class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-highlighted tracking-tight">Needs Attention</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <router-link
+            v-for="item in attentionItems"
+            :key="item.to + item.label"
+            :to="item.to"
+            class="card p-4 flex items-center justify-between gap-3 no-underline hover:border-border-hover hover:shadow-xs transition-all"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div
+                class="size-8.5 rounded-sm border flex items-center justify-center shrink-0"
+                :class="item.toneClass"
+              >
+                <component :is="item.icon" :size="16" aria-hidden="true" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-base font-bold text-highlighted tabular-nums leading-tight">
+                  {{ item.count }}
+                </div>
+                <div class="text-xs text-muted truncate">{{ item.label }}</div>
+              </div>
+            </div>
+            <ArrowUpRight :size="15" class="text-dimmed shrink-0" aria-hidden="true" />
+          </router-link>
         </div>
       </section>
 

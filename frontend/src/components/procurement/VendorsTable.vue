@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { Search } from "lucide-vue-next";
 import type { Vendor } from "@/types/procurement";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
-defineProps<{
+const props = defineProps<{
   vendors: Vendor[];
 }>();
 
@@ -13,16 +17,66 @@ const emit = defineEmits<{
   (e: "deactivate-vendor", vendor: Vendor): void;
 }>();
 
+const searchQuery = useUrlQueryParam("q", "");
+const selectedType = useUrlQueryParam("type", "all");
+const selectedStatus = useUrlQueryParam("status", "all");
+const page = ref(1);
+const pageSize = ref(25);
+
+const filteredVendors = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  return props.vendors.filter((v) => {
+    const matchesSearch =
+      !q ||
+      v.name.toLowerCase().includes(q) ||
+      (v.tax_id || "").toLowerCase().includes(q) ||
+      (v.contact_name || "").toLowerCase().includes(q) ||
+      (v.email || "").toLowerCase().includes(q);
+    const matchesType = selectedType.value === "all" || v.vendor_type === selectedType.value;
+    const matchesStatus =
+      selectedStatus.value === "all" ||
+      (selectedStatus.value === "active" ? v.is_active : !v.is_active);
+    return matchesSearch && matchesType && matchesStatus;
+  });
+});
+
+watch([searchQuery, selectedType, selectedStatus], () => {
+  page.value = 1;
+});
+
+const pagedVendors = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredVendors.value.slice(start, start + pageSize.value);
+});
+
 const { can } = usePermissions();
 </script>
 
 <template>
-  <div>
-    <div class="toolbar mb-4">
-      <span v-if="vendors.length > 0" class="text-xs text-muted">
-        {{ vendors.length }} {{ vendors.length === 1 ? "supplier" : "suppliers" }}
-      </span>
-      <div v-else></div>
+  <div class="flex flex-col gap-4">
+    <div class="toolbar">
+      <div class="search-filters max-w-150">
+        <div class="search-input-wrap flex-2">
+          <Search :size="15" class="search-input-icon" aria-hidden="true" />
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="Search vendors by name, tax ID, or contact..."
+            class="search-input search-input--with-icon"
+          />
+        </div>
+        <select v-model="selectedType" class="filter-select flex-1" aria-label="Filter by category">
+          <option value="all">All Categories</option>
+          <option value="goods">Goods</option>
+          <option value="services">Services</option>
+          <option value="consulting">Consulting</option>
+        </select>
+        <select v-model="selectedStatus" class="filter-select flex-1" aria-label="Filter by status">
+          <option value="all">All Statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Deactivated</option>
+        </select>
+      </div>
       <button
         v-if="can('procurement:create_vendor')"
         type="button"
@@ -33,50 +87,62 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="vendors.length === 0" class="empty-container py-4">
+    <div v-if="filteredVendors.length === 0" class="empty-container py-4">
       <EmptyState
-        title="No Suppliers Registered"
-        message="No commercial vendors registered yet. Add approved suppliers to issue purchase orders."
+        title="No Vendors Found"
+        :message="
+          vendors.length === 0
+            ? 'No commercial vendors registered yet. Add approved vendors to create purchase orders.'
+            : 'No vendors match your search criteria.'
+        "
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Vendors table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Category</th>
-            <th>Tax ID</th>
-            <th>Contact</th>
-            <th>Email</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="v in vendors" :key="v.id">
-            <td><strong>{{ v.name }}</strong></td>
-            <td class="capitalize">{{ v.vendor_type }}</td>
-            <td class="code-cell">{{ v.tax_id || "—" }}</td>
-            <td>{{ v.contact_name || "—" }}</td>
-            <td>{{ v.email || "—" }}</td>
-            <td>
-              <StatusBadge :status="v.is_active ? 'active' : 'deactivated'" />
-            </td>
-            <td>
-              <button
-                v-if="v.is_active && can('procurement:deactivate_vendor')"
-                type="button"
-                class="btn btn-soft-danger btn-xs"
-                @click="emit('deactivate-vendor', v)"
-              >
-                Deactivate
-              </button>
-              <span v-else class="text-xs text-dimmed">—</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Vendors table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Tax ID</th>
+              <th>Contact</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="v in pagedVendors" :key="v.id">
+              <td><strong>{{ v.name }}</strong></td>
+              <td class="capitalize">{{ v.vendor_type }}</td>
+              <td class="code-cell">{{ v.tax_id || "—" }}</td>
+              <td>{{ v.contact_name || "—" }}</td>
+              <td>{{ v.email || "—" }}</td>
+              <td>
+                <StatusBadge :status="v.is_active ? 'active' : 'deactivated'" />
+              </td>
+              <td>
+                <button
+                  v-if="v.is_active && can('procurement:deactivate_vendor')"
+                  type="button"
+                  class="btn btn-soft-danger btn-xs"
+                  @click="emit('deactivate-vendor', v)"
+                >
+                  Deactivate
+                </button>
+                <span v-else class="text-xs text-dimmed">—</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredVendors.length"
+      />
     </div>
   </div>
 </template>

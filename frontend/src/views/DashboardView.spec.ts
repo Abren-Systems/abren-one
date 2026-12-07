@@ -18,7 +18,9 @@ describe("DashboardView.vue", () => {
   it("shows empty banner when no organization is selected", () => {
     const wrapper = mount(DashboardView, {
       global: {
-        stubs: ["router-link"],
+        stubs: {
+          RouterLink: { template: "<a><slot /></a>" },
+        },
       },
     });
 
@@ -45,10 +47,17 @@ describe("DashboardView.vue", () => {
       { id: "i1" } as any,
       { id: "i2" } as any,
     ]);
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([]);
+    vi.spyOn(inventoryApi, "getAlerts").mockResolvedValue({
+      reorder_alerts: [],
+      expiring_batches: [],
+    });
 
     const wrapper = mount(DashboardView, {
       global: {
-        stubs: ["router-link"],
+        stubs: {
+          RouterLink: { template: "<a><slot /></a>" },
+        },
       },
     });
 
@@ -68,5 +77,42 @@ describe("DashboardView.vue", () => {
     expect(metricVals[3].text()).toBe("1"); // Grants
     expect(metricVals[4].text()).toBe("3"); // Requisitions
     expect(metricVals[5].text()).toBe("2"); // Items
+  });
+
+  it("renders Needs Attention items when approvals, inspections, or stock alerts exist", async () => {
+    const tenantStore = useTenantStore();
+    tenantStore.selectOrganization("org-test");
+
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue([]);
+    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue([]);
+    vi.spyOn(fundraisingApi, "getDonors").mockResolvedValue([]);
+    vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue([]);
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([
+      { id: "r1", authorization_status: "submitted" } as any,
+      { id: "r2", authorization_status: "approved" } as any,
+    ]);
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue([
+      { id: "g1", is_fully_inspected: false } as any,
+    ]);
+    vi.spyOn(inventoryApi, "getItems").mockResolvedValue([]);
+    vi.spyOn(inventoryApi, "getAlerts").mockResolvedValue({
+      reorder_alerts: [{ item_id: "i1" } as any, { item_id: "i2" } as any],
+      expiring_batches: [],
+    });
+
+    const wrapper = mount(DashboardView, {
+      global: {
+        stubs: {
+          RouterLink: { template: "<a><slot /></a>" },
+        },
+      },
+    });
+
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(wrapper.text()).toContain("Needs Attention");
+    expect(wrapper.text()).toContain("Requisitions awaiting approval");
+    expect(wrapper.text()).toContain("Receipts awaiting inspection");
+    expect(wrapper.text()).toContain("Items below reorder threshold");
   });
 });
