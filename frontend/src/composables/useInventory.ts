@@ -1,6 +1,7 @@
 import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { inventoryApi } from "@/api/modules/inventory";
 import { useTenantStore } from "@/stores/tenant";
+import { useToastStore } from "@/stores/toast";
 import type {
   ExpiringBatchAlert,
   ItemCategory,
@@ -20,6 +21,7 @@ export type InventoryScope = "all" | "balances" | "movements" | "items" | "wareh
 
 export function useInventory(scope: InventoryScope = "all") {
   const tenantStore = useTenantStore();
+  const toastStore = useToastStore();
 
   const categories = ref<ItemCategory[]>([]);
   const items = ref<ItemSummary[]>([]);
@@ -272,13 +274,16 @@ export function useInventory(scope: InventoryScope = "all") {
       reconciliationReport.value = res;
       if (res.is_healthy) {
         successMessage.value = `Audit complete: All ${res.total_balances_checked} balances match ledger.`;
+        toastStore.success(successMessage.value);
       } else {
         errorMessage.value = `Warning: ${res.discrepancies_count} discrepancies detected.`;
+        toastStore.error(errorMessage.value);
       }
       return res;
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Reconciliation failed.";
+      toastStore.error(errorMessage.value);
       throw err;
     } finally {
       isLoading.value = false;

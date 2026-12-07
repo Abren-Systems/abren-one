@@ -33,6 +33,10 @@ export const programsApi = {
     return api.get<Program[]>(`/api/v1/programs/${buildQueryString(params)}`);
   },
 
+  async getProgram(id: string): Promise<Program> {
+    return api.get<Program>(`/api/v1/programs/${id}/`);
+  },
+
   async createProgram(data: CreateProgramPayload): Promise<{ program_id: string }> {
     return api.post<{ program_id: string }>("/api/v1/programs/", data);
   },

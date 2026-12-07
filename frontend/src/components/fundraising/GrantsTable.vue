@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
 import { Search } from "lucide-vue-next";
 import type { Grant } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -35,6 +36,11 @@ const filteredGrants = computed(() => {
 });
 
 const { can } = usePermissions();
+const router = useRouter();
+
+function openGrant(id: string) {
+  router?.push(`/fundraising/grants/${id}`);
+}
 </script>
 
 <template>
@@ -94,7 +100,15 @@ const { can } = usePermissions();
         </thead>
         <tbody>
           <tr v-for="g in filteredGrants" :key="g.id">
-            <td><strong>{{ g.title }}</strong></td>
+            <td>
+              <a
+                :href="`/fundraising/grants/${g.id}`"
+                class="font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                @click.prevent="openGrant(g.id)"
+              >
+                {{ g.title }}
+              </a>
+            </td>
             <td>{{ g.donor_name }}</td>
             <td class="code-cell">{{ g.reference_code }}</td>
             <td class="num-col font-mono font-semibold">

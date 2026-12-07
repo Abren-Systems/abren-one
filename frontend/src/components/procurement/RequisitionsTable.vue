@@ -16,6 +16,7 @@ const emit = defineEmits<{
   (e: "view-requisition", id: string): void;
   (e: "submit-requisition", id: string): void;
   (e: "approve-requisition", id: string): void;
+  (e: "reject-requisition", id: string): void;
   (e: "close-detail"): void;
 }>();
 
@@ -96,6 +97,14 @@ const { can } = usePermissions();
                   @click="emit('approve-requisition', r.id)"
                 >
                   Approve
+                </button>
+                <button
+                  v-if="r.authorization_status === 'submitted' && can('procurement:approve_requisition')"
+                  type="button"
+                  class="px-2 py-1 text-xs font-semibold rounded-xs border border-error-200 bg-error-50 text-error-800 hover:bg-error-100 cursor-pointer"
+                  @click="emit('reject-requisition', r.id)"
+                >
+                  Reject
                 </button>
               </div>
             </td>

@@ -8,6 +8,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: "create-vendor"): void;
+  (e: "deactivate-vendor", vendor: Vendor): void;
 }>();
 
 const { can } = usePermissions();
@@ -37,11 +38,12 @@ const { can } = usePermissions();
             <th>Contact</th>
             <th>Email</th>
             <th>Status</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="vendors.length === 0">
-            <td colspan="6" class="text-center text-muted py-8!">No suppliers registered.</td>
+            <td colspan="7" class="text-center text-muted py-8!">No suppliers registered.</td>
           </tr>
           <tr v-for="v in vendors" :key="v.id">
             <td><strong>{{ v.name }}</strong></td>
@@ -60,6 +62,17 @@ const { can } = usePermissions();
               >
                 {{ v.is_active ? "ACTIVE" : "DEACTIVATED" }}
               </span>
+            </td>
+            <td>
+              <button
+                v-if="v.is_active && can('procurement:deactivate_vendor')"
+                type="button"
+                class="px-2 py-1 text-xs font-medium rounded-xs border border-error-200 bg-error-50 text-error-800 hover:bg-error-100 cursor-pointer"
+                @click="emit('deactivate-vendor', v)"
+              >
+                Deactivate
+              </button>
+              <span v-else class="text-xs text-dimmed">—</span>
             </td>
           </tr>
         </tbody>

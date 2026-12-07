@@ -43,6 +43,10 @@ export const fundraisingApi = {
     return api.get<Grant[]>(`/api/v1/fundraising/grants/${buildQueryString(params)}`);
   },
 
+  async getGrant(id: string): Promise<Grant> {
+    return api.get<Grant>(`/api/v1/fundraising/grants/${id}/`);
+  },
+
   async createGrant(data: CreateGrantPayload): Promise<{ grant_id: string }> {
     return api.post<{ grant_id: string }>("/api/v1/fundraising/grants/", data);
   },

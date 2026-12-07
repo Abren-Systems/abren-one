@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRouter } from "vue-router";
 import type { PurchaseOrder } from "@/types/procurement";
 import { usePermissions } from "@/composables/usePermissions";
 
@@ -24,6 +25,11 @@ const statusClasses: Record<string, string> = {
 };
 
 const { can } = usePermissions();
+const router = useRouter();
+
+function openOrderDetail(id: string) {
+  router?.push(`/procurement/orders/${id}`);
+}
 </script>
 
 <template>
@@ -57,7 +63,15 @@ const { can } = usePermissions();
             <td colspan="6" class="text-center text-muted py-8!">No purchase orders recorded.</td>
           </tr>
           <tr v-for="o in purchaseOrders" :key="o.id">
-            <td class="code-cell"><strong>{{ o.order_number }}</strong></td>
+            <td class="code-cell">
+              <a
+                :href="`/procurement/orders/${o.id}`"
+                class="font-bold text-highlighted hover:text-primary no-underline transition-colors"
+                @click.prevent="openOrderDetail(o.id)"
+              >
+                {{ o.order_number }}
+              </a>
+            </td>
             <td>{{ o.vendor_name }}</td>
             <td>
               <span

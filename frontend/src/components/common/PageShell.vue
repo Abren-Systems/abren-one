@@ -47,12 +47,6 @@ const emit = defineEmits<{
       :message="errorMessage"
       @dismiss="emit('dismiss-error')"
     />
-    <AlertBanner
-      v-if="successMessage"
-      type="success"
-      :message="successMessage"
-      @dismiss="emit('dismiss-success')"
-    />
 
     <div v-if="isLoading && isEmpty" class="card">
       <SkeletonLoader :rows="4" :header="true" header-width="220px" />

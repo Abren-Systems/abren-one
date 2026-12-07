@@ -37,6 +37,18 @@ const router = createRouter({
       component: () => import("@/views/programs/ActivitiesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Activities" },
     },
+    {
+      path: "/programs/:id",
+      name: "program-detail",
+      component: () => import("@/views/programs/ProgramDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Programs",
+        modulePath: "/programs",
+        registerLabel: "Program Details",
+        activeNavPath: "/programs",
+      },
+    },
 
     // Beneficiaries
     {
@@ -51,6 +63,18 @@ const router = createRouter({
       component: () => import("@/views/beneficiaries/DeliveriesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Beneficiaries", modulePath: "/beneficiaries", registerLabel: "Deliveries" },
     },
+    {
+      path: "/beneficiaries/:id",
+      name: "beneficiary-detail",
+      component: () => import("@/views/beneficiaries/BeneficiaryDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Beneficiaries",
+        modulePath: "/beneficiaries",
+        registerLabel: "Profile Details",
+        activeNavPath: "/beneficiaries",
+      },
+    },
 
     // Fundraising
     {
@@ -64,6 +88,18 @@ const router = createRouter({
       name: "fundraising-grants",
       component: () => import("@/views/fundraising/GrantsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Fundraising", modulePath: "/fundraising", registerLabel: "Grants" },
+    },
+    {
+      path: "/fundraising/grants/:id",
+      name: "grant-detail",
+      component: () => import("@/views/fundraising/GrantDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Fundraising",
+        modulePath: "/fundraising/grants",
+        registerLabel: "Grant Details",
+        activeNavPath: "/fundraising/grants",
+      },
     },
     {
       path: "/fundraising/donations",
@@ -104,6 +140,18 @@ const router = createRouter({
       name: "procurement-orders",
       component: () => import("@/views/procurement/OrdersView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Orders" },
+    },
+    {
+      path: "/procurement/orders/:id",
+      name: "purchase-order-detail",
+      component: () => import("@/views/procurement/PurchaseOrderDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Procurement",
+        modulePath: "/procurement/orders",
+        registerLabel: "Order Details",
+        activeNavPath: "/procurement/orders",
+      },
     },
     {
       path: "/procurement/receipts",

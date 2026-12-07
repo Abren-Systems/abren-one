@@ -141,12 +141,17 @@ const openSections = reactive<Record<string, boolean>>({
   organization: true,
 });
 
+function isItemActive(itemPath: string): boolean {
+  const activeMetaPath = route?.meta?.activeNavPath as string | undefined;
+  return route.path === itemPath || activeMetaPath === itemPath;
+}
+
 // Keep the section containing the active route expanded and dismiss mobile drawer on navigation
 watch(
   () => route.path,
-  (path) => {
+  () => {
     for (const section of navSections) {
-      if (section.title && section.items.some((item) => item.path === path)) {
+      if (section.title && section.items.some((item) => isItemActive(item.path))) {
         openSections[section.id] = true;
       }
     }
@@ -285,18 +290,18 @@ onBeforeUnmount(() => {
               class="nav-link group flex items-center gap-2.5 rounded-md text-[0.8125rem] no-underline transition-all duration-150 border"
               :class="[
                 isCollapsed && !mobileOpen ? 'justify-center py-2 px-0' : 'px-2.5 py-1.75',
-                route.path === item.path
+                isItemActive(item.path)
                   ? 'active bg-default text-highlighted border-default font-semibold shadow-xs'
                   : 'border-transparent text-toned font-medium hover:bg-elevated/80 hover:text-highlighted',
               ]"
-              :aria-current="route.path === item.path ? 'page' : undefined"
+              :aria-current="isItemActive(item.path) ? 'page' : undefined"
               :title="isCollapsed && !mobileOpen ? item.label : undefined"
             >
               <component
                 :is="item.icon"
                 class="shrink-0 transition-colors duration-150"
                 :class="
-                  route.path === item.path
+                  isItemActive(item.path)
                     ? 'text-primary'
                     : 'text-muted group-hover:text-highlighted'
                 "

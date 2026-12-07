@@ -5,6 +5,7 @@ import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
 import type { PurchaseOrder } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
+import ModalDialog from "@/components/common/ModalDialog.vue";
 import PurchaseOrdersTable from "@/components/procurement/PurchaseOrdersTable.vue";
 import CreatePurchaseOrderModal from "@/components/procurement/modals/CreatePurchaseOrderModal.vue";
 import RecordGoodsReceiptModal from "@/components/procurement/modals/RecordGoodsReceiptModal.vue";
@@ -29,6 +30,8 @@ const {
 const isCreating = ref(false);
 const isRecordingReceipt = ref(false);
 const orderForReceipt = ref<PurchaseOrder | null>(null);
+const orderPendingCancelId = ref<string | null>(null);
+const cancelReason = ref("");
 
 async function onViewOrder(id: string) {
   try {
@@ -41,6 +44,22 @@ async function onViewOrder(id: string) {
 function onReceiveDelivery(order: PurchaseOrder) {
   orderForReceipt.value = order;
   isRecordingReceipt.value = true;
+}
+
+function openCancelModal(orderId: string) {
+  orderPendingCancelId.value = orderId;
+  cancelReason.value = "";
+}
+
+async function confirmCancelOrder() {
+  if (!orderPendingCancelId.value || !cancelReason.value.trim()) return;
+  try {
+    await cancelOrder(orderPendingCancelId.value, cancelReason.value.trim());
+    orderPendingCancelId.value = null;
+    cancelReason.value = "";
+  } catch {
+    // Handled by composable
+  }
 }
 
 async function handleOrderSubmit(payload: unknown) {
@@ -81,7 +100,7 @@ async function handleReceiptSubmit(payload: unknown) {
       @view-order="onViewOrder"
       @issue-order="issueOrder"
       @receive-delivery="onReceiveDelivery"
-      @close-order="cancelOrder($event, 'Closed by user')"
+      @close-order="openCancelModal"
       @close-detail="selectedOrder = null"
     />
 
@@ -101,5 +120,44 @@ async function handleReceiptSubmit(payload: unknown) {
       @close="isRecordingReceipt = false"
       @submit="handleReceiptSubmit"
     />
+
+    <ModalDialog
+      :show="!!orderPendingCancelId"
+      title="Cancel Purchase Order"
+      max-width="460px"
+      @close="orderPendingCancelId = null"
+    >
+      <form @submit.prevent="confirmCancelOrder" class="modal-form">
+        <div class="form-group">
+          <label class="form-label" for="po-list-cancel-reason">Cancellation Reason *</label>
+          <textarea
+            id="po-list-cancel-reason"
+            v-model="cancelReason"
+            class="form-textarea"
+            rows="3"
+            required
+            placeholder="Enter the reason for cancelling this purchase order..."
+            :disabled="isLoading"
+          />
+        </div>
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="isLoading"
+            @click="orderPendingCancelId = null"
+          >
+            Back
+          </button>
+          <button
+            type="submit"
+            class="btn btn-danger"
+            :disabled="isLoading || !cancelReason.trim()"
+          >
+            {{ isLoading ? "Cancelling..." : "Cancel Order" }}
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   </PageShell>
 </template>

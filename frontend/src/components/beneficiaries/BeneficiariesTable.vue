@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
 import { Search } from "lucide-vue-next";
 import type { Beneficiary } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -38,6 +39,11 @@ const vulnClasses: Record<string, string> = {
 };
 
 const { can } = usePermissions();
+const router = useRouter();
+
+function openBeneficiary(id: string) {
+  router?.push(`/beneficiaries/${id}`);
+}
 </script>
 
 <template>
@@ -96,7 +102,15 @@ const { can } = usePermissions();
         </thead>
         <tbody>
           <tr v-for="b in filteredBeneficiaries" :key="b.id">
-            <td><strong>{{ b.display_name }}</strong></td>
+            <td>
+              <a
+                :href="`/beneficiaries/${b.id}`"
+                class="font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                @click.prevent="openBeneficiary(b.id)"
+              >
+                {{ b.display_name }}
+              </a>
+            </td>
             <td>
               <span class="type-pill inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
                 {{ b.beneficiary_type }}

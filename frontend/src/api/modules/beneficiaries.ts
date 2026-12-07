@@ -25,6 +25,10 @@ export const beneficiariesApi = {
     return api.get<Beneficiary[]>(`/api/v1/beneficiaries/${buildQueryString(params)}`);
   },
 
+  async getBeneficiary(id: string): Promise<Beneficiary> {
+    return api.get<Beneficiary>(`/api/v1/beneficiaries/${id}/`);
+  },
+
   async registerBeneficiary(data: RegisterBeneficiaryPayload): Promise<{ beneficiary_id: string }> {
     return api.post<{ beneficiary_id: string }>("/api/v1/beneficiaries/", data);
   },

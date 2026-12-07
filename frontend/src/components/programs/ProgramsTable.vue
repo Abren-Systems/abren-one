@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
 import { Search } from "lucide-vue-next";
 import type { Program } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -28,6 +29,11 @@ const filteredPrograms = computed(() => {
 });
 
 const { can } = usePermissions();
+const router = useRouter();
+
+function openProgram(id: string) {
+  router?.push(`/programs/${id}`);
+}
 </script>
 
 <template>
@@ -81,7 +87,15 @@ const { can } = usePermissions();
         </thead>
         <tbody>
           <tr v-for="p in filteredPrograms" :key="p.id">
-            <td><strong>{{ p.name }}</strong></td>
+            <td>
+              <a
+                :href="`/programs/${p.id}`"
+                class="font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                @click.prevent="openProgram(p.id)"
+              >
+                {{ p.name }}
+              </a>
+            </td>
             <td>{{ p.description || "—" }}</td>
             <td>
               <span v-if="p.start_date || p.end_date" class="text-[0.8125rem] text-muted">

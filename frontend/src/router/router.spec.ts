@@ -69,6 +69,22 @@ describe("Router navigation guards", () => {
     await router.push("/procurement");
     expect(router.currentRoute.value.name).toBe("procurement");
 
+    await router.push("/programs/prog-123");
+    expect(router.currentRoute.value.name).toBe("program-detail");
+    expect(router.currentRoute.value.meta.activeNavPath).toBe("/programs");
+
+    await router.push("/beneficiaries/ben-123");
+    expect(router.currentRoute.value.name).toBe("beneficiary-detail");
+    expect(router.currentRoute.value.meta.activeNavPath).toBe("/beneficiaries");
+
+    await router.push("/fundraising/grants/grant-123");
+    expect(router.currentRoute.value.name).toBe("grant-detail");
+    expect(router.currentRoute.value.meta.activeNavPath).toBe("/fundraising/grants");
+
+    await router.push("/procurement/orders/po-123");
+    expect(router.currentRoute.value.name).toBe("purchase-order-detail");
+    expect(router.currentRoute.value.meta.activeNavPath).toBe("/procurement/orders");
+
     await router.push("/finance/journal");
     expect(router.currentRoute.value.name).toBe("finance-journal");
   });
