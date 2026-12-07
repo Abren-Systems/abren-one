@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch, type Component } from "vue";
+import { onBeforeUnmount, onMounted, reactive, ref, watch, type Component } from "vue";
 import { useRoute } from "vue-router";
 import {
   LayoutDashboard,
@@ -28,7 +28,22 @@ import {
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
+  Shield,
+  X,
 } from "lucide-vue-next";
+
+const props = withDefaults(
+  defineProps<{
+    mobileOpen?: boolean;
+  }>(),
+  {
+    mobileOpen: false,
+  }
+);
+
+const emit = defineEmits<{
+  (e: "close-mobile"): void;
+}>();
 
 const route = useRoute();
 const isCollapsed = ref(false);
@@ -126,7 +141,7 @@ const openSections = reactive<Record<string, boolean>>({
   organization: true,
 });
 
-// Keep the section containing the active route expanded
+// Keep the section containing the active route expanded and dismiss mobile drawer on navigation
 watch(
   () => route.path,
   (path) => {
@@ -134,6 +149,9 @@ watch(
       if (section.title && section.items.some((item) => item.path === path)) {
         openSections[section.id] = true;
       }
+    }
+    if (props.mobileOpen) {
+      emit("close-mobile");
     }
   },
   { immediate: true }
@@ -146,24 +164,102 @@ function toggleSection(id: string) {
 function toggleSidebar() {
   isCollapsed.value = !isCollapsed.value;
 }
+
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === "Escape" && props.mobileOpen) {
+    emit("close-mobile");
+  }
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", handleKeydown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", handleKeydown);
+});
 </script>
 
 <template>
+  <!-- Mobile Drawer Backdrop -->
+  <div
+    v-if="mobileOpen"
+    class="fixed inset-0 z-40 bg-neutral-900/45 backdrop-blur-xs md:hidden"
+    aria-hidden="true"
+    @click="emit('close-mobile')"
+  />
+
   <nav
-    class="app-nav shrink-0 select-none flex flex-col justify-between bg-default border-r border-default transition-[width] duration-200 ease-out"
-    :class="isCollapsed ? 'is-collapsed w-(--spacing-sidebar-collapsed)' : 'w-(--spacing-sidebar)'"
+    class="app-nav shrink-0 select-none flex-col bg-muted border-r border-default transition-[width] duration-200 ease-out"
+    :class="[
+      mobileOpen
+        ? 'fixed inset-y-0 left-0 z-50 flex w-(--spacing-sidebar) shadow-xl md:static md:shadow-none'
+        : 'hidden md:flex',
+      'md:sticky md:top-0 md:h-dvh',
+      isCollapsed && !mobileOpen
+        ? 'is-collapsed md:w-(--spacing-sidebar-collapsed)'
+        : 'md:w-(--spacing-sidebar)',
+    ]"
     aria-label="Main Navigation"
   >
-    <div class="px-3 py-4 flex flex-col gap-3 overflow-y-auto">
+    <!-- Sidebar Brand Header -->
+    <div
+      class="h-(--spacing-header) shrink-0 border-b border-default flex items-center"
+      :class="isCollapsed && !mobileOpen ? 'justify-center px-2' : 'justify-between px-3.5'"
+    >
+      <router-link
+        v-if="!isCollapsed || mobileOpen"
+        to="/"
+        class="flex items-center gap-2.5 no-underline min-w-0"
+        title="Abren One Home"
+      >
+        <div
+          class="size-7.5 rounded-md bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted shadow-xs shrink-0"
+        >
+          <Shield :size="16" />
+        </div>
+        <span class="font-bold text-[1.0625rem] tracking-tight text-highlighted truncate">
+          Abren One
+        </span>
+        <span
+          class="text-[0.625rem] font-semibold text-primary bg-primary-50 border border-primary-200 px-1.5 py-0.5 rounded-xs tracking-wide shrink-0"
+        >
+          v0.1.0
+        </span>
+      </router-link>
+
+      <button
+        v-if="mobileOpen"
+        type="button"
+        class="md:hidden inline-flex items-center justify-center size-7.5 rounded-sm text-muted hover:text-highlighted hover:bg-elevated bg-transparent border-0 cursor-pointer"
+        aria-label="Close navigation menu"
+        @click="emit('close-mobile')"
+      >
+        <X :size="17" />
+      </button>
+
+      <button
+        type="button"
+        class="hidden md:inline-flex items-center justify-center size-7.5 rounded-sm text-muted hover:text-highlighted hover:bg-elevated bg-transparent border-0 cursor-pointer transition-colors shrink-0"
+        @click="toggleSidebar"
+        :title="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+        :aria-label="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+      >
+        <component :is="isCollapsed ? PanelLeftOpen : PanelLeftClose" :size="16" />
+      </button>
+    </div>
+
+    <!-- Scrollable Module & Register Groups -->
+    <div class="flex-1 px-2.5 py-3.5 flex flex-col gap-3 overflow-y-auto overscroll-contain">
       <div
         v-for="section in navSections"
         :key="section.id"
         class="flex flex-col gap-0.5"
       >
         <button
-          v-if="section.title && !isCollapsed"
+          v-if="section.title && (!isCollapsed || mobileOpen)"
           type="button"
-          class="flex items-center justify-between px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed hover:text-muted bg-transparent border-0 cursor-pointer transition-colors"
+          class="flex items-center justify-between px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed hover:text-highlighted bg-transparent border-0 cursor-pointer transition-colors"
           :aria-expanded="openSections[section.id]"
           @click="toggleSection(section.id)"
         >
@@ -175,26 +271,26 @@ function toggleSidebar() {
           />
         </button>
         <div
-          v-else-if="section.title && isCollapsed"
-          class="h-px bg-muted mx-2 my-1"
+          v-else-if="section.title && isCollapsed && !mobileOpen"
+          class="h-px bg-border mx-2 my-1"
         />
 
         <ul
-          v-show="!section.title || isCollapsed || openSections[section.id]"
+          v-show="!section.title || (isCollapsed && !mobileOpen) || openSections[section.id]"
           class="list-none flex flex-col gap-0.5"
         >
           <li v-for="item in section.items" :key="item.path">
             <router-link
               :to="item.path"
-              class="nav-link group flex items-center gap-2.5 rounded-md text-[0.8125rem] no-underline transition-colors duration-150"
+              class="nav-link group flex items-center gap-2.5 rounded-md text-[0.8125rem] no-underline transition-all duration-150 border"
               :class="[
-                isCollapsed ? 'justify-center py-2 px-0' : 'px-2.5 py-1.75',
+                isCollapsed && !mobileOpen ? 'justify-center py-2 px-0' : 'px-2.5 py-1.75',
                 route.path === item.path
-                  ? 'active bg-primary-50 text-primary font-semibold'
-                  : 'text-toned font-medium hover:bg-elevated hover:text-highlighted',
+                  ? 'active bg-default text-highlighted border-default font-semibold shadow-xs'
+                  : 'border-transparent text-toned font-medium hover:bg-elevated/80 hover:text-highlighted',
               ]"
               :aria-current="route.path === item.path ? 'page' : undefined"
-              :title="isCollapsed ? item.label : undefined"
+              :title="isCollapsed && !mobileOpen ? item.label : undefined"
             >
               <component
                 :is="item.icon"
@@ -206,25 +302,11 @@ function toggleSidebar() {
                 "
                 :size="16"
               />
-              <span v-if="!isCollapsed" class="truncate">{{ item.label }}</span>
+              <span v-if="!isCollapsed || mobileOpen" class="truncate">{{ item.label }}</span>
             </router-link>
           </li>
         </ul>
       </div>
-    </div>
-
-    <div class="p-3 border-t border-default">
-      <button
-        type="button"
-        class="w-full flex items-center gap-2.5 rounded-md text-[0.8125rem] font-medium text-muted hover:bg-elevated hover:text-highlighted transition-colors duration-150 cursor-pointer"
-        :class="isCollapsed ? 'justify-center py-2 px-0' : 'px-2.5 py-1.75'"
-        @click="toggleSidebar"
-        :title="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-        :aria-label="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-      >
-        <component :is="isCollapsed ? PanelLeftOpen : PanelLeftClose" :size="16" />
-        <span v-if="!isCollapsed" class="whitespace-nowrap">Collapse</span>
-      </button>
     </div>
   </nav>
 </template>

@@ -70,7 +70,7 @@ test.describe("Finance & General Ledger Workflow", () => {
     await expect(page.locator(".page-title")).toHaveText("Trial Balance");
 
     await expect(page.locator(".tb-status-badge")).toBeVisible();
-    await expect(page.locator(".tb-status-badge.balanced")).toContainText("✓ LEDGER BALANCED");
+    await expect(page.locator(".tb-status-badge.balanced")).toContainText("LEDGER BALANCED");
     await expect(page.locator("table")).toContainText("Cash and Bank Balances");
     await expect(page.locator("table")).toContainText("Grant Revenue");
   });

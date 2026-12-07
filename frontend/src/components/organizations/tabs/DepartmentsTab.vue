@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { Search } from "lucide-vue-next";
 import type { Department } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -31,12 +32,15 @@ const { can } = usePermissions();
   <div class="flex flex-col gap-4">
     <div class="toolbar">
       <div class="search-filters max-w-105">
-        <input
-          v-model="searchQuery"
-          type="search"
-          placeholder="Search departments by name or code..."
-          class="search-input"
-        />
+        <div class="search-input-wrap">
+          <Search :size="15" class="search-input-icon" aria-hidden="true" />
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="Search departments by name or code..."
+            class="search-input search-input--with-icon"
+          />
+        </div>
       </div>
 
       <button
@@ -60,7 +64,7 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card">
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Departments table">
       <table class="data-table">
         <thead>
           <tr>

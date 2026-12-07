@@ -53,13 +53,17 @@ export function useInventory() {
           inventoryApi.getAlerts(),
         ]);
 
-      categories.value = catRes;
-      items.value = itemRes;
-      warehouses.value = whRes;
-      balances.value = balRes;
-      ledgerEntries.value = ledgerRes;
-      reorderAlerts.value = alertsRes.reorder_alerts;
-      expiringBatches.value = alertsRes.expiring_batches;
+      categories.value = Array.isArray(catRes) ? catRes : [];
+      items.value = Array.isArray(itemRes) ? itemRes : [];
+      warehouses.value = Array.isArray(whRes) ? whRes : [];
+      balances.value = Array.isArray(balRes) ? balRes : [];
+      ledgerEntries.value = Array.isArray(ledgerRes) ? ledgerRes : [];
+      reorderAlerts.value = Array.isArray(alertsRes?.reorder_alerts)
+        ? alertsRes.reorder_alerts
+        : [];
+      expiringBatches.value = Array.isArray(alertsRes?.expiring_batches)
+        ? alertsRes.expiring_batches
+        : [];
     } catch (err: unknown) {
       const error = err as Error;
       errorMessage.value = error.message || "Failed to load inventory data.";

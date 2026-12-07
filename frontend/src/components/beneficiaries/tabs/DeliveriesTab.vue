@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { Search } from "lucide-vue-next";
 import type { ServiceDelivery } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -36,12 +37,15 @@ const { can } = usePermissions();
   <div class="flex flex-col gap-4">
     <div class="toolbar">
       <div class="search-filters max-w-130">
-        <input
-          v-model="searchQuery"
-          type="search"
-          placeholder="Search by recipient or service..."
-          class="search-input flex-2"
-        />
+        <div class="search-input-wrap flex-2">
+          <Search :size="15" class="search-input-icon" aria-hidden="true" />
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="Search by recipient or service..."
+            class="search-input search-input--with-icon"
+          />
+        </div>
         <select v-model="selectedType" class="filter-select flex-1">
           <option value="all">All Service Types</option>
           <option value="food_assistance">Food Assistance</option>
@@ -73,7 +77,7 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card">
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Service deliveries table">
       <table class="data-table">
         <thead>
           <tr>

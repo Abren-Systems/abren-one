@@ -17,10 +17,10 @@
   --shadow-xl: 0 20px 25px -5px rgb(15 23 42 / 0.08), 0 8px 10px -6px rgb(15 23 42 / 0.04);
 
   /* Layout Shell Dimensions */
-  --spacing-header: 4rem;
-  --spacing-sidebar: 16rem;
+  --spacing-header: 3.5rem;
+  --spacing-sidebar: 15.5rem;
   --spacing-sidebar-collapsed: 4.25rem;
-  --spacing-container: 90rem;
+  --spacing-container: 88rem;
 }
 
 :root {
@@ -29,7 +29,7 @@
   --ui-container: var(--spacing-container);
   --ui-radius: 0.375rem;
 
-  /* Surface & Border Hierarchy (Light Theme) */
+  /* Surface & Border Hierarchy (Light Theme — crisp zinc/slate sheet aesthetic) */
   --ui-bg: #ffffff;
   --ui-bg-muted: var(--ui-color-neutral-50);
   --ui-bg-elevated: var(--ui-color-neutral-100);
@@ -37,6 +37,12 @@
   --ui-border: var(--ui-color-neutral-200);
   --ui-border-muted: var(--ui-color-neutral-100);
   --ui-border-accented: var(--ui-color-neutral-300);
+
+  /* Accessible text contrast tuned against #ffffff & #f8fafc surfaces */
+  --ui-text-highlighted: var(--ui-color-neutral-900);
+  --ui-text-toned: var(--ui-color-neutral-700);
+  --ui-text-muted: var(--ui-color-neutral-600);
+  --ui-text-dimmed: var(--ui-color-neutral-500);
 
   /* Legacy Alias Bridges (zero duplicated hex values) */
   --color-primary: var(--ui-primary);

@@ -9,27 +9,27 @@ defineProps<{
 
 <template>
   <div
-    class="flex flex-col items-center justify-center text-center px-7 py-14 my-6 bg-muted/70 border border-dashed border-default rounded-xl"
+    class="flex flex-col items-center justify-center text-center px-6 py-12 bg-muted/50 border border-dashed border-default rounded-md"
   >
-    <div class="mb-4" aria-hidden="true">
+    <div class="mb-3.5" aria-hidden="true">
       <slot name="icon">
         <div
-          class="size-13 rounded-full bg-elevated text-muted flex items-center justify-center"
+          class="size-11 rounded-md bg-default border border-default shadow-xs text-muted flex items-center justify-center"
         >
-          <FolderOpen :size="28" />
+          <FolderOpen :size="22" />
         </div>
       </slot>
     </div>
-    <h3 class="empty-state-title m-0 text-[1.0625rem] font-semibold tracking-tight text-highlighted">
+    <h3 class="empty-state-title m-0 text-base font-semibold tracking-tight text-highlighted">
       {{ title }}
     </h3>
     <p
       v-if="message"
-      class="empty-state-message mt-1.5 mb-0 text-sm text-muted max-w-105 leading-relaxed"
+      class="empty-state-message mt-1.5 mb-0 text-[0.84375rem] text-muted max-w-md leading-relaxed"
     >
       {{ message }}
     </p>
-    <div v-if="$slots.action" class="mt-5">
+    <div v-if="$slots.action" class="mt-4">
       <slot name="action"></slot>
     </div>
   </div>

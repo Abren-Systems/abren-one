@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, watch, type Component } from "vue";
+import { computed, onMounted, ref, watch, type Component } from "vue";
 import {
   Target,
   HeartHandshake,
@@ -7,7 +7,7 @@ import {
   Coins,
   ShoppingBag,
   Boxes,
-  ArrowRight,
+  ArrowUpRight,
   Receipt,
   AlertCircle,
 } from "lucide-vue-next";
@@ -29,63 +29,172 @@ const requisitionsCount = ref<number | null>(null);
 const itemsCount = ref<number | null>(null);
 const isLoading = ref(false);
 
+interface KpiItem {
+  to: string;
+  label: string;
+  caption: string;
+  tag: string;
+  value: number | null;
+  icon: Component;
+  toneClass: string;
+}
+
+const kpis = computed<KpiItem[]>(() => [
+  {
+    to: "/programs",
+    label: "Active Programs",
+    caption: "Strategic program portfolios",
+    tag: "Programs",
+    value: programsCount.value,
+    icon: Target,
+    toneClass: "bg-secondary-50 text-secondary-600",
+  },
+  {
+    to: "/beneficiaries",
+    label: "Beneficiaries",
+    caption: "Registered recipient profiles",
+    tag: "Profiles",
+    value: beneficiariesCount.value,
+    icon: HeartHandshake,
+    toneClass: "bg-success-50 text-success-600",
+  },
+  {
+    to: "/fundraising",
+    label: "Registered Donors",
+    caption: "Institutional & individual partners",
+    tag: "Partners",
+    value: donorsCount.value,
+    icon: Building2,
+    toneClass: "bg-info-50 text-info-600",
+  },
+  {
+    to: "/fundraising/grants",
+    label: "Active Grants",
+    caption: "Tracked funding commitments",
+    tag: "Funding",
+    value: grantsCount.value,
+    icon: Coins,
+    toneClass: "bg-warning-50 text-warning-600",
+  },
+  {
+    to: "/procurement",
+    label: "Procurement Requisitions",
+    caption: "Open & approved supply requests",
+    tag: "Pipeline",
+    value: requisitionsCount.value,
+    icon: ShoppingBag,
+    toneClass: "bg-secondary-50 text-secondary-600",
+  },
+  {
+    to: "/inventory/items",
+    label: "Tracked Inventory Items",
+    caption: "Cataloged SKUs & stock units",
+    tag: "Catalog",
+    value: itemsCount.value,
+    icon: Boxes,
+    toneClass: "bg-primary-50 text-primary-600",
+  },
+]);
+
+interface QuickRegister {
+  label: string;
+  to: string;
+}
+
 interface QuickTile {
   to: string;
   title: string;
   desc: string;
   icon: Component;
   toneClass: string;
+  registers: QuickRegister[];
 }
 
 const quickTiles: QuickTile[] = [
   {
     to: "/programs",
     title: "Programs",
-    desc: "Strategic programs, projects, and field activities",
+    desc: "Strategic programs, deliverable projects, and field activities.",
     icon: Target,
     toneClass: "bg-secondary-50 text-secondary-600",
+    registers: [
+      { label: "Programs", to: "/programs" },
+      { label: "Projects", to: "/programs/projects" },
+      { label: "Activities", to: "/programs/activities" },
+    ],
   },
   {
     to: "/beneficiaries",
     title: "Beneficiaries",
-    desc: "Recipient profiles and service deliveries",
+    desc: "Recipient profiles, household records, and service deliveries.",
     icon: HeartHandshake,
     toneClass: "bg-success-50 text-success-600",
+    registers: [
+      { label: "Profiles", to: "/beneficiaries" },
+      { label: "Deliveries", to: "/beneficiaries/deliveries" },
+    ],
   },
   {
     to: "/fundraising",
     title: "Fundraising",
-    desc: "Donors, institutional grants, and donations",
+    desc: "Supporters, grant windows, and incoming contributions.",
     icon: Coins,
     toneClass: "bg-warning-50 text-warning-600",
-  },
-  {
-    to: "/organizations",
-    title: "Organization",
-    desc: "Branches, departments, and team members",
-    icon: Building2,
-    toneClass: "bg-info-50 text-info-600",
+    registers: [
+      { label: "Donors", to: "/fundraising" },
+      { label: "Grants", to: "/fundraising/grants" },
+      { label: "Donations", to: "/fundraising/donations" },
+    ],
   },
   {
     to: "/finance",
     title: "Finance",
-    desc: "Accounts, journal entries, and trial balance",
+    desc: "Chart of accounts, journal postings, and trial balance.",
     icon: Receipt,
     toneClass: "bg-success-50 text-success-600",
+    registers: [
+      { label: "Accounts", to: "/finance" },
+      { label: "Journal", to: "/finance/journal" },
+      { label: "Trial Balance", to: "/finance/trial-balance" },
+    ],
   },
   {
     to: "/procurement",
     title: "Procurement",
-    desc: "Requisitions, orders, receipts, and vendors",
+    desc: "Requisitions, purchase orders, receipts, and vendors.",
     icon: ShoppingBag,
     toneClass: "bg-secondary-50 text-secondary-600",
+    registers: [
+      { label: "Requisitions", to: "/procurement" },
+      { label: "Orders", to: "/procurement/orders" },
+      { label: "Receipts", to: "/procurement/receipts" },
+      { label: "Vendors", to: "/procurement/vendors" },
+    ],
   },
   {
     to: "/inventory",
     title: "Inventory",
-    desc: "Balances, movements, items, and warehouses",
+    desc: "Stock balances, ledger movements, catalog items, and warehouses.",
     icon: Boxes,
     toneClass: "bg-primary-50 text-primary-600",
+    registers: [
+      { label: "Balances", to: "/inventory" },
+      { label: "Movements", to: "/inventory/movements" },
+      { label: "Items", to: "/inventory/items" },
+      { label: "Warehouses", to: "/inventory/warehouses" },
+    ],
+  },
+  {
+    to: "/organizations",
+    title: "Organization",
+    desc: "Operational branches, departments, and tenant members.",
+    icon: Building2,
+    toneClass: "bg-info-50 text-info-600",
+    registers: [
+      { label: "Branches", to: "/organizations" },
+      { label: "Departments", to: "/organizations/departments" },
+      { label: "Members", to: "/organizations/members" },
+    ],
   },
 ];
 
@@ -126,19 +235,20 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="page-container gap-7">
+  <div class="page-container gap-6">
     <div class="page-header items-center">
       <div>
-        <h1 class="page-title text-[1.625rem]">Operations Overview</h1>
+        <h1 class="page-title">Operations Overview</h1>
         <p class="page-subtitle" v-if="tenantStore.currentOrganization">
-          Active tenant: <strong>{{ tenantStore.currentOrganization.name }}</strong> ({{ tenantStore.currentOrganization.role }})
+          Active tenant: <strong class="text-highlighted">{{ tenantStore.currentOrganization.name }}</strong>
+          ({{ tenantStore.currentOrganization.role }})
         </p>
       </div>
       <div
         v-if="tenantStore.currentOrganizationId"
-        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-success-50 border border-success-200 text-success-800 text-xs font-semibold tracking-wide"
+        class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-success-50 border border-success-200 text-success-800 text-xs font-semibold tracking-wide"
       >
-        <span class="size-1.5 rounded-full bg-success"></span>
+        <span class="size-1.5 rounded-full bg-success" aria-hidden="true"></span>
         <span>Tenant Active</span>
       </div>
     </div>
@@ -147,148 +257,114 @@ onMounted(() => {
       v-if="!tenantStore.currentOrganizationId"
       class="card flex flex-col items-center justify-center text-center py-14 px-6 gap-3"
     >
-      <div class="size-14 rounded-full bg-warning-50 text-warning flex items-center justify-center mb-2">
-        <AlertCircle :size="32" />
+      <div class="size-12 rounded-full bg-warning-50 text-warning flex items-center justify-center mb-1">
+        <AlertCircle :size="26" />
       </div>
-      <h2 class="text-xl font-semibold text-highlighted">No Organization Selected</h2>
-      <p class="text-muted text-sm">
-        Please select or provision an organization to access operational records.
+      <h2 class="text-lg font-semibold text-highlighted">No Organization Selected</h2>
+      <p class="text-muted text-sm max-w-md">
+        Please select or provision an organization in the top bar to access operational registers.
       </p>
     </div>
 
-    <div v-else class="flex flex-col gap-7">
+    <div v-else class="flex flex-col gap-6">
+      <!-- Key Metrics Grid (Balanced 3x2 on desktop, 2x3 on tablet) -->
       <div v-if="isLoading && programsCount === null" class="card">
-        <SkeletonLoader :rows="3" :header="true" header-width="250px" />
+        <SkeletonLoader :rows="3" :header="true" header-width="240px" />
       </div>
 
-      <div v-else class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
-        <div class="card p-5 flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <div class="size-9.5 rounded-md bg-secondary-50 text-secondary-600 flex items-center justify-center">
-              <Target :size="20" />
+      <section aria-label="Operational metrics" v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div
+          v-for="kpi in kpis"
+          :key="kpi.to"
+          class="card group p-5 flex flex-col gap-4 hover:border-border-hover hover:shadow-sm transition-all duration-150"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="size-8.5 rounded-sm flex items-center justify-center shrink-0" :class="kpi.toneClass">
+                <component :is="kpi.icon" :size="17" />
+              </div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-muted">
+                {{ kpi.tag }}
+              </span>
             </div>
-            <span class="text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed">Programs</span>
+            <router-link
+              :to="kpi.to"
+              class="text-dimmed hover:text-primary p-1 rounded-sm hover:bg-muted transition-colors"
+              :aria-label="`Open ${kpi.label}`"
+            >
+              <ArrowUpRight :size="15" aria-hidden="true" />
+            </router-link>
           </div>
-          <div class="flex flex-col gap-1">
-            <span class="metric-val text-3xl font-bold tracking-tight text-highlighted tabular-nums leading-none">
-              {{ programsCount ?? "–" }}
+
+          <div class="flex flex-col gap-0.5">
+            <span class="metric-val text-[1.75rem] font-bold tracking-tight text-highlighted tabular-nums leading-none">
+              {{ kpi.value ?? "–" }}
             </span>
-            <span class="text-[0.8125rem] text-muted font-medium">Active Programs</span>
+            <span class="text-sm font-semibold text-toned mt-1.5">{{ kpi.label }}</span>
+            <span class="text-xs text-muted">{{ kpi.caption }}</span>
           </div>
         </div>
+      </section>
 
-        <div class="card p-5 flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <div class="size-9.5 rounded-md bg-success-50 text-success-600 flex items-center justify-center">
-              <HeartHandshake :size="20" />
-            </div>
-            <span class="text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed">Registered</span>
-          </div>
-          <div class="flex flex-col gap-1">
-            <span class="metric-val text-3xl font-bold tracking-tight text-highlighted tabular-nums leading-none">
-              {{ beneficiariesCount ?? "–" }}
-            </span>
-            <span class="text-[0.8125rem] text-muted font-medium">Beneficiaries</span>
-          </div>
-        </div>
-
-        <div class="card p-5 flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <div class="size-9.5 rounded-md bg-info-50 text-info-600 flex items-center justify-center">
-              <Building2 :size="20" />
-            </div>
-            <span class="text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed">Partners</span>
-          </div>
-          <div class="flex flex-col gap-1">
-            <span class="metric-val text-3xl font-bold tracking-tight text-highlighted tabular-nums leading-none">
-              {{ donorsCount ?? "–" }}
-            </span>
-            <span class="text-[0.8125rem] text-muted font-medium">Registered Donors</span>
-          </div>
-        </div>
-
-        <div class="card p-5 flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <div class="size-9.5 rounded-md bg-warning-50 text-warning-600 flex items-center justify-center">
-              <Coins :size="20" />
-            </div>
-            <span class="text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed">Funding</span>
-          </div>
-          <div class="flex flex-col gap-1">
-            <span class="metric-val text-3xl font-bold tracking-tight text-highlighted tabular-nums leading-none">
-              {{ grantsCount ?? "–" }}
-            </span>
-            <span class="text-[0.8125rem] text-muted font-medium">Active Grants</span>
-          </div>
-        </div>
-
-        <div class="card p-5 flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <div class="size-9.5 rounded-md bg-secondary-50 text-secondary-600 flex items-center justify-center">
-              <ShoppingBag :size="20" />
-            </div>
-            <span class="text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed">Pipeline</span>
-          </div>
-          <div class="flex flex-col gap-1">
-            <span class="metric-val text-3xl font-bold tracking-tight text-highlighted tabular-nums leading-none">
-              {{ requisitionsCount ?? "–" }}
-            </span>
-            <span class="text-[0.8125rem] text-muted font-medium">Procurement Requisitions</span>
-          </div>
-        </div>
-
-        <div class="card p-5 flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <div class="size-9.5 rounded-md bg-primary-50 text-primary-600 flex items-center justify-center">
-              <Boxes :size="20" />
-            </div>
-            <span class="text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed">Catalog</span>
-          </div>
-          <div class="flex flex-col gap-1">
-            <span class="metric-val text-3xl font-bold tracking-tight text-highlighted tabular-nums leading-none">
-              {{ itemsCount ?? "–" }}
-            </span>
-            <span class="text-[0.8125rem] text-muted font-medium">Tracked Inventory Items</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card flex flex-col gap-5 p-6">
-        <div class="flex items-center justify-between">
+      <!-- Workspace Registers Directory -->
+      <section aria-label="Operational workspaces" class="flex flex-col gap-3.5">
+        <div class="flex items-baseline justify-between gap-2">
           <div>
-            <h3 class="text-[1.0625rem] font-semibold text-highlighted tracking-tight">
-              Workspaces
-            </h3>
-            <p class="text-[0.8125rem] text-muted mt-0.5">
-              Direct access to operational registers
+            <h2 class="text-base font-semibold text-highlighted tracking-tight">Workspaces</h2>
+            <p class="text-[0.8125rem] text-muted">
+              Jump directly to any module register.
             </p>
           </div>
         </div>
 
-        <div class="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
-          <router-link
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div
             v-for="tile in quickTiles"
             :key="tile.to"
-            :to="tile.to"
-            class="tile group flex flex-col p-5 border border-default rounded-md no-underline bg-default hover:border-primary-200 hover:bg-muted/50 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-150"
+            class="card p-5 flex flex-col justify-between gap-4 hover:border-border-hover transition-colors"
           >
-            <div class="flex items-center justify-between mb-3.5">
-              <div
-                class="size-8 rounded-sm flex items-center justify-center"
-                :class="tile.toneClass"
-              >
-                <component :is="tile.icon" :size="18" />
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div
+                  class="size-8.5 rounded-sm flex items-center justify-center shrink-0 mt-0.5"
+                  :class="tile.toneClass"
+                >
+                  <component :is="tile.icon" :size="17" />
+                </div>
+                <div>
+                  <router-link
+                    :to="tile.to"
+                    class="tile font-semibold text-[0.9375rem] text-highlighted hover:text-primary no-underline transition-colors"
+                  >
+                    {{ tile.title }}
+                  </router-link>
+                  <p class="text-xs text-muted leading-snug mt-1">
+                    {{ tile.desc }}
+                  </p>
+                </div>
               </div>
-              <ArrowRight
-                class="text-dimmed group-hover:text-primary group-hover:translate-x-0.75 transition-all duration-150"
-                :size="16"
-              />
+              <router-link
+                :to="tile.to"
+                class="text-dimmed hover:text-primary p-1 rounded-sm hover:bg-muted transition-colors shrink-0"
+                :aria-label="`Open ${tile.title}`"
+              >
+                <ArrowUpRight :size="15" />
+              </router-link>
             </div>
-            <span class="font-semibold text-[0.9375rem] text-highlighted mb-1.5">{{ tile.title }}</span>
-            <span class="text-[0.8125rem] text-muted leading-snug">{{ tile.desc }}</span>
-          </router-link>
+
+            <div class="flex flex-wrap gap-1.5 pt-3 border-t border-muted">
+              <router-link
+                v-for="reg in tile.registers"
+                :key="reg.to"
+                :to="reg.to"
+                class="px-2.5 py-1 rounded-sm bg-muted hover:bg-elevated border border-default text-xs font-medium text-toned hover:text-highlighted no-underline transition-colors"
+              >
+                {{ reg.label }}
+              </router-link>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 </template>

@@ -6,6 +6,8 @@ import DepartmentsTab from "@/components/organizations/tabs/DepartmentsTab.vue";
 import MembersTab from "@/components/organizations/tabs/MembersTab.vue";
 import CreateBranchModal from "@/components/organizations/modals/CreateBranchModal.vue";
 import CreateDepartmentModal from "@/components/organizations/modals/CreateDepartmentModal.vue";
+import AlertBanner from "@/components/common/AlertBanner.vue";
+import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
 import type { CreateBranchPayload, CreateDepartmentPayload } from "@/api/modules/organizations";
 
 type Section = "branches" | "departments" | "members";
@@ -64,21 +66,34 @@ async function handleCreateDepartment(payload: CreateDepartmentPayload) {
 
 <template>
   <div class="page-container">
-    <div class="page-header flex-col items-start gap-1">
-      <h1 class="page-title">{{ currentMeta.title }}</h1>
-      <p class="page-subtitle">{{ currentMeta.subtitle }}</p>
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">{{ currentMeta.title }}</h1>
+        <p class="page-subtitle">{{ currentMeta.subtitle }}</p>
+      </div>
     </div>
 
-    <div v-if="errorMessage" class="alert alert-error" role="alert">
-      <span>{{ errorMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">×</button>
-    </div>
-    <div v-if="successMessage" class="alert alert-success" role="status">
-      <span>{{ successMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">×</button>
+    <AlertBanner
+      v-if="errorMessage"
+      type="error"
+      :message="errorMessage"
+      @dismiss="clearMessages"
+    />
+    <AlertBanner
+      v-if="successMessage"
+      type="success"
+      :message="successMessage"
+      @dismiss="clearMessages"
+    />
+
+    <div
+      v-if="isLoading && branches.length === 0 && departments.length === 0 && members.length === 0"
+      class="card"
+    >
+      <SkeletonLoader :rows="4" :header="true" header-width="220px" />
     </div>
 
-    <div class="min-h-75">
+    <div v-else class="min-h-75">
       <BranchesTab
         v-if="section === 'branches'"
         :branches="branches"

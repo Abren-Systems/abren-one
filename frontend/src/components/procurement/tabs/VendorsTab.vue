@@ -27,7 +27,7 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div class="card table-card overflow-x-auto">
+    <div class="card table-card" tabindex="0" role="region" aria-label="Vendors table">
       <table class="data-table">
         <thead>
           <tr>

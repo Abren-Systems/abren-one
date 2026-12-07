@@ -1,5 +1,13 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
+import {
+  PackageCheck,
+  Gift,
+  ArrowLeftRight,
+  PackageMinus,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-vue-next";
 import type { StockLedgerEntry, WarehouseSummary } from "@/types/inventory";
 import { usePermissions } from "@/composables/usePermissions";
 
@@ -47,7 +55,8 @@ const { can } = usePermissions();
           class="btn btn-primary btn-sm"
           @click="emit('open-receive-purchase')"
         >
-          <span>📦</span> Receive Purchase (GRN)
+          <PackageCheck :size="14" aria-hidden="true" />
+          <span>Receive Purchase (GRN)</span>
         </button>
         <button
           v-if="can('inventory:stock_movement')"
@@ -55,7 +64,8 @@ const { can } = usePermissions();
           class="btn btn-secondary btn-sm"
           @click="emit('open-donation')"
         >
-          <span>🎁</span> In-Kind Donation
+          <Gift :size="14" aria-hidden="true" />
+          <span>In-Kind Donation</span>
         </button>
         <button
           v-if="can('inventory:stock_movement')"
@@ -63,7 +73,8 @@ const { can } = usePermissions();
           class="btn btn-secondary btn-sm"
           @click="emit('open-transfer')"
         >
-          <span>🔄</span> Transfer Stock
+          <ArrowLeftRight :size="14" aria-hidden="true" />
+          <span>Transfer Stock</span>
         </button>
         <button
           v-if="can('inventory:stock_movement')"
@@ -71,7 +82,8 @@ const { can } = usePermissions();
           class="btn btn-secondary btn-sm"
           @click="emit('open-issue')"
         >
-          <span>📤</span> Issue Supplies
+          <PackageMinus :size="14" aria-hidden="true" />
+          <span>Issue Supplies</span>
         </button>
         <button
           v-if="can('inventory:stock_movement')"
@@ -79,7 +91,8 @@ const { can } = usePermissions();
           class="btn btn-secondary btn-sm"
           @click="emit('open-adjust')"
         >
-          <span>⚖️</span> Count Adjust
+          <SlidersHorizontal :size="14" aria-hidden="true" />
+          <span>Count Adjust</span>
         </button>
         <button
           v-if="can('inventory:stock_movement')"
@@ -87,12 +100,13 @@ const { can } = usePermissions();
           class="btn btn-secondary btn-sm"
           @click="emit('open-write-off')"
         >
-          <span>🗑️</span> Write-Off
+          <Trash2 :size="14" aria-hidden="true" />
+          <span>Write-Off</span>
         </button>
       </div>
     </div>
 
-    <div class="card table-card overflow-x-auto">
+    <div class="card table-card" tabindex="0" role="region" aria-label="Stock movements ledger table">
       <table class="data-table">
         <thead>
           <tr>

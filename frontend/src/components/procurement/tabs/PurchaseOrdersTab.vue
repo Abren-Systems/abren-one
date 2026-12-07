@@ -40,7 +40,7 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div class="card table-card overflow-x-auto">
+    <div class="card table-card" tabindex="0" role="region" aria-label="Purchase orders table">
       <table class="data-table">
         <thead>
           <tr>

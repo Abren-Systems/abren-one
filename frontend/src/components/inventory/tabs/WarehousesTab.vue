@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WarehouseSummary } from "@/types/inventory";
+import EmptyState from "@/components/common/EmptyState.vue";
 import { usePermissions } from "@/composables/usePermissions";
 
 defineProps<{
@@ -29,11 +30,11 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div
-      v-if="warehouses.length === 0"
-      class="text-center text-muted py-12 px-4 border border-dashed border-default rounded-lg"
-    >
-      No storage warehouses registered yet.
+    <div v-if="warehouses.length === 0" class="empty-container py-4">
+      <EmptyState
+        title="No Warehouses Registered"
+        message="No storage warehouses registered yet. Create a warehouse to organize inventory bins and stock movements."
+      />
     </div>
 
     <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5">

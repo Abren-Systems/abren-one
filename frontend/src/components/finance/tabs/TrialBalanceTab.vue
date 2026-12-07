@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CheckCircle2, AlertTriangle } from "lucide-vue-next";
 import type { TrialBalance } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 
@@ -34,14 +35,16 @@ const accountTypeClasses: Record<string, string> = {
           </p>
         </div>
         <div
-          class="tb-status-badge inline-flex items-center px-3.5 py-1.5 rounded-full border text-xs font-bold tracking-wider"
+          class="tb-status-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold tracking-wider"
           :class="
             trialBalance.is_balanced
               ? 'balanced bg-success-50 text-success-800 border-success-200'
               : 'unbalanced bg-error-50 text-error-800 border-error-200'
           "
         >
-          {{ trialBalance.is_balanced ? "✓ LEDGER BALANCED" : "⚠️ UNBALANCED" }}
+          <CheckCircle2 v-if="trialBalance.is_balanced" :size="14" aria-hidden="true" />
+          <AlertTriangle v-else :size="14" aria-hidden="true" />
+          <span>{{ trialBalance.is_balanced ? "LEDGER BALANCED" : "UNBALANCED" }}</span>
         </div>
       </div>
 

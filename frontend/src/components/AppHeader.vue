@@ -1,16 +1,28 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRouter } from "vue-router";
-import { Building2, LogOut, ChevronDown, Shield } from "lucide-vue-next";
+import { useRoute, useRouter } from "vue-router";
+import { Building2, LogOut, ChevronDown, ChevronRight, Menu, Shield } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 
+const emit = defineEmits<{
+  (e: "open-mobile-nav"): void;
+}>();
+
 const authStore = useAuthStore();
 const tenantStore = useTenantStore();
 const toastStore = useToastStore();
+const route = useRoute();
 const router = useRouter();
+
+const routeMeta = computed(
+  () =>
+    (route?.meta as
+      | { moduleLabel?: string; modulePath?: string; registerLabel?: string }
+      | undefined) ?? {}
+);
 
 const showOrgModal = ref(false);
 const newOrgName = ref("");
@@ -76,37 +88,64 @@ async function createOrg() {
 
 <template>
   <header
-    class="h-(--spacing-header) bg-default border-b border-default flex items-center justify-between px-7 sticky top-0 z-40 shadow-xs"
+    class="h-(--spacing-header) bg-default/95 backdrop-blur-xs border-b border-default flex items-center justify-between gap-3 px-4 sm:px-6 sticky top-0 z-30"
   >
-    <div>
-      <router-link to="/" class="flex items-center gap-3 no-underline" title="Abren One Home">
+    <div class="flex items-center gap-3 min-w-0">
+      <button
+        type="button"
+        class="md:hidden inline-flex items-center justify-center size-8.5 rounded-sm border border-default bg-default text-toned hover:bg-muted cursor-pointer transition-colors"
+        aria-label="Open navigation menu"
+        @click="emit('open-mobile-nav')"
+      >
+        <Menu :size="17" />
+      </button>
+
+      <!-- Mobile & standalone header brand lockup (desktop sidebar displays full brand header) -->
+      <router-link to="/" class="flex items-center gap-2.5 md:hidden no-underline shrink-0" title="Abren One Home">
         <div
-          class="size-8.5 rounded-md bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted shadow-sm"
+          class="size-7.5 rounded-md bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted shadow-xs"
         >
-          <Shield :size="20" />
+          <Shield :size="16" />
         </div>
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-[1.1875rem] tracking-tight text-highlighted">Abren One</span>
-          <span
-            class="text-[0.6875rem] font-semibold text-primary bg-primary-50 border border-primary-200 px-1.5 py-0.5 rounded-xs tracking-wide"
-          >
-            v0.1.0
-          </span>
-        </div>
+        <span class="font-bold text-base tracking-tight text-highlighted">Abren One</span>
       </router-link>
+
+      <!-- Desktop workspace breadcrumb -->
+      <nav
+        v-if="routeMeta.moduleLabel"
+        aria-label="Breadcrumb"
+        class="hidden md:flex items-center gap-1.5 text-[0.8125rem] min-w-0"
+      >
+        <router-link
+          v-if="routeMeta.modulePath && routeMeta.registerLabel"
+          :to="routeMeta.modulePath"
+          class="text-muted hover:text-highlighted font-medium no-underline transition-colors truncate"
+        >
+          {{ routeMeta.moduleLabel }}
+        </router-link>
+        <span v-else class="font-semibold text-highlighted truncate">
+          {{ routeMeta.moduleLabel }}
+        </span>
+        <template v-if="routeMeta.registerLabel">
+          <ChevronRight :size="14" class="text-dimmed shrink-0" aria-hidden="true" />
+          <span class="font-semibold text-highlighted truncate">
+            {{ routeMeta.registerLabel }}
+          </span>
+        </template>
+      </nav>
     </div>
 
-    <div class="flex items-center gap-6" v-if="authStore.isAuthenticated">
+    <div class="flex items-center gap-2.5 sm:gap-4 shrink-0" v-if="authStore.isAuthenticated">
       <!-- Tenant Selector -->
       <div
-        class="flex items-center gap-2 bg-muted hover:bg-elevated px-3.5 py-1.75 rounded-md border border-default hover:border-accented transition-colors duration-150 relative"
+        class="flex items-center gap-2 bg-muted/75 hover:bg-elevated px-2.5 sm:px-3 py-1.5 rounded-sm border border-default hover:border-accented transition-colors duration-150 relative min-w-0"
         v-if="tenantStore.organizations.length > 0"
       >
         <label for="org-select" class="sr-only">Active Organization</label>
-        <Building2 class="text-primary shrink-0" :size="16" />
+        <Building2 class="text-primary shrink-0" :size="15" />
         <select
           id="org-select"
-          class="border-0 bg-transparent font-semibold text-[0.84375rem] text-highlighted cursor-pointer outline-none appearance-none pr-1"
+          class="border-0 bg-transparent font-medium text-[0.8125rem] text-highlighted cursor-pointer outline-none appearance-none pr-1 max-w-44 sm:max-w-64 truncate"
           :value="tenantStore.currentOrganizationId || ''"
           @change="onOrgChange"
         >
@@ -123,28 +162,28 @@ async function createOrg() {
       </div>
 
       <!-- User Profile -->
-      <div class="flex items-center gap-3.5 pl-2 border-l border-default">
+      <div class="flex items-center gap-2.5 pl-2.5 sm:pl-3 border-l border-default">
         <div
-          class="size-8 rounded-full bg-elevated border border-default text-toned text-xs font-bold flex items-center justify-center tracking-wide"
+          class="hidden sm:flex size-7.5 rounded-full bg-elevated border border-default text-toned text-[0.6875rem] font-bold items-center justify-center tracking-wide shrink-0"
         >
           {{ userInitials }}
         </div>
-        <div class="flex flex-col gap-0.5">
-          <span class="text-[0.84375rem] font-semibold text-highlighted leading-none">
+        <div class="hidden lg:flex flex-col gap-0.5">
+          <span class="text-[0.8125rem] font-semibold text-highlighted leading-none">
             {{ authStore.user?.first_name || authStore.user?.username }}
           </span>
-          <span class="text-[0.6875rem] font-medium uppercase tracking-wider text-muted">
+          <span class="text-[0.625rem] font-semibold uppercase tracking-wider text-muted leading-none">
             {{ currentRole }}
           </span>
         </div>
         <button
           type="button"
-          class="btn btn-secondary btn-sm ml-1"
+          class="btn btn-secondary btn-sm whitespace-nowrap"
           @click="handleLogout"
           title="Sign out of your session"
         >
           <LogOut :size="14" />
-          <span>Log Out</span>
+          <span class="hidden sm:inline">Log Out</span>
         </button>
       </div>
     </div>

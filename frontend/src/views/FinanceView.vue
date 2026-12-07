@@ -6,7 +6,8 @@ import type {
   CreateJournalEntryPayload,
   JournalEntry,
 } from "@/types/finance";
-import LoadingSpinner from "@/components/common/LoadingSpinner.vue";
+import AlertBanner from "@/components/common/AlertBanner.vue";
+import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
 import AccountsTab from "@/components/finance/tabs/AccountsTab.vue";
 import JournalEntriesTab from "@/components/finance/tabs/JournalEntriesTab.vue";
 import TrialBalanceTab from "@/components/finance/tabs/TrialBalanceTab.vue";
@@ -124,21 +125,25 @@ async function handleConfirmReverse(entryId: string, reason: string) {
       </div>
     </header>
 
-    <div v-if="errorMessage" class="alert alert-error" role="alert">
-      <span>{{ errorMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
-    </div>
-    <div v-if="successMessage" class="alert alert-success" role="status">
-      <span>{{ successMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
-    </div>
+    <AlertBanner
+      v-if="errorMessage"
+      type="error"
+      :message="errorMessage"
+      @dismiss="clearMessages"
+    />
+    <AlertBanner
+      v-if="successMessage"
+      type="success"
+      :message="successMessage"
+      @dismiss="clearMessages"
+    />
 
-    <main>
+    <div>
       <div
         v-if="isLoading && accounts.length === 0 && journalEntries.length === 0"
-        class="flex justify-center items-center min-h-62.5"
+        class="card"
       >
-        <LoadingSpinner label="Loading financial records..." />
+        <SkeletonLoader :rows="4" :header="true" header-width="220px" />
       </div>
 
       <div v-else>
@@ -164,7 +169,7 @@ async function handleConfirmReverse(entryId: string, reason: string) {
           :is-loading="isLoading"
         />
       </div>
-    </main>
+    </div>
 
     <CreateAccountModal
       :open="showCreateAccountModal"

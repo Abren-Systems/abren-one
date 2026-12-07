@@ -35,7 +35,7 @@ test.describe("Authentication and Multi-Tenant Boundaries", () => {
     await page.locator("button.login-btn").click();
 
     // Verify redirection to dashboard
-    await expect(page).toHaveURL("http://localhost:5173/");
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator(".page-title")).toHaveText("Operations Overview");
 
     // Verify toast notification appeared

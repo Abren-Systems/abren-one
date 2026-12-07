@@ -23,7 +23,7 @@ const router = createRouter({
       path: "/",
       name: "dashboard",
       component: () => import("@/views/DashboardView.vue"),
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Overview" },
     },
 
     // Programs
@@ -32,21 +32,21 @@ const router = createRouter({
       name: "programs",
       component: ProgramsView,
       props: { section: "programs" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Programs" },
     },
     {
       path: "/programs/projects",
       name: "programs-projects",
       component: ProgramsView,
       props: { section: "projects" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Projects" },
     },
     {
       path: "/programs/activities",
       name: "programs-activities",
       component: ProgramsView,
       props: { section: "activities" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Activities" },
     },
 
     // Beneficiaries
@@ -55,14 +55,14 @@ const router = createRouter({
       name: "beneficiaries",
       component: BeneficiariesView,
       props: { section: "beneficiaries" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Beneficiaries", modulePath: "/beneficiaries", registerLabel: "Profiles" },
     },
     {
       path: "/beneficiaries/deliveries",
       name: "beneficiaries-deliveries",
       component: BeneficiariesView,
       props: { section: "deliveries" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Beneficiaries", modulePath: "/beneficiaries", registerLabel: "Deliveries" },
     },
 
     // Fundraising
@@ -71,21 +71,21 @@ const router = createRouter({
       name: "fundraising",
       component: FundraisingView,
       props: { section: "donors" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Fundraising", modulePath: "/fundraising", registerLabel: "Donors" },
     },
     {
       path: "/fundraising/grants",
       name: "fundraising-grants",
       component: FundraisingView,
       props: { section: "grants" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Fundraising", modulePath: "/fundraising", registerLabel: "Grants" },
     },
     {
       path: "/fundraising/donations",
       name: "fundraising-donations",
       component: FundraisingView,
       props: { section: "donations" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Fundraising", modulePath: "/fundraising", registerLabel: "Donations" },
     },
 
     // Finance
@@ -94,21 +94,21 @@ const router = createRouter({
       name: "finance",
       component: FinanceView,
       props: { section: "accounts" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Accounts" },
     },
     {
       path: "/finance/journal",
       name: "finance-journal",
       component: FinanceView,
       props: { section: "entries" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Journal" },
     },
     {
       path: "/finance/trial-balance",
       name: "finance-trial-balance",
       component: FinanceView,
       props: { section: "trial_balance" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Trial Balance" },
     },
 
     // Procurement
@@ -117,28 +117,28 @@ const router = createRouter({
       name: "procurement",
       component: ProcurementView,
       props: { section: "requisitions" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Requisitions" },
     },
     {
       path: "/procurement/orders",
       name: "procurement-orders",
       component: ProcurementView,
       props: { section: "orders" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Orders" },
     },
     {
       path: "/procurement/receipts",
       name: "procurement-receipts",
       component: ProcurementView,
       props: { section: "receipts" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Receipts" },
     },
     {
       path: "/procurement/vendors",
       name: "procurement-vendors",
       component: ProcurementView,
       props: { section: "vendors" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Vendors" },
     },
 
     // Inventory
@@ -147,28 +147,28 @@ const router = createRouter({
       name: "inventory",
       component: InventoryView,
       props: { section: "balances" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Balances" },
     },
     {
       path: "/inventory/movements",
       name: "inventory-movements",
       component: InventoryView,
       props: { section: "movements" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Movements" },
     },
     {
       path: "/inventory/items",
       name: "inventory-items",
       component: InventoryView,
       props: { section: "items" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Items" },
     },
     {
       path: "/inventory/warehouses",
       name: "inventory-warehouses",
       component: InventoryView,
       props: { section: "warehouses" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Warehouses" },
     },
 
     // Organization
@@ -177,21 +177,21 @@ const router = createRouter({
       name: "organizations",
       component: OrganizationsView,
       props: { section: "branches" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Branches" },
     },
     {
       path: "/organizations/departments",
       name: "organizations-departments",
       component: OrganizationsView,
       props: { section: "departments" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Departments" },
     },
     {
       path: "/organizations/members",
       name: "organizations-members",
       component: OrganizationsView,
       props: { section: "members" },
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Members" },
     },
   ],
 });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import { Shield, Lock } from "lucide-vue-next";
+import { Shield, Lock, Eye, EyeOff } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 
@@ -11,6 +11,7 @@ const router = useRouter();
 
 const username = ref("");
 const password = ref("");
+const showPassword = ref(false);
 const errorMessage = ref("");
 const usernameError = ref("");
 const passwordError = ref("");
@@ -53,8 +54,8 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center p-6 bg-linear-to-b from-elevated to-accented">
-    <div class="w-full max-w-105 bg-default border border-default rounded-xl shadow-xl px-8 py-10">
+  <div class="min-h-dvh flex items-center justify-center p-6 bg-muted">
+    <div class="w-full max-w-102 bg-default border border-default rounded-lg shadow-md px-8 py-9">
       <div class="text-center mb-8">
         <div
           class="size-13 rounded-lg bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted mx-auto mb-5 shadow-md"
@@ -100,18 +101,28 @@ async function onSubmit() {
 
         <div class="form-group">
           <label class="form-label" for="password">Password</label>
-          <input
-            id="password"
-            v-model="password"
-            type="password"
-            class="form-input"
-            :class="{ 'border-error!': passwordError }"
-            autocomplete="current-password"
-            placeholder="••••••••••••"
-            :aria-invalid="!!passwordError"
-            aria-describedby="password-error"
-            @input="passwordError = ''"
-          />
+          <div class="relative flex items-center">
+            <input
+              id="password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              class="form-input pr-10"
+              :class="{ 'border-error!': passwordError }"
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              :aria-invalid="!!passwordError"
+              aria-describedby="password-error"
+              @input="passwordError = ''"
+            />
+            <button
+              type="button"
+              class="absolute right-2.5 inline-flex items-center justify-center p-1 rounded-sm text-muted hover:text-highlighted bg-transparent border-0 cursor-pointer"
+              :aria-label="showPassword ? 'Hide password' : 'Show password'"
+              @click="showPassword = !showPassword"
+            >
+              <component :is="showPassword ? EyeOff : Eye" :size="16" />
+            </button>
+          </div>
           <span v-if="passwordError" id="password-error" class="form-error" role="alert">
             {{ passwordError }}
           </span>
@@ -127,7 +138,7 @@ async function onSubmit() {
         </button>
       </form>
 
-      <div class="mt-8 text-center text-xs text-dimmed tracking-wide">
+      <div class="mt-7 pt-5 border-t border-default text-center text-xs font-medium text-muted tracking-wide">
         <span>Protected Multi-Tenant Boundary</span>
       </div>
     </div>

@@ -682,7 +682,15 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       });
     }
 
-    // Inventory items & warehouses
+    // Inventory alerts, items & warehouses
+    if (path.includes("/inventory/alerts")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ reorder_alerts: [], expiring_batches: [] }),
+      });
+    }
+
     if (path.includes("/inventory/items/")) {
       return route.fulfill({
         status: 200,

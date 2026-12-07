@@ -11,6 +11,8 @@ import DeliveriesTab from "@/components/beneficiaries/tabs/DeliveriesTab.vue";
 
 import RegisterBeneficiaryModal from "@/components/beneficiaries/modals/RegisterBeneficiaryModal.vue";
 import RecordDeliveryModal from "@/components/beneficiaries/modals/RecordDeliveryModal.vue";
+import AlertBanner from "@/components/common/AlertBanner.vue";
+import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
 
 type Section = "beneficiaries" | "deliveries";
 
@@ -78,17 +80,24 @@ async function handleRecordDelivery(payload: RecordDeliveryPayload) {
       </div>
     </div>
 
-    <div v-if="errorMessage" class="alert alert-error" role="alert">
-      <span>{{ errorMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
+    <AlertBanner
+      v-if="errorMessage"
+      type="error"
+      :message="errorMessage"
+      @dismiss="clearMessages"
+    />
+    <AlertBanner
+      v-if="successMessage"
+      type="success"
+      :message="successMessage"
+      @dismiss="clearMessages"
+    />
+
+    <div v-if="isLoading && beneficiaries.length === 0 && deliveries.length === 0" class="card">
+      <SkeletonLoader :rows="4" :header="true" header-width="220px" />
     </div>
 
-    <div v-if="successMessage" class="alert alert-success" role="status">
-      <span>{{ successMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
-    </div>
-
-    <div class="flex flex-col">
+    <div v-else class="flex flex-col">
       <BeneficiariesTab
         v-if="section === 'beneficiaries'"
         :beneficiaries="beneficiaries"

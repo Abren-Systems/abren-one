@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
-import { usePermissions } from "@/composables/usePermissions";
+import AlertBanner from "@/components/common/AlertBanner.vue";
+import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
 import RequisitionsTab from "@/components/procurement/tabs/RequisitionsTab.vue";
 import PurchaseOrdersTab from "@/components/procurement/tabs/PurchaseOrdersTab.vue";
 import GoodsReceiptsTab from "@/components/procurement/tabs/GoodsReceiptsTab.vue";
@@ -71,8 +73,6 @@ const {
   clearMessages,
 } = useProcurement();
 
-const { can } = usePermissions();
-
 const pendingRequisitions = computed(() =>
   requisitions.value.filter((r) => r.authorization_status === "submitted")
 );
@@ -86,6 +86,22 @@ const isRecordingReceipt = ref(false);
 const orderForReceipt = ref<PurchaseOrder | null>(null);
 const isInspectingReceipt = ref(false);
 const isCreatingVendor = ref(false);
+
+async function onViewRequisition(id: string) {
+  try {
+    selectedRequisition.value = await procurementApi.getRequisition(id);
+  } catch {
+    selectedRequisition.value = requisitions.value.find((r) => r.id === id) ?? null;
+  }
+}
+
+async function onViewOrder(id: string) {
+  try {
+    selectedOrder.value = await procurementApi.getOrder(id);
+  } catch {
+    selectedOrder.value = orders.value.find((o) => o.id === id) ?? null;
+  }
+}
 
 function onReceiveDelivery(order: PurchaseOrder) {
   orderForReceipt.value = order;
@@ -174,51 +190,36 @@ async function handleVendorSubmit(payload: unknown) {
         >
           <span>{{ uninspectedReceipts.length }} pending inspection</span>
         </router-link>
-        <button
-          v-if="
-            (section === 'requisitions' && can('procurement:create_requisition')) ||
-            (section === 'orders' && can('procurement:create_order')) ||
-            (section === 'vendors' && can('procurement:create_vendor'))
-          "
-          type="button"
-          class="btn btn-primary"
-          @click="
-            section === 'requisitions'
-              ? (isCreatingRequisition = true)
-              : section === 'orders'
-              ? (isCreatingOrder = true)
-              : (isCreatingVendor = true)
-          "
-        >
-          {{
-            section === "requisitions"
-              ? "+ Raise Requisition"
-              : section === "orders"
-              ? "+ Issue PO"
-              : "+ Register Vendor"
-          }}
-        </button>
       </div>
     </header>
 
-    <div v-if="errorMessage" class="alert alert-error" role="alert">
-      <span>⚠️</span>
-      <div class="flex-1">{{ errorMessage }}</div>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
-    </div>
-    <div v-if="successMessage" class="alert alert-success" role="status">
-      <span>✅</span>
-      <div class="flex-1">{{ successMessage }}</div>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
+    <AlertBanner
+      v-if="errorMessage"
+      type="error"
+      :message="errorMessage"
+      @dismiss="clearMessages"
+    />
+    <AlertBanner
+      v-if="successMessage"
+      type="success"
+      :message="successMessage"
+      @dismiss="clearMessages"
+    />
+
+    <div
+      v-if="isLoading && requisitions.length === 0 && orders.length === 0 && goodsReceipts.length === 0 && vendors.length === 0"
+      class="card"
+    >
+      <SkeletonLoader :rows="4" :header="true" header-width="220px" />
     </div>
 
     <RequisitionsTab
-      v-if="section === 'requisitions'"
+      v-else-if="section === 'requisitions'"
       :requisitions="requisitions"
       :selected-requisition="selectedRequisition"
       :selected-fulfillment="null"
       @create-requisition="isCreatingRequisition = true"
-      @view-requisition="() => {}"
+      @view-requisition="onViewRequisition"
       @submit-requisition="submitRequisition"
       @approve-requisition="approveRequisition"
       @close-detail="selectedRequisition = null"
@@ -229,7 +230,7 @@ async function handleVendorSubmit(payload: unknown) {
       :purchase-orders="orders"
       :selected-order="selectedOrder"
       @create-order="isCreatingOrder = true"
-      @view-order="() => {}"
+      @view-order="onViewOrder"
       @issue-order="issueOrder"
       @receive-delivery="onReceiveDelivery"
       @close-order="cancelOrder($event, 'Closed by user')"

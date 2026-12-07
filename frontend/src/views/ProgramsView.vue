@@ -14,6 +14,8 @@ import ActivitiesTab from "@/components/programs/tabs/ActivitiesTab.vue";
 import CreateProgramModal from "@/components/programs/modals/CreateProgramModal.vue";
 import CreateProjectModal from "@/components/programs/modals/CreateProjectModal.vue";
 import CreateActivityModal from "@/components/programs/modals/CreateActivityModal.vue";
+import AlertBanner from "@/components/common/AlertBanner.vue";
+import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
 
 type Section = "programs" | "projects" | "activities";
 
@@ -97,17 +99,27 @@ async function handleCreateActivity(payload: CreateActivityPayload) {
       </div>
     </div>
 
-    <div v-if="errorMessage" class="alert alert-error" role="alert">
-      <span>{{ errorMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
+    <AlertBanner
+      v-if="errorMessage"
+      type="error"
+      :message="errorMessage"
+      @dismiss="clearMessages"
+    />
+    <AlertBanner
+      v-if="successMessage"
+      type="success"
+      :message="successMessage"
+      @dismiss="clearMessages"
+    />
+
+    <div
+      v-if="isLoading && programs.length === 0 && projects.length === 0 && activities.length === 0"
+      class="card"
+    >
+      <SkeletonLoader :rows="4" :header="true" header-width="220px" />
     </div>
 
-    <div v-if="successMessage" class="alert alert-success" role="status">
-      <span>{{ successMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
-    </div>
-
-    <div class="flex flex-col">
+    <div v-else class="flex flex-col">
       <ProgramsTab
         v-if="section === 'programs'"
         :programs="programs"

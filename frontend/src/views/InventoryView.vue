@@ -16,6 +16,9 @@ import StockMovementModal, {
 } from "@/components/inventory/modals/StockMovementModal.vue";
 import ReceivePurchaseModal from "@/components/inventory/ReceivePurchaseModal.vue";
 import TransactionDetailModal from "@/components/inventory/TransactionDetailModal.vue";
+import AlertBanner from "@/components/common/AlertBanner.vue";
+import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
+import ModalDialog from "@/components/common/ModalDialog.vue";
 
 type Section = "balances" | "movements" | "items" | "warehouses";
 
@@ -59,10 +62,14 @@ const {
   expiringBatches,
   pendingGrns,
   selectedTransaction,
+  selectedItem,
+  selectedWarehouse,
   isLoading,
   errorMessage,
   successMessage,
   loadPendingGrns,
+  fetchItemDetail,
+  fetchWarehouseDetail,
   fetchTransactionDetail,
   createCategory,
   createItem,
@@ -86,6 +93,8 @@ const showAddLocationModal = ref(false);
 const selectedWarehouseId = ref("");
 const showReceivePurchaseModal = ref(false);
 const showTransactionDetailModal = ref(false);
+const showItemDetailModal = ref(false);
+const showWarehouseDetailModal = ref(false);
 
 const showMovementModal = ref(false);
 const activeMovementType = ref<MovementType>("opening");
@@ -98,6 +107,20 @@ function openMovement(type: MovementType) {
 async function handleViewTransaction(id: string) {
   await fetchTransactionDetail(id);
   showTransactionDetailModal.value = true;
+}
+
+async function handleViewItem(id: string) {
+  await fetchItemDetail(id);
+  if (selectedItem.value) {
+    showItemDetailModal.value = true;
+  }
+}
+
+async function handleViewWarehouse(id: string) {
+  await fetchWarehouseDetail(id);
+  if (selectedWarehouse.value) {
+    showWarehouseDetailModal.value = true;
+  }
 }
 
 async function handleReceivePurchaseSubmit(payload: unknown) {
@@ -158,7 +181,7 @@ async function openReceivePurchase() {
         </div>
         <p class="page-subtitle">{{ currentMeta.subtitle }}</p>
       </div>
-      <div class="flex gap-2.5 flex-wrap">
+      <div v-if="section === 'balances'" class="flex gap-2.5 flex-wrap">
         <button
           v-if="can('inventory:stock_movement')"
           type="button"
@@ -187,19 +210,28 @@ async function openReceivePurchase() {
       </div>
     </header>
 
-    <div v-if="errorMessage" class="alert alert-error" role="alert">
-      <span>⚠️</span>
-      <div class="flex-1">{{ errorMessage }}</div>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
-    </div>
-    <div v-if="successMessage" class="alert alert-success" role="status">
-      <span>✅</span>
-      <div class="flex-1">{{ successMessage }}</div>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
+    <AlertBanner
+      v-if="errorMessage"
+      type="error"
+      :message="errorMessage"
+      @dismiss="clearMessages"
+    />
+    <AlertBanner
+      v-if="successMessage"
+      type="success"
+      :message="successMessage"
+      @dismiss="clearMessages"
+    />
+
+    <div
+      v-if="isLoading && balances.length === 0 && items.length === 0 && warehouses.length === 0"
+      class="card"
+    >
+      <SkeletonLoader :rows="4" :header="true" header-width="220px" />
     </div>
 
     <StockBalancesTab
-      v-if="section === 'balances'"
+      v-else-if="section === 'balances'"
       :balances="balances"
       :warehouses="warehouses"
     />
@@ -224,7 +256,7 @@ async function openReceivePurchase() {
       @create-item="showCreateItemModal = true"
       @create-category="showCreateCategoryModal = true"
       @add-batch="onAddBatch"
-      @view-item="() => {}"
+      @view-item="handleViewItem"
     />
 
     <WarehousesTab
@@ -232,7 +264,7 @@ async function openReceivePurchase() {
       :warehouses="warehouses"
       @create-warehouse="showCreateWarehouseModal = true"
       @add-location="onAddLocation"
-      @view-warehouse="() => {}"
+      @view-warehouse="handleViewWarehouse"
     />
 
     <CreateItemModal
@@ -299,5 +331,83 @@ async function openReceivePurchase() {
       :transaction="selectedTransaction"
       @close="showTransactionDetailModal = false"
     />
+
+    <ModalDialog
+      :show="showItemDetailModal && !!selectedItem"
+      :title="selectedItem ? `${selectedItem.item_code} — ${selectedItem.name}` : 'Item Details'"
+      max-width="560px"
+      @close="showItemDetailModal = false"
+    >
+      <div v-if="selectedItem" class="flex flex-col gap-4 text-sm">
+        <div class="grid grid-cols-2 gap-3 bg-muted p-4 rounded-md border border-default">
+          <div>
+            <span class="text-xs text-muted block">Category</span>
+            <strong class="text-highlighted">{{ selectedItem.category_name }}</strong>
+          </div>
+          <div>
+            <span class="text-xs text-muted block">Unit / Type</span>
+            <strong class="text-highlighted">{{ selectedItem.unit_of_measure }} · {{ selectedItem.item_type }}</strong>
+          </div>
+          <div>
+            <span class="text-xs text-muted block">Reorder Threshold</span>
+            <strong class="font-mono text-highlighted">{{ selectedItem.reorder_threshold }}</strong>
+          </div>
+          <div>
+            <span class="text-xs text-muted block">Default Unit Cost</span>
+            <strong class="font-mono text-highlighted">{{ selectedItem.default_unit_cost }}</strong>
+          </div>
+        </div>
+        <p v-if="selectedItem.description" class="text-toned">{{ selectedItem.description }}</p>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-secondary" @click="showItemDetailModal = false">Close</button>
+      </template>
+    </ModalDialog>
+
+    <ModalDialog
+      :show="showWarehouseDetailModal && !!selectedWarehouse"
+      :title="selectedWarehouse ? `${selectedWarehouse.name} (${selectedWarehouse.code})` : 'Warehouse Details'"
+      max-width="560px"
+      @close="showWarehouseDetailModal = false"
+    >
+      <div v-if="selectedWarehouse" class="flex flex-col gap-4 text-sm">
+        <div class="grid grid-cols-2 gap-3 bg-muted p-4 rounded-md border border-default">
+          <div>
+            <span class="text-xs text-muted block">Type</span>
+            <strong class="text-highlighted capitalize">{{ selectedWarehouse.warehouse_type.replace(/_/g, " ") }}</strong>
+          </div>
+          <div>
+            <span class="text-xs text-muted block">Status</span>
+            <strong class="text-highlighted">{{ selectedWarehouse.is_active ? "Active" : "Inactive" }}</strong>
+          </div>
+          <div v-if="selectedWarehouse.address" class="col-span-2">
+            <span class="text-xs text-muted block">Address</span>
+            <span class="text-toned">{{ selectedWarehouse.address }}</span>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted mb-2">
+            Internal Locations ({{ selectedWarehouse.locations?.length || 0 }})
+          </h3>
+          <p v-if="!selectedWarehouse.locations?.length" class="text-xs text-muted">
+            No bin or zone locations configured yet.
+          </p>
+          <ul v-else class="list-none flex flex-col gap-1.5">
+            <li
+              v-for="loc in selectedWarehouse.locations"
+              :key="loc.id"
+              class="flex items-center justify-between px-3 py-2 rounded-sm border border-default bg-default"
+            >
+              <span class="font-medium text-highlighted">{{ loc.name }}</span>
+              <span class="code-cell">{{ loc.code }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="btn btn-secondary" @click="showWarehouseDetailModal = false">Close</button>
+      </template>
+    </ModalDialog>
   </div>
 </template>

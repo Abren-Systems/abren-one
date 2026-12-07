@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
+import { Search } from "lucide-vue-next";
 import type { ItemCategory, ItemSummary } from "@/types/inventory";
 import { usePermissions } from "@/composables/usePermissions";
 
@@ -37,12 +38,15 @@ const { can } = usePermissions();
   <div>
     <div class="toolbar mb-4">
       <div class="search-filters">
-        <input
-          v-model="search"
-          type="text"
-          placeholder="Search items by code or name..."
-          class="search-input"
-        />
+        <div class="search-input-wrap">
+          <Search :size="15" class="search-input-icon" aria-hidden="true" />
+          <input
+            v-model="search"
+            type="search"
+            placeholder="Search items by code or name..."
+            class="search-input search-input--with-icon"
+          />
+        </div>
         <select v-model="categoryFilter" class="filter-select">
           <option value="">All Categories</option>
           <option v-for="c in categories" :key="c.id" :value="c.id">
@@ -70,7 +74,7 @@ const { can } = usePermissions();
       </div>
     </div>
 
-    <div class="card table-card overflow-x-auto">
+    <div class="card table-card" tabindex="0" role="region" aria-label="Items catalog table">
       <table class="data-table">
         <thead>
           <tr>

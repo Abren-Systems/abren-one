@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { Search } from "lucide-vue-next";
 import type { Activity, Project } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -43,12 +44,15 @@ const { can } = usePermissions();
   <div class="flex flex-col gap-4">
     <div class="toolbar">
       <div class="search-filters max-w-130">
-        <input
-          v-model="searchQuery"
-          type="search"
-          placeholder="Search activities..."
-          class="search-input flex-2"
-        />
+        <div class="search-input-wrap flex-2">
+          <Search :size="15" class="search-input-icon" aria-hidden="true" />
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="Search activities..."
+            class="search-input search-input--with-icon"
+          />
+        </div>
         <select v-model="selectedProject" class="filter-select flex-1">
           <option value="all">All Projects</option>
           <option v-for="prj in projects" :key="prj.id" :value="prj.id">
@@ -78,7 +82,7 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card">
+    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Activities table">
       <table class="data-table">
         <thead>
           <tr>

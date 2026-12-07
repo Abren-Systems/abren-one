@@ -14,6 +14,9 @@ import DonationsTab from "@/components/fundraising/tabs/DonationsTab.vue";
 import CreateDonorModal from "@/components/fundraising/modals/CreateDonorModal.vue";
 import CreateGrantModal from "@/components/fundraising/modals/CreateGrantModal.vue";
 import RecordDonationModal from "@/components/fundraising/modals/RecordDonationModal.vue";
+import AlertBanner from "@/components/common/AlertBanner.vue";
+import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
+import ModalDialog from "@/components/common/ModalDialog.vue";
 
 type Section = "donors" | "grants" | "donations";
 
@@ -62,6 +65,7 @@ const {
 const showCreateDonorModal = ref(false);
 const showCreateGrantModal = ref(false);
 const showRecordDonationModal = ref(false);
+const grantIdPendingClose = ref<string | null>(null);
 
 async function handleCreateDonor(payload: CreateDonorPayload) {
   try {
@@ -106,10 +110,15 @@ async function handleActivateGrant(grantId: string) {
   }
 }
 
-async function handleCloseGrant(grantId: string) {
-  if (!confirm("Are you sure you want to close this grant?")) return;
+function handleCloseGrant(grantId: string) {
+  grantIdPendingClose.value = grantId;
+}
+
+async function confirmCloseGrant() {
+  if (!grantIdPendingClose.value) return;
   try {
-    await closeGrant(grantId);
+    await closeGrant(grantIdPendingClose.value);
+    grantIdPendingClose.value = null;
   } catch {
     // Handled in composable
   }
@@ -125,17 +134,27 @@ async function handleCloseGrant(grantId: string) {
       </div>
     </div>
 
-    <div v-if="errorMessage" class="alert alert-error" role="alert">
-      <span>{{ errorMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
+    <AlertBanner
+      v-if="errorMessage"
+      type="error"
+      :message="errorMessage"
+      @dismiss="clearMessages"
+    />
+    <AlertBanner
+      v-if="successMessage"
+      type="success"
+      :message="successMessage"
+      @dismiss="clearMessages"
+    />
+
+    <div
+      v-if="isLoading && donors.length === 0 && grants.length === 0 && donations.length === 0"
+      class="card"
+    >
+      <SkeletonLoader :rows="4" :header="true" header-width="220px" />
     </div>
 
-    <div v-if="successMessage" class="alert alert-success" role="status">
-      <span>{{ successMessage }}</span>
-      <button type="button" class="alert-close" @click="clearMessages">✕</button>
-    </div>
-
-    <div class="flex flex-col">
+    <div v-else class="flex flex-col">
       <DonorsTab
         v-if="section === 'donors'"
         :donors="donors"
@@ -184,5 +203,34 @@ async function handleCloseGrant(grantId: string) {
       @close="showRecordDonationModal = false"
       @create="handleRecordDonation"
     />
+
+    <ModalDialog
+      :show="!!grantIdPendingClose"
+      title="Close Grant"
+      max-width="440px"
+      @close="grantIdPendingClose = null"
+    >
+      <p class="text-sm text-toned leading-relaxed">
+        Are you sure you want to close this grant? Closed grants stop accepting new disbursements.
+      </p>
+      <template #footer>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          :disabled="isLoading"
+          @click="grantIdPendingClose = null"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          :disabled="isLoading"
+          @click="confirmCloseGrant"
+        >
+          {{ isLoading ? "Closing..." : "Close Grant" }}
+        </button>
+      </template>
+    </ModalDialog>
   </div>
 </template>
