@@ -2,6 +2,7 @@ import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { financeApi } from "@/api/modules/finance";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
+import { useLookupsStore } from "@/stores/lookups";
 import type {
   Account,
   CreateAccountPayload,
@@ -15,6 +16,7 @@ export type FinanceScope = "all" | "accounts" | "entries" | "trial_balance";
 export function useFinance(scope: FinanceScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
+  const lookupsStore = useLookupsStore();
 
   const accounts = ref<Account[]>([]);
   const journalEntries = ref<JournalEntry[]>([]);
@@ -35,8 +37,19 @@ export function useFinance(scope: FinanceScope = "all") {
     const needTrialBalance = scope === "all" || scope === "trial_balance";
 
     try {
+      const fetchAccounts =
+        scope === "entries"
+          ? lookupsStore.resolve("accounts", () => financeApi.getAccounts().catch(() => []))
+          : financeApi
+              .getAccounts()
+              .catch(() => [])
+              .then((res) => {
+                lookupsStore.set("accounts", res);
+                return res;
+              });
+
       const [accsRes, entriesRes, tbRes] = await Promise.all([
-        needAccounts ? financeApi.getAccounts().catch(() => []) : Promise.resolve(null),
+        needAccounts ? fetchAccounts : Promise.resolve(null),
         needEntries ? financeApi.getJournalEntries().catch(() => []) : Promise.resolve(null),
         needTrialBalance ? financeApi.getTrialBalance().catch(() => null) : Promise.resolve(undefined),
       ]);
@@ -60,6 +73,7 @@ export function useFinance(scope: FinanceScope = "all") {
 
     try {
       const res = await financeApi.createAccount(data);
+      lookupsStore.invalidate("accounts");
       successMessage.value = `Account ${data.code} created successfully.`;
       toastStore.success(successMessage.value);
       await loadData();

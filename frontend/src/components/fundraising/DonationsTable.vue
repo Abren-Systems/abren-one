@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Search } from "lucide-vue-next";
 import type { Donation } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   donations: Donation[];
@@ -14,8 +16,10 @@ const emit = defineEmits<{
   (e: "openRecordDonation"): void;
 }>();
 
-const searchQuery = ref("");
-const selectedMethod = ref<string>("all");
+const searchQuery = useUrlQueryParam("q", "");
+const selectedMethod = useUrlQueryParam("method", "all");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredDonations = computed(() => {
   return props.donations.filter((d) => {
@@ -27,6 +31,15 @@ const filteredDonations = computed(() => {
       selectedMethod.value === "all" || d.payment_method === selectedMethod.value;
     return matchesSearch && matchesMethod;
   });
+});
+
+watch([searchQuery, selectedMethod], () => {
+  page.value = 1;
+});
+
+const pagedDonations = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredDonations.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -75,33 +88,40 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Donations table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Donor Supporter</th>
-            <th class="num-col">Amount</th>
-            <th>Payment Method</th>
-            <th>Reference</th>
-            <th>Received Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="d in filteredDonations" :key="d.id">
-            <td><strong>{{ d.donor_name }}</strong></td>
-            <td class="num-col font-mono font-semibold">
-              {{ d.amount }} {{ d.currency }}
-            </td>
-            <td>
-              <span class="inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
-                {{ d.payment_method.replace('_', ' ') }}
-              </span>
-            </td>
-            <td class="code-cell">{{ d.reference || "—" }}</td>
-            <td>{{ new Date(d.received_at).toLocaleDateString() }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Donations table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Donor Supporter</th>
+              <th class="num-col">Amount</th>
+              <th>Payment Method</th>
+              <th>Reference</th>
+              <th>Received Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in pagedDonations" :key="d.id">
+              <td><strong>{{ d.donor_name }}</strong></td>
+              <td class="num-col font-mono font-semibold">
+                {{ d.amount }} {{ d.currency }}
+              </td>
+              <td>
+                <span class="inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
+                  {{ d.payment_method.replace('_', ' ') }}
+                </span>
+              </td>
+              <td class="code-cell">{{ d.reference || "—" }}</td>
+              <td>{{ new Date(d.received_at).toLocaleDateString() }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredDonations.length"
+      />
     </div>
   </div>
 </template>

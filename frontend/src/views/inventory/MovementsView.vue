@@ -81,6 +81,7 @@ async function handleMovementSubmit(payload: { endpoint: string; data: Record<st
       :warehouses="warehouses"
       @view-transaction="handleViewTransaction"
       @open-receive-purchase="openReceivePurchase"
+      @open-opening="openMovement('opening')"
       @open-donation="openMovement('donation')"
       @open-transfer="openMovement('transfer')"
       @open-issue="openMovement('issue')"

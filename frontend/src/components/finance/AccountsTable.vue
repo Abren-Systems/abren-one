@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Search } from "lucide-vue-next";
 import type { Account } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   accounts: Account[];
@@ -15,8 +17,10 @@ const emit = defineEmits<{
   (e: "openCreateAccount"): void;
 }>();
 
-const searchQuery = ref("");
-const selectedType = ref<string>("all");
+const searchQuery = useUrlQueryParam("q", "");
+const selectedType = useUrlQueryParam("type", "all");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredAccounts = computed(() => {
   return props.accounts.filter((acc) => {
@@ -27,6 +31,15 @@ const filteredAccounts = computed(() => {
       selectedType.value === "all" || acc.account_type === selectedType.value;
     return matchesSearch && matchesType;
   });
+});
+
+watch([searchQuery, selectedType], () => {
+  page.value = 1;
+});
+
+const pagedAccounts = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredAccounts.value.slice(start, start + pageSize.value);
 });
 
 const accountTypeClasses: Record<string, string> = {
@@ -84,36 +97,43 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Chart of accounts table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Account Name</th>
-            <th>Classification</th>
-            <th>Currency</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="acc in filteredAccounts" :key="acc.id">
-            <td class="code-cell text-primary">{{ acc.code }}</td>
-            <td><strong>{{ acc.name }}</strong></td>
-            <td>
-              <span
-                class="inline-block px-2 py-0.5 rounded-xs border text-[0.7rem] font-bold tracking-wide"
-                :class="accountTypeClasses[acc.account_type] || 'bg-elevated text-toned border-default'"
-              >
-                {{ acc.account_type.toUpperCase() }}
-              </span>
-            </td>
-            <td>{{ acc.currency }}</td>
-            <td>
-              <StatusBadge :status="acc.is_active ? 'active' : 'inactive'" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Chart of accounts table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Account Name</th>
+              <th>Classification</th>
+              <th>Currency</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="acc in pagedAccounts" :key="acc.id">
+              <td class="code-cell text-primary">{{ acc.code }}</td>
+              <td><strong>{{ acc.name }}</strong></td>
+              <td>
+                <span
+                  class="inline-block px-2 py-0.5 rounded-xs border text-[0.7rem] font-bold tracking-wide"
+                  :class="accountTypeClasses[acc.account_type] || 'bg-elevated text-toned border-default'"
+                >
+                  {{ acc.account_type.toUpperCase() }}
+                </span>
+              </td>
+              <td>{{ acc.currency }}</td>
+              <td>
+                <StatusBadge :status="acc.is_active ? 'active' : 'inactive'" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredAccounts.length"
+      />
     </div>
   </div>
 </template>

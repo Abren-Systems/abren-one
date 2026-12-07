@@ -2,6 +2,7 @@ import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { inventoryApi } from "@/api/modules/inventory";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
+import { useLookupsStore } from "@/stores/lookups";
 import type {
   ExpiringBatchAlert,
   ItemCategory,
@@ -22,6 +23,7 @@ export type InventoryScope = "all" | "balances" | "movements" | "items" | "wareh
 export function useInventory(scope: InventoryScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
+  const lookupsStore = useLookupsStore();
 
   const categories = ref<ItemCategory[]>([]);
   const items = ref<ItemSummary[]>([]);
@@ -54,11 +56,36 @@ export function useInventory(scope: InventoryScope = "all") {
     const needAlerts = scope === "all" || scope === "balances";
 
     try {
+      const fetchCategories = inventoryApi.getCategories().then((res) => {
+        lookupsStore.set("categories", Array.isArray(res) ? res : []);
+        return res;
+      });
+      const fetchItems =
+        scope === "balances" || scope === "movements"
+          ? lookupsStore.resolve("items", async () => {
+              const res = await inventoryApi.getItems();
+              return Array.isArray(res) ? res : [];
+            })
+          : inventoryApi.getItems().then((res) => {
+              lookupsStore.set("items", Array.isArray(res) ? res : []);
+              return res;
+            });
+      const fetchWarehouses =
+        scope === "balances" || scope === "movements"
+          ? lookupsStore.resolve("warehouses", async () => {
+              const res = await inventoryApi.getWarehouses();
+              return Array.isArray(res) ? res : [];
+            })
+          : inventoryApi.getWarehouses().then((res) => {
+              lookupsStore.set("warehouses", Array.isArray(res) ? res : []);
+              return res;
+            });
+
       const [catRes, itemRes, whRes, balRes, ledgerRes, alertsRes] =
         await Promise.all([
-          needCategories ? inventoryApi.getCategories() : Promise.resolve(null),
-          needItems ? inventoryApi.getItems() : Promise.resolve(null),
-          needWarehouses ? inventoryApi.getWarehouses() : Promise.resolve(null),
+          needCategories ? fetchCategories : Promise.resolve(null),
+          needItems ? fetchItems : Promise.resolve(null),
+          needWarehouses ? fetchWarehouses : Promise.resolve(null),
           needBalances ? inventoryApi.getBalances() : Promise.resolve(null),
           needLedger ? inventoryApi.getLedgerEntries() : Promise.resolve(null),
           needAlerts ? inventoryApi.getAlerts() : Promise.resolve(null),
@@ -132,6 +159,7 @@ export function useInventory(scope: InventoryScope = "all") {
     isLoading.value = true;
     try {
       const res = await inventoryApi.createCategory(data);
+      lookupsStore.invalidate("categories");
       successMessage.value = "Category created successfully.";
       await loadData();
       return res;
@@ -159,6 +187,7 @@ export function useInventory(scope: InventoryScope = "all") {
     isLoading.value = true;
     try {
       const res = await inventoryApi.createItem(data);
+      lookupsStore.invalidate("items");
       successMessage.value = "Item created successfully.";
       await loadData();
       return res;
@@ -203,6 +232,7 @@ export function useInventory(scope: InventoryScope = "all") {
     isLoading.value = true;
     try {
       const res = await inventoryApi.createWarehouse(data);
+      lookupsStore.invalidate("warehouses");
       successMessage.value = "Warehouse created successfully.";
       await loadData();
       return res;

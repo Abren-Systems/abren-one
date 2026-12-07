@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Search } from "lucide-vue-next";
 import type { Program, Project } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   projects: Project[];
@@ -16,8 +18,10 @@ const emit = defineEmits<{
   (e: "openCreateProject"): void;
 }>();
 
-const searchQuery = ref("");
-const selectedProgram = ref<string>("all");
+const searchQuery = useUrlQueryParam("q", "");
+const selectedProgram = useUrlQueryParam("program", "all");
+const page = ref(1);
+const pageSize = ref(25);
 
 const programMap = computed(() => {
   const map: Record<string, string> = {};
@@ -37,6 +41,15 @@ const filteredProjects = computed(() => {
       selectedProgram.value === "all" || prj.program_id === selectedProgram.value;
     return matchesSearch && matchesProgram;
   });
+});
+
+watch([searchQuery, selectedProgram], () => {
+  page.value = 1;
+});
+
+const pagedProjects = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredProjects.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -84,27 +97,34 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Projects table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Project Name</th>
-            <th>Parent Program</th>
-            <th>Budget Currency</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="prj in filteredProjects" :key="prj.id">
-            <td><strong>{{ prj.name }}</strong></td>
-            <td>{{ programMap[prj.program_id] || "—" }}</td>
-            <td class="code-cell">{{ prj.budget_currency }}</td>
-            <td>
-              <StatusBadge :status="prj.status" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Projects table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Project Name</th>
+              <th>Parent Program</th>
+              <th>Budget Currency</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="prj in pagedProjects" :key="prj.id">
+              <td><strong>{{ prj.name }}</strong></td>
+              <td>{{ programMap[prj.program_id] || "—" }}</td>
+              <td class="code-cell">{{ prj.budget_currency }}</td>
+              <td>
+                <StatusBadge :status="prj.status" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredProjects.length"
+      />
     </div>
   </div>
 </template>

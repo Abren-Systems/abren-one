@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Search } from "lucide-vue-next";
 import type { ServiceDelivery } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   deliveries: ServiceDelivery[];
@@ -15,8 +17,10 @@ const emit = defineEmits<{
   (e: "openRecordDelivery"): void;
 }>();
 
-const searchQuery = ref("");
-const selectedType = ref<string>("all");
+const searchQuery = useUrlQueryParam("q", "");
+const selectedType = useUrlQueryParam("service_type", "all");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredDeliveries = computed(() => {
   return props.deliveries.filter((d) => {
@@ -28,6 +32,15 @@ const filteredDeliveries = computed(() => {
       selectedType.value === "all" || d.service_type === selectedType.value;
     return matchesSearch && matchesType;
   });
+});
+
+watch([searchQuery, selectedType], () => {
+  page.value = 1;
+});
+
+const pagedDeliveries = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredDeliveries.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -77,35 +90,42 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Service deliveries table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Beneficiary Recipient</th>
-            <th>Service Type</th>
-            <th class="num-col">Quantity</th>
-            <th>Delivery Date</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="d in filteredDeliveries" :key="d.id">
-            <td><strong>{{ d.beneficiary_name }}</strong></td>
-            <td>
-              <span class="inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
-                {{ d.service_type.replace('_', ' ') }}
-              </span>
-            </td>
-            <td class="num-col font-mono font-semibold">
-              {{ d.quantity }} {{ d.unit }}
-            </td>
-            <td>{{ d.delivery_date }}</td>
-            <td>
-              <StatusBadge :status="d.status" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Service deliveries table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Beneficiary Recipient</th>
+              <th>Service Type</th>
+              <th class="num-col">Quantity</th>
+              <th>Delivery Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in pagedDeliveries" :key="d.id">
+              <td><strong>{{ d.beneficiary_name }}</strong></td>
+              <td>
+                <span class="inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
+                  {{ d.service_type.replace('_', ' ') }}
+                </span>
+              </td>
+              <td class="num-col font-mono font-semibold">
+                {{ d.quantity }} {{ d.unit }}
+              </td>
+              <td>{{ d.delivery_date }}</td>
+              <td>
+                <StatusBadge :status="d.status" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredDeliveries.length"
+      />
     </div>
   </div>
 </template>

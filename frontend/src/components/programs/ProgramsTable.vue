@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Search, ArrowUpRight } from "lucide-vue-next";
 import type { Program } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   programs: Program[];
@@ -16,7 +18,9 @@ const emit = defineEmits<{
   (e: "openCreateProgram"): void;
 }>();
 
-const searchQuery = ref("");
+const searchQuery = useUrlQueryParam("q", "");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredPrograms = computed(() => {
   return props.programs.filter((p) => {
@@ -26,6 +30,15 @@ const filteredPrograms = computed(() => {
       (p.description && p.description.toLowerCase().includes(q))
     );
   });
+});
+
+watch(searchQuery, () => {
+  page.value = 1;
+});
+
+const pagedPrograms = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredPrograms.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -75,45 +88,52 @@ function openProgram(id: string) {
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Programs table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Program Name</th>
-            <th>Strategic Purpose / Description</th>
-            <th>Duration</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="p in filteredPrograms" :key="p.id" class="group/row">
-            <td>
-              <a
-                :href="`/programs/${p.id}`"
-                class="inline-flex items-center gap-1.5 font-semibold text-highlighted hover:text-primary no-underline transition-colors"
-                @click.prevent="openProgram(p.id)"
-              >
-                <span>{{ p.name }}</span>
-                <ArrowUpRight
-                  :size="13"
-                  class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
-                  aria-hidden="true"
-                />
-              </a>
-            </td>
-            <td>{{ p.description || "—" }}</td>
-            <td>
-              <span v-if="p.start_date || p.end_date" class="text-[0.8125rem] text-muted">
-                {{ p.start_date || "—" }} to {{ p.end_date || "—" }}
-              </span>
-              <span v-else class="text-muted">Ongoing</span>
-            </td>
-            <td>
-              <StatusBadge :status="p.status || (p.is_active ? 'active' : 'inactive')" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Programs table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Program Name</th>
+              <th>Strategic Purpose / Description</th>
+              <th>Duration</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in pagedPrograms" :key="p.id" class="group/row">
+              <td>
+                <a
+                  :href="`/programs/${p.id}`"
+                  class="inline-flex items-center gap-1.5 font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                  @click.prevent="openProgram(p.id)"
+                >
+                  <span>{{ p.name }}</span>
+                  <ArrowUpRight
+                    :size="13"
+                    class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                    aria-hidden="true"
+                  />
+                </a>
+              </td>
+              <td>{{ p.description || "—" }}</td>
+              <td>
+                <span v-if="p.start_date || p.end_date" class="text-[0.8125rem] text-muted">
+                  {{ p.start_date || "—" }} to {{ p.end_date || "—" }}
+                </span>
+                <span v-else class="text-muted">Ongoing</span>
+              </td>
+              <td>
+                <StatusBadge :status="p.status || (p.is_active ? 'active' : 'inactive')" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredPrograms.length"
+      />
     </div>
   </div>
 </template>

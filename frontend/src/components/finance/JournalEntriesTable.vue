@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Search } from "lucide-vue-next";
 import type { JournalEntry } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   journalEntries: JournalEntry[];
@@ -17,8 +19,10 @@ const emit = defineEmits<{
   (e: "reverseEntry", entry: JournalEntry): void;
 }>();
 
-const searchQuery = ref("");
-const selectedStatus = ref<string>("all");
+const searchQuery = useUrlQueryParam("q", "");
+const selectedStatus = useUrlQueryParam("status", "all");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredEntries = computed(() => {
   return props.journalEntries.filter((entry) => {
@@ -30,6 +34,15 @@ const filteredEntries = computed(() => {
       selectedStatus.value === "all" || entry.status === selectedStatus.value;
     return matchesSearch && matchesStatus;
   });
+});
+
+watch([searchQuery, selectedStatus], () => {
+  page.value = 1;
+});
+
+const pagedEntries = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredEntries.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -77,20 +90,21 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Journal entries table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Entry #</th>
-            <th>Date</th>
-            <th>Memo / Description</th>
-            <th class="num-col">Total Amount</th>
-            <th>Status</th>
-            <th class="text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="entry in filteredEntries" :key="entry.id">
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Journal entries table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Entry #</th>
+              <th>Date</th>
+              <th>Memo / Description</th>
+              <th class="num-col">Total Amount</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="entry in pagedEntries" :key="entry.id">
             <td class="code-cell text-primary">{{ entry.entry_number }}</td>
             <td class="whitespace-nowrap text-muted text-[0.8rem]">{{ entry.entry_date }}</td>
             <td class="max-w-100">
@@ -137,6 +151,12 @@ const { can } = usePermissions();
           </tr>
         </tbody>
       </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredEntries.length"
+      />
     </div>
   </div>
 </template>

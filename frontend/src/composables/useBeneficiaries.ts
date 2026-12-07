@@ -2,6 +2,7 @@ import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
+import { useLookupsStore } from "@/stores/lookups";
 import type {
   Beneficiary,
   RecordDeliveryPayload,
@@ -14,6 +15,7 @@ export type BeneficiariesScope = "all" | "beneficiaries" | "deliveries";
 export function useBeneficiaries(scope: BeneficiariesScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
+  const lookupsStore = useLookupsStore();
 
   const beneficiaries = ref<Beneficiary[]>([]);
   const deliveries = ref<ServiceDelivery[]>([]);
@@ -31,10 +33,21 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
     const needDeliveries = scope === "all" || scope === "deliveries";
 
     try {
+      const fetchBeneficiaries =
+        scope === "deliveries"
+          ? lookupsStore.resolve("beneficiaries", () =>
+              beneficiariesApi.getBeneficiaries().catch(() => [])
+            )
+          : beneficiariesApi
+              .getBeneficiaries()
+              .catch(() => [])
+              .then((res) => {
+                lookupsStore.set("beneficiaries", res);
+                return res;
+              });
+
       const [bRes, dRes] = await Promise.all([
-        needBeneficiaries
-          ? beneficiariesApi.getBeneficiaries().catch(() => [])
-          : Promise.resolve(null),
+        needBeneficiaries ? fetchBeneficiaries : Promise.resolve(null),
         needDeliveries ? beneficiariesApi.getDeliveries().catch(() => []) : Promise.resolve(null),
       ]);
       if (bRes !== null) beneficiaries.value = bRes;
@@ -55,6 +68,7 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
 
     try {
       const res = await beneficiariesApi.registerBeneficiary(payload);
+      lookupsStore.invalidate("beneficiaries");
       const name = payload.household_name || `${payload.first_name || ""} ${payload.last_name || ""}`.trim() || "Beneficiary";
       successMessage.value = `Registered "${name}" successfully.`;
       toastStore.success(successMessage.value);

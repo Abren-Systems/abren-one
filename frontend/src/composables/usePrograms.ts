@@ -2,6 +2,7 @@ import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { programsApi } from "@/api/modules/programs";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
+import { useLookupsStore } from "@/stores/lookups";
 import type {
   Activity,
   CreateActivityPayload,
@@ -16,6 +17,7 @@ export type ProgramsScope = "all" | "programs" | "projects" | "activities";
 export function usePrograms(scope: ProgramsScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
+  const lookupsStore = useLookupsStore();
 
   const programs = ref<Program[]>([]);
   const projects = ref<Project[]>([]);
@@ -35,9 +37,24 @@ export function usePrograms(scope: ProgramsScope = "all") {
     const needActivities = scope === "all" || scope === "activities";
 
     try {
+      const fetchPrograms =
+        scope === "projects"
+          ? lookupsStore.resolve("programs", () => programsApi.getPrograms().catch(() => []))
+          : programsApi.getPrograms().catch(() => []).then((res) => {
+              lookupsStore.set("programs", res);
+              return res;
+            });
+      const fetchProjects =
+        scope === "activities"
+          ? lookupsStore.resolve("projects", () => programsApi.getProjects().catch(() => []))
+          : programsApi.getProjects().catch(() => []).then((res) => {
+              lookupsStore.set("projects", res);
+              return res;
+            });
+
       const [progRes, projRes, actRes] = await Promise.all([
-        needPrograms ? programsApi.getPrograms().catch(() => []) : Promise.resolve(null),
-        needProjects ? programsApi.getProjects().catch(() => []) : Promise.resolve(null),
+        needPrograms ? fetchPrograms : Promise.resolve(null),
+        needProjects ? fetchProjects : Promise.resolve(null),
         needActivities ? programsApi.getActivities().catch(() => []) : Promise.resolve(null),
       ]);
       if (progRes !== null) programs.value = progRes;
@@ -59,6 +76,7 @@ export function usePrograms(scope: ProgramsScope = "all") {
 
     try {
       const res = await programsApi.createProgram(payload);
+      lookupsStore.invalidate("programs");
       successMessage.value = `Program "${payload.name}" created successfully.`;
       toastStore.success(successMessage.value);
       await loadData();
@@ -80,6 +98,7 @@ export function usePrograms(scope: ProgramsScope = "all") {
 
     try {
       const res = await programsApi.createProject(payload);
+      lookupsStore.invalidate("projects");
       successMessage.value = `Project "${payload.name}" created successfully.`;
       toastStore.success(successMessage.value);
       await loadData();

@@ -2,6 +2,7 @@ import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { procurementApi } from "@/api/modules/procurement";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
+import { useLookupsStore } from "@/stores/lookups";
 import type {
   GoodsReceiptNote,
   PurchaseOrder,
@@ -14,6 +15,7 @@ export type ProcurementScope = "all" | "requisitions" | "orders" | "receipts" | 
 export function useProcurement(scope: ProcurementScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
+  const lookupsStore = useLookupsStore();
 
   const vendors = ref<Vendor[]>([]);
   const requisitions = ref<PurchaseRequisition[]>([]);
@@ -39,9 +41,32 @@ export function useProcurement(scope: ProcurementScope = "all") {
     const needReceipts = scope === "all" || scope === "receipts";
 
     try {
+      const fetchVendors =
+        scope === "orders"
+          ? lookupsStore.resolve("vendors", () => procurementApi.getVendors().catch(() => []))
+          : procurementApi
+              .getVendors()
+              .catch(() => [])
+              .then((res) => {
+                lookupsStore.set("vendors", res);
+                return res;
+              });
+      const fetchRequisitions =
+        scope === "orders"
+          ? lookupsStore.resolve("requisitions", () =>
+              procurementApi.getRequisitions().catch(() => [])
+            )
+          : procurementApi
+              .getRequisitions()
+              .catch(() => [])
+              .then((res) => {
+                lookupsStore.set("requisitions", res);
+                return res;
+              });
+
       const [vRes, rRes, oRes, grnRes] = await Promise.all([
-        needVendors ? procurementApi.getVendors().catch(() => []) : Promise.resolve(null),
-        needRequisitions ? procurementApi.getRequisitions().catch(() => []) : Promise.resolve(null),
+        needVendors ? fetchVendors : Promise.resolve(null),
+        needRequisitions ? fetchRequisitions : Promise.resolve(null),
         needOrders ? procurementApi.getOrders().catch(() => []) : Promise.resolve(null),
         needReceipts ? procurementApi.getGoodsReceipts().catch(() => []) : Promise.resolve(null),
       ]);
@@ -62,6 +87,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     isLoading.value = true;
     try {
       const res = await procurementApi.createVendor(data);
+      lookupsStore.invalidate("vendors");
       successMessage.value = "Vendor registered successfully.";
       toastStore.success(successMessage.value);
       await loadData();
@@ -80,6 +106,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     isLoading.value = true;
     try {
       await procurementApi.deactivateVendor(vendorId);
+      lookupsStore.invalidate("vendors");
       successMessage.value = "Vendor deactivated.";
       toastStore.success(successMessage.value);
       await loadData();
@@ -97,6 +124,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     isLoading.value = true;
     try {
       const res = await procurementApi.createRequisition(data);
+      lookupsStore.invalidate("requisitions");
       successMessage.value = "Requisition created.";
       toastStore.success(successMessage.value);
       await loadData();
@@ -115,6 +143,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     isLoading.value = true;
     try {
       await procurementApi.submitRequisition(id);
+      lookupsStore.invalidate("requisitions");
       successMessage.value = "Requisition submitted for approval.";
       await loadData();
     } catch (err: unknown) {
@@ -130,6 +159,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     isLoading.value = true;
     try {
       await procurementApi.approveRequisition(id);
+      lookupsStore.invalidate("requisitions");
       successMessage.value = "Requisition approved.";
       await loadData();
     } catch (err: unknown) {
@@ -145,6 +175,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     isLoading.value = true;
     try {
       await procurementApi.rejectRequisition(id, reason);
+      lookupsStore.invalidate("requisitions");
       successMessage.value = "Requisition rejected.";
       await loadData();
     } catch (err: unknown) {

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Search, ArrowUpRight } from "lucide-vue-next";
 import type { Grant } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   grants: Grant[];
@@ -19,8 +21,10 @@ const emit = defineEmits<{
   (e: "closeGrant", grantId: string): void;
 }>();
 
-const searchQuery = ref("");
-const selectedStatus = ref<string>("all");
+const searchQuery = useUrlQueryParam("q", "");
+const selectedStatus = useUrlQueryParam("status", "all");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredGrants = computed(() => {
   return props.grants.filter((g) => {
@@ -33,6 +37,15 @@ const filteredGrants = computed(() => {
       selectedStatus.value === "all" || g.status === selectedStatus.value;
     return matchesSearch && matchesStatus;
   });
+});
+
+watch([searchQuery, selectedStatus], () => {
+  page.value = 1;
+});
+
+const pagedGrants = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredGrants.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -86,20 +99,21 @@ function openGrant(id: string) {
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Grants table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Grant Title</th>
-            <th>Donor Supporter</th>
-            <th>Reference Code</th>
-            <th class="num-col">Total Amount</th>
-            <th>Status</th>
-            <th class="text-right">Lifecycle Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="g in filteredGrants" :key="g.id" class="group/row">
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Grants table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Grant Title</th>
+              <th>Donor Supporter</th>
+              <th>Reference Code</th>
+              <th class="num-col">Total Amount</th>
+              <th>Status</th>
+              <th class="text-right">Lifecycle Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="g in pagedGrants" :key="g.id" class="group/row">
             <td>
               <a
                 :href="`/fundraising/grants/${g.id}`"
@@ -155,6 +169,12 @@ function openGrant(id: string) {
           </tr>
         </tbody>
       </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredGrants.length"
+      />
     </div>
   </div>
 </template>

@@ -2,6 +2,7 @@ import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { fundraisingApi } from "@/api/modules/fundraising";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
+import { useLookupsStore } from "@/stores/lookups";
 import type {
   CreateDonorPayload,
   CreateGrantPayload,
@@ -16,6 +17,7 @@ export type FundraisingScope = "all" | "donors" | "grants" | "donations";
 export function useFundraising(scope: FundraisingScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
+  const lookupsStore = useLookupsStore();
 
   const donors = ref<Donor[]>([]);
   const grants = ref<Grant[]>([]);
@@ -36,9 +38,30 @@ export function useFundraising(scope: FundraisingScope = "all") {
     const needDonations = scope === "all" || scope === "donations";
 
     try {
+      const fetchDonors =
+        scope === "grants" || scope === "donations"
+          ? lookupsStore.resolve("donors", () => fundraisingApi.getDonors().catch(() => []))
+          : fundraisingApi
+              .getDonors()
+              .catch(() => [])
+              .then((res) => {
+                lookupsStore.set("donors", res);
+                return res;
+              });
+      const fetchGrants =
+        scope === "donations"
+          ? lookupsStore.resolve("grants", () => fundraisingApi.getGrants().catch(() => []))
+          : fundraisingApi
+              .getGrants()
+              .catch(() => [])
+              .then((res) => {
+                lookupsStore.set("grants", res);
+                return res;
+              });
+
       const [d, g, don] = await Promise.all([
-        needDonors ? fundraisingApi.getDonors().catch(() => []) : Promise.resolve(null),
-        needGrants ? fundraisingApi.getGrants().catch(() => []) : Promise.resolve(null),
+        needDonors ? fetchDonors : Promise.resolve(null),
+        needGrants ? fetchGrants : Promise.resolve(null),
         needDonations ? fundraisingApi.getDonations().catch(() => []) : Promise.resolve(null),
       ]);
       if (d !== null) donors.value = d;
@@ -60,6 +83,7 @@ export function useFundraising(scope: FundraisingScope = "all") {
 
     try {
       const res = await fundraisingApi.createDonor(data);
+      lookupsStore.invalidate("donors");
       successMessage.value = `Donor "${data.name}" added successfully.`;
       toastStore.success(successMessage.value);
       await loadData();
@@ -81,6 +105,7 @@ export function useFundraising(scope: FundraisingScope = "all") {
 
     try {
       const res = await fundraisingApi.createGrant(data);
+      lookupsStore.invalidate("grants");
       successMessage.value = `Grant "${data.title}" registered successfully.`;
       toastStore.success(successMessage.value);
       await loadData();
@@ -102,6 +127,7 @@ export function useFundraising(scope: FundraisingScope = "all") {
 
     try {
       const res = await fundraisingApi.awardGrant(id, notes);
+      lookupsStore.invalidate("grants");
       successMessage.value = "Grant awarded successfully.";
       toastStore.success(successMessage.value);
       await loadData();
@@ -123,6 +149,7 @@ export function useFundraising(scope: FundraisingScope = "all") {
 
     try {
       const res = await fundraisingApi.activateGrant(id, notes);
+      lookupsStore.invalidate("grants");
       successMessage.value = "Grant activated for program implementation.";
       toastStore.success(successMessage.value);
       await loadData();
@@ -144,6 +171,7 @@ export function useFundraising(scope: FundraisingScope = "all") {
 
     try {
       const res = await fundraisingApi.closeGrant(id, reason);
+      lookupsStore.invalidate("grants");
       successMessage.value = "Grant closed successfully.";
       toastStore.success(successMessage.value);
       await loadData();

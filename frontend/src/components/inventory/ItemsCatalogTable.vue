@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { Search } from "lucide-vue-next";
 import type { ItemCategory, ItemSummary } from "@/types/inventory";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   items: ItemSummary[];
@@ -18,8 +20,10 @@ const emit = defineEmits<{
   (e: "view-item", itemId: string): void;
 }>();
 
-const search = ref("");
-const categoryFilter = ref("");
+const search = useUrlQueryParam("q", "");
+const categoryFilter = useUrlQueryParam("category", "");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredItems = computed(() => {
   return props.items.filter((i) => {
@@ -31,6 +35,15 @@ const filteredItems = computed(() => {
       !categoryFilter.value || i.category_id === categoryFilter.value;
     return matchesSearch && matchesCat;
   });
+});
+
+watch([search, categoryFilter], () => {
+  page.value = 1;
+});
+
+const pagedItems = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredItems.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -87,23 +100,24 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Items catalog table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Item Code</th>
-            <th>Name</th>
-            <th>Category</th>
-            <th>UOM</th>
-            <th>Type</th>
-            <th>Batch / Expiry</th>
-            <th class="num-col">Reorder Threshold</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in filteredItems" :key="item.id">
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Items catalog table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Item Code</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>UOM</th>
+              <th>Type</th>
+              <th>Batch / Expiry</th>
+              <th class="num-col">Reorder Threshold</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in pagedItems" :key="item.id">
             <td class="code-cell">{{ item.item_code }}</td>
             <td><strong>{{ item.name }}</strong></td>
             <td>{{ item.category_name }}</td>
@@ -156,6 +170,12 @@ const { can } = usePermissions();
           </tr>
         </tbody>
       </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredItems.length"
+      />
     </div>
   </div>
 </template>

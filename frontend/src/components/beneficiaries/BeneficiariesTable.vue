@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Search, ArrowUpRight } from "lucide-vue-next";
 import type { Beneficiary } from "@/types/beneficiary";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   beneficiaries: Beneficiary[];
@@ -16,8 +18,10 @@ const emit = defineEmits<{
   (e: "openRegister"): void;
 }>();
 
-const searchQuery = ref("");
-const selectedVuln = ref<string>("all");
+const searchQuery = useUrlQueryParam("q", "");
+const selectedVuln = useUrlQueryParam("vulnerability", "all");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredBeneficiaries = computed(() => {
   return props.beneficiaries.filter((b) => {
@@ -29,6 +33,15 @@ const filteredBeneficiaries = computed(() => {
       selectedVuln.value === "all" || b.vulnerability_level === selectedVuln.value;
     return matchesSearch && matchesVuln;
   });
+});
+
+watch([searchQuery, selectedVuln], () => {
+  page.value = 1;
+});
+
+const pagedBeneficiaries = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredBeneficiaries.value.slice(start, start + pageSize.value);
 });
 
 const vulnClasses: Record<string, string> = {
@@ -89,53 +102,60 @@ function openBeneficiary(id: string) {
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Beneficiaries table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Name / Household</th>
-            <th>Type</th>
-            <th>ID / Ration #</th>
-            <th>Vulnerability</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="b in filteredBeneficiaries" :key="b.id" class="group/row">
-            <td>
-              <a
-                :href="`/beneficiaries/${b.id}`"
-                class="inline-flex items-center gap-1.5 font-semibold text-highlighted hover:text-primary no-underline transition-colors"
-                @click.prevent="openBeneficiary(b.id)"
-              >
-                <span>{{ b.display_name }}</span>
-                <ArrowUpRight
-                  :size="13"
-                  class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
-                  aria-hidden="true"
-                />
-              </a>
-            </td>
-            <td>
-              <span class="type-pill inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
-                {{ b.beneficiary_type }}
-              </span>
-            </td>
-            <td class="code-cell">{{ b.identification_number || "—" }}</td>
-            <td>
-              <span
-                class="inline-block px-2 py-0.5 rounded-full border text-xs font-bold uppercase"
-                :class="vulnClasses[b.vulnerability_level] || 'bg-elevated text-toned border-default'"
-              >
-                {{ b.vulnerability_level }}
-              </span>
-            </td>
-            <td>
-              <StatusBadge :status="b.status" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Beneficiaries table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name / Household</th>
+              <th>Type</th>
+              <th>ID / Ration #</th>
+              <th>Vulnerability</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="b in pagedBeneficiaries" :key="b.id" class="group/row">
+              <td>
+                <a
+                  :href="`/beneficiaries/${b.id}`"
+                  class="inline-flex items-center gap-1.5 font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                  @click.prevent="openBeneficiary(b.id)"
+                >
+                  <span>{{ b.display_name }}</span>
+                  <ArrowUpRight
+                    :size="13"
+                    class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                    aria-hidden="true"
+                  />
+                </a>
+              </td>
+              <td>
+                <span class="type-pill inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
+                  {{ b.beneficiary_type }}
+                </span>
+              </td>
+              <td class="code-cell">{{ b.identification_number || "—" }}</td>
+              <td>
+                <span
+                  class="inline-block px-2 py-0.5 rounded-full border text-xs font-bold uppercase"
+                  :class="vulnClasses[b.vulnerability_level] || 'bg-elevated text-toned border-default'"
+                >
+                  {{ b.vulnerability_level }}
+                </span>
+              </td>
+              <td>
+                <StatusBadge :status="b.status" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredBeneficiaries.length"
+      />
     </div>
   </div>
 </template>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Search } from "lucide-vue-next";
 import type { Department } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   departments: Department[];
@@ -15,7 +17,9 @@ const emit = defineEmits<{
   (e: "openCreateDepartment"): void;
 }>();
 
-const searchQuery = ref("");
+const searchQuery = useUrlQueryParam("q", "");
+const page = ref(1);
+const pageSize = ref(25);
 
 const filteredDepartments = computed(() => {
   const q = searchQuery.value.toLowerCase();
@@ -23,6 +27,15 @@ const filteredDepartments = computed(() => {
     (d) =>
       d.name.toLowerCase().includes(q) || d.code.toLowerCase().includes(q)
   );
+});
+
+watch(searchQuery, () => {
+  page.value = 1;
+});
+
+const pagedDepartments = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredDepartments.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -64,25 +77,32 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Departments table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Department Name</th>
-            <th>Code</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="d in filteredDepartments" :key="d.id">
-            <td><strong>{{ d.name }}</strong></td>
-            <td class="code-cell">{{ d.code }}</td>
-            <td>
-              <StatusBadge :status="d.is_active ? 'active' : 'inactive'" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Departments table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Department Name</th>
+              <th>Code</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in pagedDepartments" :key="d.id">
+              <td><strong>{{ d.name }}</strong></td>
+              <td class="code-cell">{{ d.code }}</td>
+              <td>
+                <StatusBadge :status="d.is_active ? 'active' : 'inactive'" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredDepartments.length"
+      />
     </div>
   </div>
 </template>

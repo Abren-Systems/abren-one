@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { Search } from "lucide-vue-next";
 import type { Activity, Project } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = defineProps<{
   activities: Activity[];
@@ -16,8 +18,10 @@ const emit = defineEmits<{
   (e: "openCreateActivity"): void;
 }>();
 
-const searchQuery = ref("");
-const selectedProject = ref<string>("all");
+const searchQuery = useUrlQueryParam("q", "");
+const selectedProject = useUrlQueryParam("project", "all");
+const page = ref(1);
+const pageSize = ref(25);
 
 const projectMap = computed(() => {
   const map: Record<string, string> = {};
@@ -35,6 +39,15 @@ const filteredActivities = computed(() => {
       selectedProject.value === "all" || act.project_id === selectedProject.value;
     return matchesSearch && matchesProject;
   });
+});
+
+watch([searchQuery, selectedProject], () => {
+  page.value = 1;
+});
+
+const pagedActivities = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredActivities.value.slice(start, start + pageSize.value);
 });
 
 const { can } = usePermissions();
@@ -82,27 +95,34 @@ const { can } = usePermissions();
       />
     </div>
 
-    <div v-else class="card table-card" tabindex="0" role="region" aria-label="Activities table">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Activity Name</th>
-            <th>Parent Project</th>
-            <th>Due Date</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="act in filteredActivities" :key="act.id">
-            <td><strong>{{ act.name }}</strong></td>
-            <td>{{ projectMap[act.project_id] || "—" }}</td>
-            <td>{{ act.due_date || "—" }}</td>
-            <td>
-              <StatusBadge :status="act.status" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-else class="flex flex-col gap-3">
+      <div class="card table-card" tabindex="0" role="region" aria-label="Activities table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Activity Name</th>
+              <th>Parent Project</th>
+              <th>Due Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="act in pagedActivities" :key="act.id">
+              <td><strong>{{ act.name }}</strong></td>
+              <td>{{ projectMap[act.project_id] || "—" }}</td>
+              <td>{{ act.due_date || "—" }}</td>
+              <td>
+                <StatusBadge :status="act.status" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar
+        v-model:page="page"
+        v-model:page-size="pageSize"
+        :total-items="filteredActivities.length"
+      />
     </div>
   </div>
 </template>
