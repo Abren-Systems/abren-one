@@ -29,7 +29,7 @@ describe("AppHeader.vue", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Abren One");
+    expect(wrapper.text()).toContain("AbrenOne");
   });
 
   it("renders tenant dropdown and user profile when authenticated", () => {
@@ -49,8 +49,8 @@ describe("AppHeader.vue", () => {
     tenantStore.organizations = [
       {
         organization_id: "org-1",
-        name: "Abren Relief",
-        slug: "abren-relief",
+        name: "Al Makhtum",
+        slug: "al-makhtum",
         role: "owner",
         status: "active",
         is_active: true,
@@ -66,7 +66,7 @@ describe("AppHeader.vue", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Abren Relief (owner)");
+    expect(wrapper.text()).toContain("Al Makhtum (owner)");
     expect(wrapper.text()).toContain("Yuma");
     expect(wrapper.find("select#org-select").exists()).toBe(true);
   });
@@ -88,8 +88,8 @@ describe("AppHeader.vue", () => {
     tenantStore.organizations = [
       {
         organization_id: "org-1",
-        name: "Abren Relief",
-        slug: "abren-relief",
+        name: "Al Makhtum",
+        slug: "al-makhtum",
         role: "owner",
         status: "active",
         is_active: true,

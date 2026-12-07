@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
         v-if="!isCollapsed || mobileOpen"
         to="/"
         class="flex items-center gap-2.5 no-underline min-w-0"
-        title="Abren One Home"
+        title="AbrenOne Home"
       >
         <div
           class="size-7 rounded-md bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted shadow-xs shrink-0"
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
           <Shield :size="15" />
         </div>
         <span class="font-bold text-base tracking-tight text-highlighted truncate">
-          Abren One
+          AbrenOne
         </span>
       </router-link>
 

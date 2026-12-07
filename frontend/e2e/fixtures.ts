@@ -17,8 +17,8 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
   const organizations = options.organizations || [
     {
       organization_id: "org-abren-test",
-      name: "Abren Relief Initiative",
-      slug: "abren-relief",
+      name: "Al Makhtum",
+      slug: "al-makhtum",
       role: "owner",
       status: "active",
       is_active: true,

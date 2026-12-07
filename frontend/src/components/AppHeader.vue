@@ -127,13 +127,13 @@ async function createOrg() {
       </button>
 
       <!-- Mobile & standalone header brand lockup (desktop sidebar displays full brand header) -->
-      <router-link to="/" class="flex items-center gap-2.5 md:hidden no-underline shrink-0" title="Abren One Home">
+      <router-link to="/" class="flex items-center gap-2.5 md:hidden no-underline shrink-0" title="AbrenOne Home">
         <div
           class="size-7.5 rounded-md bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted shadow-xs"
         >
           <Shield :size="16" />
         </div>
-        <span class="font-bold text-base tracking-tight text-highlighted">Abren One</span>
+        <span class="font-bold text-base tracking-tight text-highlighted">AbrenOne</span>
       </router-link>
 
       <!-- Desktop workspace breadcrumb -->

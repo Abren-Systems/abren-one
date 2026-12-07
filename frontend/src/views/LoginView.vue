@@ -64,7 +64,7 @@ async function onSubmit() {
           <Shield :size="28" />
         </div>
         <h1 class="brand-title text-[1.75rem] font-bold tracking-tight text-highlighted mb-1">
-          Abren One
+          AbrenOne
         </h1>
         <p class="text-[0.84375rem] text-muted">
           Sign in to your account

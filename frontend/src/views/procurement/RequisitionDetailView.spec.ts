@@ -30,8 +30,8 @@ describe("RequisitionDetailView", () => {
     tenantStore.organizations = [
       {
         organization_id: "org-1",
-        name: "Abren Relief",
-        slug: "abren-relief",
+        name: "Al Makhtum",
+        slug: "al-makhtum",
         role: "owner",
         status: "active",
         is_active: true,

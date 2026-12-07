@@ -7,7 +7,7 @@ test.describe("Authentication and Multi-Tenant Boundaries", () => {
 
     await page.goto("/");
     await expect(page).toHaveURL(/.*\/login/);
-    await expect(page.locator(".brand-title")).toHaveText("Abren One");
+    await expect(page.locator(".brand-title")).toHaveText("AbrenOne");
     await expect(page.locator("button.login-btn")).toBeVisible();
   });
 
@@ -53,7 +53,7 @@ test.describe("Authentication and Multi-Tenant Boundaries", () => {
     // Verify current tenant in header
     const orgSelect = page.locator("select#org-select");
     await expect(orgSelect).toBeVisible();
-    await expect(orgSelect).toContainText("Abren Relief Initiative");
+    await expect(orgSelect).toContainText("Al Makhtum");
 
     // Open provision modal
     await orgSelect.selectOption("__NEW__");
