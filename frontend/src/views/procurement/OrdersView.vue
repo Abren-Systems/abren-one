@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
 import type { PurchaseOrder } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
@@ -16,7 +15,6 @@ const {
   vendors,
   requisitions,
   orders,
-  selectedOrder,
   isLoading,
   errorMessage,
   successMessage,
@@ -32,14 +30,6 @@ const isRecordingReceipt = ref(false);
 const orderForReceipt = ref<PurchaseOrder | null>(null);
 const orderPendingCancelId = ref<string | null>(null);
 const cancelReason = ref("");
-
-async function onViewOrder(id: string) {
-  try {
-    selectedOrder.value = await procurementApi.getOrder(id);
-  } catch {
-    selectedOrder.value = orders.value.find((o) => o.id === id) ?? null;
-  }
-}
 
 function onReceiveDelivery(order: PurchaseOrder) {
   orderForReceipt.value = order;
@@ -95,13 +85,10 @@ async function handleReceiptSubmit(payload: unknown) {
   >
     <PurchaseOrdersTable
       :purchase-orders="orders"
-      :selected-order="selectedOrder"
       @create-order="isCreating = true"
-      @view-order="onViewOrder"
       @issue-order="issueOrder"
       @receive-delivery="onReceiveDelivery"
       @close-order="openCancelModal"
-      @close-detail="selectedOrder = null"
     />
 
     <CreatePurchaseOrderModal

@@ -3,6 +3,7 @@ import type { WarehouseSummary } from "@/types/inventory";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 defineProps<{
   warehouses: WarehouseSummary[];
@@ -42,7 +43,8 @@ const { can } = usePermissions();
       <div
         v-for="wh in warehouses"
         :key="wh.id"
-        class="card p-5 flex flex-col justify-between"
+        class="card p-5 flex flex-col justify-between cursor-pointer hover:border-border-hover transition-colors"
+        @click="handleRowClick($event, () => emit('view-warehouse', wh.id))"
       >
         <div class="flex justify-between items-start mb-3">
           <div>

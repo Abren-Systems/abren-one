@@ -8,19 +8,17 @@ import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 const props = defineProps<{
   purchaseOrders: PurchaseOrder[];
-  selectedOrder: PurchaseOrder | null;
 }>();
 
 const emit = defineEmits<{
   (e: "create-order"): void;
-  (e: "view-order", id: string): void;
   (e: "issue-order", id: string): void;
   (e: "receive-delivery", order: PurchaseOrder): void;
   (e: "close-order", id: string): void;
-  (e: "close-detail"): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
@@ -48,13 +46,6 @@ const pagedOrders = computed(() => {
   const start = (page.value - 1) * pageSize.value;
   return filteredOrders.value.slice(start, start + pageSize.value);
 });
-
-const statusClasses: Record<string, string> = {
-  draft: "bg-warning-50 text-warning-800 border-warning-200",
-  issued: "bg-success-50 text-success-800 border-success-200",
-  closed: "bg-elevated text-toned border-default",
-  cancelled: "bg-error-50 text-error-800 border-error-200",
-};
 
 const { can } = usePermissions();
 const router = useRouter();
@@ -120,7 +111,12 @@ function openOrderDetail(id: string) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="o in pagedOrders" :key="o.id" class="group/row">
+            <tr
+              v-for="o in pagedOrders"
+              :key="o.id"
+              class="group/row cursor-pointer"
+              @click="handleRowClick($event, () => openOrderDetail(o.id))"
+            >
               <td class="code-cell">
                 <a
                   :href="`/procurement/orders/${o.id}`"
@@ -130,7 +126,7 @@ function openOrderDetail(id: string) {
                   <span>{{ o.order_number }}</span>
                   <ArrowUpRight
                     :size="12"
-                    class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                    class="opacity-40 group-hover/row:opacity-100 group-hover/row:text-primary transition-all"
                     aria-hidden="true"
                   />
                 </a>
@@ -146,7 +142,7 @@ function openOrderDetail(id: string) {
                   <button
                     type="button"
                     class="btn btn-secondary btn-xs"
-                    @click="emit('view-order', o.id)"
+                    @click="openOrderDetail(o.id)"
                   >
                     Details
                   </button>
@@ -186,63 +182,6 @@ function openOrderDetail(id: string) {
         v-model:page-size="pageSize"
         :total-items="filteredOrders.length"
       />
-    </div>
-
-    <div v-if="selectedOrder" class="card mt-6 p-5">
-      <div class="flex justify-between items-center mb-4">
-        <div class="flex items-center gap-3">
-          <h3 class="m-0 text-base font-semibold text-highlighted">
-            PO {{ selectedOrder.order_number }} — {{ selectedOrder.vendor_name }}
-          </h3>
-          <span
-            class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold"
-            :class="statusClasses[selectedOrder.status] || 'bg-elevated text-toned border-default'"
-          >
-            {{ selectedOrder.status.toUpperCase() }}
-          </span>
-        </div>
-        <button
-          type="button"
-          class="bg-transparent border-0 cursor-pointer text-base text-muted hover:text-highlighted"
-          @click="emit('close-detail')"
-        >
-          ✕
-        </button>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>Ordered</th>
-              <th>Unit Price</th>
-              <th>Line Total</th>
-              <th>Received</th>
-              <th>Accepted</th>
-              <th>Outstanding</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="it in selectedOrder.items || []" :key="it.id">
-              <td>{{ it.description }}</td>
-              <td>{{ it.quantity }} {{ it.unit }}</td>
-              <td class="font-mono">
-                {{ selectedOrder.currency }}
-                {{ Number(it.unit_price).toFixed(2) }}
-              </td>
-              <td class="font-mono">
-                {{ selectedOrder.currency }}
-                {{ Number(it.line_total).toFixed(2) }}
-              </td>
-              <td>{{ it.quantity_received || 0 }}</td>
-              <td>{{ it.quantity_accepted || 0 }}</td>
-              <td>
-                <strong>{{ it.quantity_outstanding || 0 }}</strong>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
     </div>
   </div>
 </template>

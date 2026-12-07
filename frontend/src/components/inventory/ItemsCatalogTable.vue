@@ -7,6 +7,7 @@ import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 const props = defineProps<{
   items: ItemSummary[];
@@ -117,7 +118,12 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in pagedItems" :key="item.id">
+            <tr
+              v-for="item in pagedItems"
+              :key="item.id"
+              class="cursor-pointer"
+              @click="handleRowClick($event, () => emit('view-item', item.id))"
+            >
             <td class="code-cell">{{ item.item_code }}</td>
             <td><strong>{{ item.name }}</strong></td>
             <td>{{ item.category_name }}</td>

@@ -7,6 +7,7 @@ import type {
 } from "@/types/procurement";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
@@ -120,7 +121,12 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in pagedRequisitions" :key="r.id">
+            <tr
+              v-for="r in pagedRequisitions"
+              :key="r.id"
+              class="cursor-pointer"
+              @click="handleRowClick($event, () => emit('view-requisition', r.id))"
+            >
               <td class="code-cell">{{ r.requisition_number }}</td>
               <td><strong>{{ r.title }}</strong></td>
               <td>

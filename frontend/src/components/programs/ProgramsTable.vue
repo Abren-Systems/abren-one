@@ -8,6 +8,7 @@ import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 const props = defineProps<{
   programs: Program[];
@@ -100,7 +101,12 @@ function openProgram(id: string) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in pagedPrograms" :key="p.id" class="group/row">
+            <tr
+              v-for="p in pagedPrograms"
+              :key="p.id"
+              class="group/row cursor-pointer"
+              @click="handleRowClick($event, () => openProgram(p.id))"
+            >
               <td>
                 <a
                   :href="`/programs/${p.id}`"
@@ -110,7 +116,7 @@ function openProgram(id: string) {
                   <span>{{ p.name }}</span>
                   <ArrowUpRight
                     :size="13"
-                    class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                    class="opacity-40 group-hover/row:opacity-100 group-hover/row:text-primary transition-all"
                     aria-hidden="true"
                   />
                 </a>

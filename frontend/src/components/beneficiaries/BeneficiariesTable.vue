@@ -8,6 +8,7 @@ import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 const props = defineProps<{
   beneficiaries: Beneficiary[];
@@ -115,7 +116,12 @@ function openBeneficiary(id: string) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="b in pagedBeneficiaries" :key="b.id" class="group/row">
+            <tr
+              v-for="b in pagedBeneficiaries"
+              :key="b.id"
+              class="group/row cursor-pointer"
+              @click="handleRowClick($event, () => openBeneficiary(b.id))"
+            >
               <td>
                 <a
                   :href="`/beneficiaries/${b.id}`"
@@ -125,7 +131,7 @@ function openBeneficiary(id: string) {
                   <span>{{ b.display_name }}</span>
                   <ArrowUpRight
                     :size="13"
-                    class="opacity-0 group-hover/row:opacity-100 text-muted transition-opacity"
+                    class="opacity-40 group-hover/row:opacity-100 group-hover/row:text-primary transition-all"
                     aria-hidden="true"
                   />
                 </a>

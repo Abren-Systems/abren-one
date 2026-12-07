@@ -15,6 +15,7 @@ import EmptyState from "@/components/common/EmptyState.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 const props = defineProps<{
   ledgerEntries: StockLedgerEntry[];
@@ -248,7 +249,12 @@ onBeforeUnmount(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="e in pagedLedger" :key="e.id">
+            <tr
+              v-for="e in pagedLedger"
+              :key="e.id"
+              class="cursor-pointer"
+              @click="handleRowClick($event, () => emit('view-transaction', e.transaction_id))"
+            >
               <td class="tabular-nums">{{ e.transaction_date }}</td>
               <td class="font-mono">
                 <a
