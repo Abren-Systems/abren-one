@@ -84,7 +84,13 @@ describe("useInventory composable", () => {
   });
 
   it("creates item and triggers refresh", async () => {
-    vi.spyOn(inventoryApi, "createItem").mockResolvedValue({ item_id: "new-item-99" });
+    vi.spyOn(inventoryApi, "createItem").mockResolvedValue({
+      item_id: "new-item-99",
+      item_code: "NEW-01",
+      name: "Surgical Gloves",
+      unit_of_measure: "box",
+      item_type: "consumable",
+    });
     const loadSpy = vi.spyOn(inventoryApi, "getCategories").mockResolvedValue([]);
     vi.spyOn(inventoryApi, "getItems").mockResolvedValue([]);
     vi.spyOn(inventoryApi, "getWarehouses").mockResolvedValue([]);

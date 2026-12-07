@@ -1,80 +1,38 @@
-export interface Account {
-  id: string;
-  code: string;
-  name: string;
-  account_type: "asset" | "liability" | "equity" | "revenue" | "expense";
-  currency: string;
-  is_active: boolean;
-}
+import type { ApiSchema, WithNumericFields } from "./api";
 
-export interface JournalLine {
-  id?: string;
-  account_id: string;
-  account_code?: string;
-  account_name?: string;
-  debit: string | number;
-  credit: string | number;
-  memo?: string;
-}
+export type AccountSummary = ApiSchema<"AccountSummaryResponse">;
 
-export interface JournalEntry {
-  id: string;
-  entry_number: string;
-  entry_date: string;
-  memo: string;
-  currency: string;
-  status: "draft" | "posted" | "reversed";
-  total_amount: string;
-  reversal_of_id: string | null;
-}
+export type AccountDetail = ApiSchema<"AccountDetailResponse">;
 
-export interface TrialBalanceItem {
-  account_id: string;
-  code: string;
-  name: string;
-  account_type: string;
-  normal_balance: string;
-  total_debit: string;
-  total_credit: string;
-  balance_debit: string;
-  balance_credit: string;
-}
+export type Account = AccountSummary & Partial<AccountDetail>;
 
-export interface TrialBalance {
-  items: TrialBalanceItem[];
-  total_debits: string;
-  total_credits: string;
-  is_balanced: boolean;
-  currency: string;
-}
+export type JournalLine = Partial<Pick<ApiSchema<"JournalLineDetail">, "id" | "account_code" | "account_name">> &
+  WithNumericFields<Pick<ApiSchema<"JournalLineDetail">, "account_id" | "debit" | "credit">, "debit" | "credit"> & {
+    memo?: string;
+  };
 
-export interface CreateAccountPayload {
-  code: string;
-  name: string;
-  account_type: "asset" | "liability" | "equity" | "revenue" | "expense";
-  currency?: string;
-  description?: string;
-  parent_id?: string | null;
-}
+export type JournalEntrySummary = ApiSchema<"JournalEntrySummaryResponse">;
 
-export interface CreateJournalLinePayload {
-  account_id: string;
-  debit: number;
-  credit: number;
-  memo?: string;
-}
+export type JournalEntryDetail = ApiSchema<"JournalEntryDetailResponse">;
 
-export interface CreateJournalEntryPayload {
-  entry_date: string;
-  memo: string;
-  currency?: string;
-  post_immediately?: boolean;
+export type JournalEntry = JournalEntrySummary & Partial<JournalEntryDetail>;
+
+export type TrialBalanceItem = ApiSchema<"TrialBalanceItem">;
+
+export type TrialBalance = ApiSchema<"TrialBalanceResponse">;
+
+export type CreateAccountPayload = ApiSchema<"CreateAccountRequestRequest">;
+
+export type CreateJournalLinePayload = WithNumericFields<
+  ApiSchema<"JournalLineInputRequest">,
+  "debit" | "credit"
+>;
+
+export type CreateJournalEntryPayload = Omit<
+  ApiSchema<"CreateJournalEntryRequestRequest">,
+  "lines"
+> & {
   lines: CreateJournalLinePayload[];
-  program_id?: string | null;
-  grant_id?: string | null;
-  donation_id?: string | null;
-}
+};
 
-export interface ReverseJournalEntryPayload {
-  reason: string;
-}
+export type ReverseJournalEntryPayload = ApiSchema<"ReverseJournalEntryRequestRequest">;

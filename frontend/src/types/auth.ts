@@ -1,18 +1,7 @@
-export interface User {
-  id: string;
-  username: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  is_staff: boolean;
-  is_superuser: boolean;
-}
+import type { ApiSchema } from "./api";
 
-export interface LoginCredentials {
-  username: string;
-  password: string;
-}
+export type User = ApiSchema<"UserResponse">;
 
-export interface CsrfResponse {
-  csrfToken: string;
-}
+export type LoginCredentials = ApiSchema<"LoginRequestRequest">;
+
+export type CsrfResponse = ApiSchema<"CsrfTokenResponse">;

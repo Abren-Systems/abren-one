@@ -13,7 +13,7 @@ trap 'rm -f "$TMP_SCHEMA" "$TMP_TS"' EXIT
 
 cd "$REPO_ROOT"
 uv run python backend/manage.py spectacular --settings=config.settings.test --format openapi-json --file "$TMP_SCHEMA"
-(cd "$REPO_ROOT/frontend" && pnpm exec openapi-typescript "$TMP_SCHEMA" -o "$TMP_TS" >/dev/null)
+(cd "$REPO_ROOT/frontend" && pnpm exec openapi-typescript "$TMP_SCHEMA" --default-non-nullable false -o "$TMP_TS" >/dev/null)
 
 if [[ "${1:-}" == "--check" ]]; then
   if [[ ! -f "$TARGET_FILE" ]] || ! cmp -s "$TARGET_FILE" "$TMP_TS"; then

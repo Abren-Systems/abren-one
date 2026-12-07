@@ -1,52 +1,60 @@
 import { api, buildQueryString } from "../client";
+import type { ApiQuery, ApiSchema } from "@/types/api";
 import type {
   Account,
   CreateAccountPayload,
   CreateJournalEntryPayload,
   JournalEntry,
+  ReverseJournalEntryPayload,
   TrialBalance,
 } from "@/types/finance";
 
-export interface ListAccountsParams {
-  account_type?: string;
-  is_active?: boolean;
-  limit?: number;
-  offset?: number;
-}
+export type ListAccountsParams = ApiQuery<"v1_finance_accounts_list">;
 
-export interface ListJournalEntriesParams {
-  status?: string;
-  limit?: number;
-  offset?: number;
-}
+export type ListJournalEntriesParams = ApiQuery<"v1_finance_journal_entries_list">;
 
 export const financeApi = {
   async getAccounts(params?: ListAccountsParams): Promise<Account[]> {
     return api.get<Account[]>(`/api/v1/finance/accounts/${buildQueryString(params)}`);
   },
 
-  async createAccount(data: CreateAccountPayload): Promise<{ account_id: string }> {
-    return api.post<{ account_id: string }>("/api/v1/finance/accounts/", data);
+  async createAccount(data: CreateAccountPayload): Promise<ApiSchema<"CreateAccountResponse">> {
+    return api.post<ApiSchema<"CreateAccountResponse">>("/api/v1/finance/accounts/", data);
   },
 
   async getJournalEntries(params?: ListJournalEntriesParams): Promise<JournalEntry[]> {
     return api.get<JournalEntry[]>(`/api/v1/finance/journal-entries/${buildQueryString(params)}`);
   },
 
-  async createJournalEntry(data: CreateJournalEntryPayload): Promise<{ entry_id: string }> {
-    return api.post<{ entry_id: string }>("/api/v1/finance/journal-entries/", data);
+  async createJournalEntry(
+    data: CreateJournalEntryPayload
+  ): Promise<ApiSchema<"CreateJournalEntryResponse">> {
+    return api.post<ApiSchema<"CreateJournalEntryResponse">>(
+      "/api/v1/finance/journal-entries/",
+      data
+    );
   },
 
   async postJournalEntry(id: string): Promise<void> {
     return api.post<void>(`/api/v1/finance/journal-entries/${id}/post/`, {});
   },
 
-  async reverseJournalEntry(id: string, reason: string): Promise<{ reversal_entry_id: string }> {
-    return api.post<{ reversal_entry_id: string }>(`/api/v1/finance/journal-entries/${id}/reverse/`, { reason });
+  async reverseJournalEntry(
+    id: string,
+    reason: string
+  ): Promise<ApiSchema<"ReverseJournalEntryResponse">> {
+    const body: ReverseJournalEntryPayload = { reason };
+    return api.post<ApiSchema<"ReverseJournalEntryResponse">>(
+      `/api/v1/finance/journal-entries/${id}/reverse/`,
+      body
+    );
   },
 
   async getTrialBalance(currency?: string): Promise<TrialBalance> {
-    const qs = buildQueryString(currency ? { currency } : undefined);
+    const query: ApiQuery<"v1_finance_trial_balance_retrieve"> | undefined = currency
+      ? { currency }
+      : undefined;
+    const qs = buildQueryString(query);
     return api.get<TrialBalance>(`/api/v1/finance/trial-balance/${qs}`);
   },
 };

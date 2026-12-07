@@ -33,7 +33,7 @@ const filteredGrants = computed(() => {
     const matchesSearch =
       g.title.toLowerCase().includes(q) ||
       g.reference_code.toLowerCase().includes(q) ||
-      g.donor_name.toLowerCase().includes(q);
+      (g.donor_name || "").toLowerCase().includes(q);
     const matchesStatus =
       selectedStatus.value === "all" || g.status === selectedStatus.value;
     return matchesSearch && matchesStatus;

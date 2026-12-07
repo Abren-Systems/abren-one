@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import type { ApiSchema } from "@/types/api";
 import type { Beneficiary, RecordDeliveryPayload } from "@/types/beneficiary";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 
@@ -15,7 +16,7 @@ const emit = defineEmits<{
 }>();
 
 const beneficiaryId = ref("");
-const serviceType = ref("food_assistance");
+const serviceType = ref<ApiSchema<"ServiceTypeEnum">>("food_assistance");
 const deliveryDate = ref(new Date().toISOString().split("T")[0]);
 const quantity = ref("1.00");
 const unit = ref("kits");

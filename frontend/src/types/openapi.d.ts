@@ -1422,7 +1422,7 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             /** @default member */
-            role: components["schemas"]["RoleEnum"];
+            role?: components["schemas"]["RoleEnum"];
         };
         AddMemberResponse: {
             /** Format: uuid */
@@ -1435,7 +1435,7 @@ export interface components {
             transaction_date: string;
             justification: string;
             /** @default  */
-            reference_document: string;
+            reference_document?: string;
             lines: components["schemas"]["AdjustmentLineRequest"][];
         };
         AdjustStockResponse: {
@@ -1455,7 +1455,7 @@ export interface components {
             /** Format: uuid */
             batch_id?: string | null;
             /** @default  */
-            reason: string;
+            reason?: string;
         };
         ApproveRequisitionResponse: {
             /** Format: uuid */
@@ -1547,7 +1547,7 @@ export interface components {
         };
         CloseGrantRequestRequest: {
             /** @default  */
-            reason: string;
+            reason?: string;
         };
         CloseGrantResponse: {
             /** Format: uuid */
@@ -1564,11 +1564,11 @@ export interface components {
             code: string;
             name: string;
             /** @default asset */
-            account_type: components["schemas"]["AccountTypeEnum"];
+            account_type?: components["schemas"]["AccountTypeEnum"];
             /** @default USD */
-            currency: string;
+            currency?: string;
             /** @default  */
-            description: string;
+            description?: string;
             /** Format: uuid */
             parent_id?: string | null;
         };
@@ -1601,7 +1601,7 @@ export interface components {
             name: string;
             code: string;
             /** @default false */
-            is_headquarters: boolean;
+            is_headquarters?: boolean;
         };
         CreateBranchResponse: {
             /** Format: uuid */
@@ -1620,10 +1620,10 @@ export interface components {
         CreateDonorRequestRequest: {
             name: string;
             /** @default individual */
-            donor_type: string;
+            donor_type?: string;
             email?: string;
             /** @default  */
-            phone: string;
+            phone?: string;
         };
         CreateDonorResponse: {
             /** Format: uuid */
@@ -1637,7 +1637,7 @@ export interface components {
             /** Format: decimal */
             total_amount: string;
             /** @default USD */
-            currency: string;
+            currency?: string;
             /** Format: date */
             start_date: string;
             /** Format: date */
@@ -1669,7 +1669,7 @@ export interface components {
             name: string;
             code: string;
             /** @default  */
-            description: string;
+            description?: string;
             /** Format: uuid */
             parent_id?: string | null;
         };
@@ -1687,25 +1687,25 @@ export interface components {
             item_code: string;
             name: string;
             /** @default  */
-            description: string;
+            description?: string;
             /** @default each */
-            unit_of_measure: string;
+            unit_of_measure?: string;
             /** @default consumable */
-            item_type: components["schemas"]["ItemTypeEnum"];
+            item_type?: components["schemas"]["ItemTypeEnum"];
             /** @default false */
-            track_batches: boolean;
+            track_batches?: boolean;
             /** @default false */
-            track_expiry: boolean;
+            track_expiry?: boolean;
             /**
              * Format: decimal
              * @default 0.00
              */
-            reorder_threshold: string;
+            reorder_threshold?: string;
             /**
              * Format: decimal
              * @default 0.00
              */
-            default_unit_cost: string;
+            default_unit_cost?: string;
         };
         CreateItemResponse: {
             /** Format: uuid */
@@ -1720,12 +1720,12 @@ export interface components {
             entry_date: string;
             memo: string;
             /** @default USD */
-            currency: string;
+            currency?: string;
             lines: components["schemas"]["JournalLineInputRequest"][];
             /** @default  */
-            entry_number: string;
+            entry_number?: string;
             /** @default  */
-            source_document: string;
+            source_document?: string;
             /** Format: uuid */
             program_id?: string | null;
             /** Format: uuid */
@@ -1733,7 +1733,7 @@ export interface components {
             /** Format: uuid */
             donation_id?: string | null;
             /** @default false */
-            post_immediately: boolean;
+            post_immediately?: boolean;
         };
         CreateJournalEntryResponse: {
             /** Format: uuid */
@@ -1757,7 +1757,7 @@ export interface components {
         CreateProgramRequestRequest: {
             name: string;
             /** @default  */
-            description: string;
+            description?: string;
             /** Format: date */
             start_date?: string | null;
             /** Format: date */
@@ -1772,9 +1772,9 @@ export interface components {
             program_id: string;
             name: string;
             /** @default  */
-            description: string;
+            description?: string;
             /** @default USD */
-            budget_currency: string;
+            budget_currency?: string;
         };
         CreateProjectResponse: {
             /** Format: uuid */
@@ -1785,12 +1785,12 @@ export interface components {
             /** Format: decimal */
             quantity: string;
             /** @default each */
-            unit: string;
+            unit?: string;
             /**
              * Format: decimal
              * @default 0.00
              */
-            unit_price: string;
+            unit_price?: string;
             allocations?: components["schemas"]["CreateAllocationRequest"][];
         };
         CreatePurchaseOrderRequestRequest: {
@@ -1799,15 +1799,15 @@ export interface components {
             /** Format: uuid */
             requisition_id?: string | null;
             /** @default USD */
-            currency: string;
+            currency?: string;
             /** Format: date */
             expected_delivery_date?: string | null;
             /** @default  */
-            delivery_address: string;
+            delivery_address?: string;
             /** @default  */
-            terms_and_conditions: string;
+            terms_and_conditions?: string;
             /** @default  */
-            notes: string;
+            notes?: string;
             items?: components["schemas"]["CreatePurchaseOrderItemRequest"][];
         };
         CreatePurchaseOrderResponse: {
@@ -1824,12 +1824,12 @@ export interface components {
             /** Format: decimal */
             quantity: string;
             /** @default each */
-            unit: string;
+            unit?: string;
             /**
              * Format: decimal
              * @default 0.00
              */
-            estimated_unit_price: string;
+            estimated_unit_price?: string;
             /** Format: uuid */
             program_id?: string | null;
             /** Format: uuid */
@@ -1841,9 +1841,9 @@ export interface components {
             title: string;
             items?: components["schemas"]["CreateRequisitionItemRequest"][];
             /** @default USD */
-            currency: string;
+            currency?: string;
             /** @default  */
-            notes: string;
+            notes?: string;
         };
         CreateRequisitionResponse: {
             /** Format: uuid */
@@ -1869,24 +1869,24 @@ export interface components {
         CreateVendorRequestRequest: {
             name: string;
             /** @default goods */
-            vendor_type: components["schemas"]["VendorTypeEnum"];
+            vendor_type?: components["schemas"]["VendorTypeEnum"];
             /** @default  */
-            tax_id: string;
+            tax_id?: string;
             /** @default  */
-            country: string;
+            country?: string;
             /** @default  */
-            contact_name: string;
+            contact_name?: string;
             email?: string;
             /** @default  */
-            phone: string;
+            phone?: string;
             /** @default  */
-            address: string;
+            address?: string;
             /** @default  */
-            default_payment_terms: string;
+            default_payment_terms?: string;
             /** @default USD */
-            default_currency: string;
+            default_currency?: string;
             /** @default  */
-            notes: string;
+            notes?: string;
         };
         CreateVendorResponse: {
             /** Format: uuid */
@@ -1900,13 +1900,13 @@ export interface components {
             name: string;
             code: string;
             /** @default regional_depot */
-            warehouse_type: components["schemas"]["WarehouseTypeEnum"];
+            warehouse_type?: components["schemas"]["WarehouseTypeEnum"];
             /** Format: uuid */
             branch_id?: string | null;
             /** Format: uuid */
             custodian_id?: string | null;
             /** @default  */
-            address: string;
+            address?: string;
         };
         CreateWarehouseResponse: {
             /** Format: uuid */
@@ -2076,7 +2076,7 @@ export interface components {
         };
         GrantTransitionRequestRequest: {
             /** @default  */
-            notes: string;
+            notes?: string;
         };
         InspectGoodsReceiptRequestRequest: {
             inspections: components["schemas"]["InspectReceiptItemRequest"][];
@@ -2096,7 +2096,7 @@ export interface components {
             /** Format: decimal */
             quantity_rejected: string;
             /** @default  */
-            rejection_reason: string;
+            rejection_reason?: string;
         };
         IssueLineRequest: {
             /** Format: uuid */
@@ -2127,13 +2127,13 @@ export interface components {
             /** Format: date */
             transaction_date: string;
             /** @default false */
-            is_program_issue: boolean;
+            is_program_issue?: boolean;
             /** @default  */
-            recipient_name: string;
+            recipient_name?: string;
             /** @default  */
-            reference_document: string;
+            reference_document?: string;
             /** @default  */
-            notes: string;
+            notes?: string;
             lines: components["schemas"]["IssueLineRequest"][];
         };
         IssueStockResponse: {
@@ -2267,14 +2267,14 @@ export interface components {
              * Format: decimal
              * @default 0.00
              */
-            debit: string;
+            debit?: string;
             /**
              * Format: decimal
              * @default 0.00
              */
-            credit: string;
+            credit?: string;
             /** @default  */
-            memo: string;
+            memo?: string;
         };
         LocationResponse: {
             /** Format: uuid */
@@ -2540,7 +2540,7 @@ export interface components {
              * Format: decimal
              * @default 0.00
              */
-            unit_cost: string;
+            unit_cost?: string;
             /** Format: uuid */
             location_id?: string | null;
             /** Format: uuid */
@@ -2553,9 +2553,9 @@ export interface components {
             /** Format: date */
             transaction_date: string;
             /** @default  */
-            reference_document: string;
+            reference_document?: string;
             /** @default  */
-            notes: string;
+            notes?: string;
             lines: components["schemas"]["ReceiveDonationLineRequest"][];
         };
         ReceiveDonationResponse: {
@@ -2575,7 +2575,7 @@ export interface components {
              * Format: decimal
              * @default 0.00
              */
-            unit_cost: string;
+            unit_cost?: string;
             /** Format: uuid */
             location_id?: string | null;
             /** Format: uuid */
@@ -2587,9 +2587,9 @@ export interface components {
             /** Format: date */
             transaction_date: string;
             /** @default  */
-            reference_document: string;
+            reference_document?: string;
             /** @default  */
-            notes: string;
+            notes?: string;
             lines: components["schemas"]["ReceiveOpeningStockLineRequest"][];
         };
         ReceiveOpeningStockResponse: {
@@ -2670,11 +2670,11 @@ export interface components {
             /** Format: decimal */
             amount: string;
             /** @default USD */
-            currency: string;
+            currency?: string;
             /** @default bank_transfer */
-            payment_method: string;
+            payment_method?: string;
             /** @default  */
-            reference: string;
+            reference?: string;
             /** Format: uuid */
             grant_id?: string | null;
             /** Format: uuid */
@@ -2692,11 +2692,11 @@ export interface components {
             /** Format: date */
             received_date: string;
             /** @default goods */
-            receipt_type: components["schemas"]["ReceiptTypeEnum"];
+            receipt_type?: components["schemas"]["ReceiptTypeEnum"];
             /** @default  */
-            inspection_notes: string;
+            inspection_notes?: string;
             /** @default false */
-            is_correction: boolean;
+            is_correction?: boolean;
             /** Format: uuid */
             corrects_id?: string | null;
             items?: components["schemas"]["RecordReceiptItemRequest"][];
@@ -2728,17 +2728,17 @@ export interface components {
              * Format: decimal
              * @default 1.00
              */
-            quantity: string;
+            quantity?: string;
             /** @default unit */
-            unit: string;
+            unit?: string;
             /** Format: uuid */
             program_id?: string | null;
             /** Format: uuid */
             activity_id?: string | null;
             /** @default  */
-            notes: string;
+            notes?: string;
             /** @default delivered */
-            status: components["schemas"]["RecordServiceDeliveryRequestStatusEnum"];
+            status?: components["schemas"]["RecordServiceDeliveryRequestStatusEnum"];
         };
         /**
          * @description * `planned` - planned
@@ -2753,27 +2753,27 @@ export interface components {
         };
         RegisterBeneficiaryRequestRequest: {
             /** @default individual */
-            beneficiary_type: components["schemas"]["BeneficiaryTypeEnum"];
+            beneficiary_type?: components["schemas"]["BeneficiaryTypeEnum"];
             /** @default  */
-            identification_number: string;
+            identification_number?: string;
             /** @default  */
-            first_name: string;
+            first_name?: string;
             /** @default  */
-            last_name: string;
+            last_name?: string;
             /** @default  */
-            household_name: string;
+            household_name?: string;
             /** Format: date */
             date_of_birth?: string | null;
             /** @default unspecified */
-            gender: components["schemas"]["GenderEnum"];
+            gender?: components["schemas"]["GenderEnum"];
             /** @default medium */
-            vulnerability_level: components["schemas"]["VulnerabilityLevelEnum"];
+            vulnerability_level?: components["schemas"]["VulnerabilityLevelEnum"];
             /** @default  */
-            contact_phone: string;
+            contact_phone?: string;
             /** @default  */
-            contact_address: string;
+            contact_address?: string;
             /** @default  */
-            notes: string;
+            notes?: string;
         };
         RegisterBeneficiaryResponse: {
             /** Format: uuid */
@@ -3107,9 +3107,9 @@ export interface components {
             /** Format: date */
             transaction_date: string;
             /** @default  */
-            reference_document: string;
+            reference_document?: string;
             /** @default  */
-            notes: string;
+            notes?: string;
             lines: components["schemas"]["TransferLineRequest"][];
         };
         TransferStockResponse: {

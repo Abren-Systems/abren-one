@@ -51,6 +51,7 @@ describe("RequisitionDetailView", () => {
       approved_at: null,
       notes: "Urgent clinic restock",
       created_at: "2026-05-01T10:00:00Z",
+      item_count: 1,
       items: [
         {
           id: "ri-1",
@@ -62,6 +63,8 @@ describe("RequisitionDetailView", () => {
           program_id: null,
           activity_id: null,
           department_id: null,
+          allocated_quantity: "0.00",
+          outstanding_quantity: "30.00",
         },
       ],
     });
@@ -72,12 +75,14 @@ describe("RequisitionDetailView", () => {
         vendor_id: "v-1",
         vendor_name: "MedSupply Co",
         requisition_id: "req-1",
+        requisition_number: "REQ-2026-001",
         status: "issued",
         currency: "USD",
         total_amount: "1500.00",
         payment_terms: "Net 30",
         issued_at: "2026-05-02T10:00:00Z",
         created_at: "2026-05-02T10:00:00Z",
+        item_count: 1,
       },
     ]);
     vi.spyOn(procurementApi, "getRequisitionFulfillment").mockResolvedValue({

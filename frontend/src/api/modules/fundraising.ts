@@ -1,4 +1,5 @@
 import { api, buildQueryString } from "../client";
+import type { ApiQuery, ApiSchema } from "@/types/api";
 import type {
   CreateDonorPayload,
   CreateGrantPayload,
@@ -8,35 +9,19 @@ import type {
   RecordDonationPayload,
 } from "@/types/fundraising";
 
-export interface ListDonorsParams {
-  donor_type?: string;
-  status?: string;
-  limit?: number;
-  offset?: number;
-}
+export type ListDonorsParams = ApiQuery<"v1_fundraising_donors_list">;
 
-export interface ListGrantsParams {
-  donor_id?: string;
-  status?: string;
-  limit?: number;
-  offset?: number;
-}
+export type ListGrantsParams = ApiQuery<"v1_fundraising_grants_list">;
 
-export interface ListDonationsParams {
-  donor_id?: string;
-  payment_method?: string;
-  status?: string;
-  limit?: number;
-  offset?: number;
-}
+export type ListDonationsParams = ApiQuery<"v1_fundraising_donations_list">;
 
 export const fundraisingApi = {
   async getDonors(params?: ListDonorsParams): Promise<Donor[]> {
     return api.get<Donor[]>(`/api/v1/fundraising/donors/${buildQueryString(params)}`);
   },
 
-  async createDonor(data: CreateDonorPayload): Promise<{ donor_id: string }> {
-    return api.post<{ donor_id: string }>("/api/v1/fundraising/donors/", data);
+  async createDonor(data: CreateDonorPayload): Promise<ApiSchema<"CreateDonorResponse">> {
+    return api.post<ApiSchema<"CreateDonorResponse">>("/api/v1/fundraising/donors/", data);
   },
 
   async getGrants(params?: ListGrantsParams): Promise<Grant[]> {
@@ -47,27 +32,33 @@ export const fundraisingApi = {
     return api.get<Grant>(`/api/v1/fundraising/grants/${id}/`);
   },
 
-  async createGrant(data: CreateGrantPayload): Promise<{ grant_id: string }> {
-    return api.post<{ grant_id: string }>("/api/v1/fundraising/grants/", data);
+  async createGrant(data: CreateGrantPayload): Promise<ApiSchema<"CreateGrantResponse">> {
+    return api.post<ApiSchema<"CreateGrantResponse">>("/api/v1/fundraising/grants/", data);
   },
 
-  async awardGrant(id: string, notes?: string): Promise<{ grant_id: string; status: string }> {
-    return api.post(`/api/v1/fundraising/grants/${id}/award/`, { notes: notes || "" });
+  async awardGrant(id: string, notes?: string): Promise<ApiSchema<"AwardGrantResponse">> {
+    const body: ApiSchema<"GrantTransitionRequestRequest"> = { notes: notes || "" };
+    return api.post<ApiSchema<"AwardGrantResponse">>(`/api/v1/fundraising/grants/${id}/award/`, body);
   },
 
-  async activateGrant(id: string, notes?: string): Promise<{ grant_id: string; status: string }> {
-    return api.post(`/api/v1/fundraising/grants/${id}/activate/`, { notes: notes || "" });
+  async activateGrant(id: string, notes?: string): Promise<ApiSchema<"ActivateGrantResponse">> {
+    const body: ApiSchema<"GrantTransitionRequestRequest"> = { notes: notes || "" };
+    return api.post<ApiSchema<"ActivateGrantResponse">>(
+      `/api/v1/fundraising/grants/${id}/activate/`,
+      body
+    );
   },
 
-  async closeGrant(id: string, reason?: string): Promise<{ grant_id: string; status: string }> {
-    return api.post(`/api/v1/fundraising/grants/${id}/close/`, { reason: reason || "" });
+  async closeGrant(id: string, reason?: string): Promise<ApiSchema<"CloseGrantResponse">> {
+    const body: ApiSchema<"CloseGrantRequestRequest"> = { reason: reason || "" };
+    return api.post<ApiSchema<"CloseGrantResponse">>(`/api/v1/fundraising/grants/${id}/close/`, body);
   },
 
   async getDonations(params?: ListDonationsParams): Promise<Donation[]> {
     return api.get<Donation[]>(`/api/v1/fundraising/donations/${buildQueryString(params)}`);
   },
 
-  async recordDonation(data: RecordDonationPayload): Promise<{ donation_id: string }> {
-    return api.post<{ donation_id: string }>("/api/v1/fundraising/donations/", data);
+  async recordDonation(data: RecordDonationPayload): Promise<ApiSchema<"RecordDonationResponse">> {
+    return api.post<ApiSchema<"RecordDonationResponse">>("/api/v1/fundraising/donations/", data);
   },
 };

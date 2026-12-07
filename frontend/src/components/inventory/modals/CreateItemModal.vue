@@ -118,7 +118,10 @@ function onSubmit() {
           <select v-model="form.item_type" class="form-select">
             <option value="consumable">Consumable</option>
             <option value="durable_asset">Durable Asset</option>
-            <option value="relief_good">Relief Good</option>
+            <option value="medical">Medical</option>
+            <option value="relief_aid">Relief Aid</option>
+            <option value="office_supplies">Office Supplies</option>
+            <option value="other">Other</option>
           </select>
         </div>
         <div class="form-group">

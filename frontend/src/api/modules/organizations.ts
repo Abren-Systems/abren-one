@@ -1,83 +1,62 @@
 import { api, buildQueryString } from "../client";
+import type { ApiQuery, ApiSchema } from "@/types/api";
 import type { Branch, Department, Member } from "@/types/organization";
 
-export interface CreateBranchPayload {
-  name: string;
-  code: string;
-  is_headquarters?: boolean;
-}
+export type CreateBranchPayload = ApiSchema<"CreateBranchRequestRequest">;
 
-export interface CreateDepartmentPayload {
-  name: string;
-  code: string;
-  branch_id?: string | null;
-}
+export type CreateDepartmentPayload = ApiSchema<"CreateDepartmentRequestRequest">;
 
-export interface AddMemberPayload {
-  user_id: string;
-  role: "owner" | "admin" | "staff" | "member";
-}
+export type AddMemberPayload = ApiSchema<"AddMemberRequestRequest">;
 
-export interface ListBranchesParams {
-  is_active?: boolean;
-  limit?: number;
-  offset?: number;
-}
+export type ListBranchesParams = ApiQuery<"v1_organizations_branches_list">;
 
-export interface ListDepartmentsParams {
-  branch_id?: string;
-  limit?: number;
-  offset?: number;
-}
+export type ListDepartmentsParams = ApiQuery<"v1_organizations_departments_list">;
 
-export interface ListMembersParams {
-  role?: string;
-  status?: string;
-  limit?: number;
-  offset?: number;
-}
+export type ListMembersParams = ApiQuery<"v1_organizations_members_list">;
 
 export const organizationsApi = {
   async getBranches(params?: ListBranchesParams): Promise<Branch[]> {
     return api.get<Branch[]>(`/api/v1/organizations/branches/${buildQueryString(params)}`);
   },
 
-  async createBranch(data: CreateBranchPayload): Promise<{ branch_id: string }> {
-    return api.post<{ branch_id: string }>("/api/v1/organizations/branches/", data);
+  async createBranch(data: CreateBranchPayload): Promise<ApiSchema<"CreateBranchResponse">> {
+    return api.post<ApiSchema<"CreateBranchResponse">>("/api/v1/organizations/branches/", data);
   },
 
   async getDepartments(params?: ListDepartmentsParams): Promise<Department[]> {
     return api.get<Department[]>(`/api/v1/organizations/departments/${buildQueryString(params)}`);
   },
 
-  async createDepartment(data: CreateDepartmentPayload): Promise<{ department_id: string }> {
-    return api.post<{ department_id: string }>("/api/v1/organizations/departments/", data);
+  async createDepartment(
+    data: CreateDepartmentPayload
+  ): Promise<ApiSchema<"CreateDepartmentResponse">> {
+    return api.post<ApiSchema<"CreateDepartmentResponse">>("/api/v1/organizations/departments/", data);
   },
 
   async getMembers(params?: ListMembersParams): Promise<Member[]> {
     return api.get<Member[]>(`/api/v1/organizations/members/${buildQueryString(params)}`);
   },
 
-  async addMember(data: AddMemberPayload): Promise<{ membership_id: string }> {
-    return api.post<{ membership_id: string }>("/api/v1/organizations/members/", data);
+  async addMember(data: AddMemberPayload): Promise<ApiSchema<"AddMemberResponse">> {
+    return api.post<ApiSchema<"AddMemberResponse">>("/api/v1/organizations/members/", data);
   },
 
-  async activateMember(membershipId: string): Promise<{ membership_id: string; status: string }> {
-    return api.post<{ membership_id: string; status: string }>(
+  async activateMember(membershipId: string): Promise<ApiSchema<"ActivateMemberResponse">> {
+    return api.post<ApiSchema<"ActivateMemberResponse">>(
       `/api/v1/organizations/members/${membershipId}/activate/`,
       {}
     );
   },
 
-  async suspendMember(membershipId: string): Promise<{ membership_id: string; status: string }> {
-    return api.post<{ membership_id: string; status: string }>(
+  async suspendMember(membershipId: string): Promise<ApiSchema<"SuspendMemberResponse">> {
+    return api.post<ApiSchema<"SuspendMemberResponse">>(
       `/api/v1/organizations/members/${membershipId}/suspend/`,
       {}
     );
   },
 
-  async revokeMember(membershipId: string): Promise<{ membership_id: string; status: string }> {
-    return api.post<{ membership_id: string; status: string }>(
+  async revokeMember(membershipId: string): Promise<ApiSchema<"RevokeMemberResponse">> {
+    return api.post<ApiSchema<"RevokeMemberResponse">>(
       `/api/v1/organizations/members/${membershipId}/revoke/`,
       {}
     );

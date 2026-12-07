@@ -1,12 +1,11 @@
 import { api, buildQueryString } from "../client";
+import type { ApiQuery, ApiSchema } from "@/types/api";
 import type {
-  ExpiringBatchAlert,
   ItemCategory,
   ItemDetail,
   ItemSummary,
   PendingGRN,
   ReconciliationReport,
-  ReorderAlert,
   StockBalance,
   StockLedgerEntry,
   TransactionDetail,
@@ -16,53 +15,19 @@ import type {
 
 // ─── List filter param types ─────────────────────────────────────────────────
 
-export interface ListCategoriesParams {
-  limit?: number;
-  offset?: number;
-}
+export type ListCategoriesParams = ApiQuery<"v1_inventory_categories_list">;
 
-export interface ListItemsParams {
-  category_id?: string;
-  search?: string;
-  is_active?: boolean;
-  limit?: number;
-  offset?: number;
-}
+export type ListItemsParams = ApiQuery<"v1_inventory_items_list">;
 
-export interface ListWarehousesParams {
-  branch_id?: string;
-  is_active?: boolean;
-  limit?: number;
-  offset?: number;
-}
+export type ListWarehousesParams = ApiQuery<"v1_inventory_warehouses_list">;
 
-export interface ListBalancesParams {
-  warehouse_id?: string;
-  item_id?: string;
-  low_stock_only?: boolean;
-  limit?: number;
-  offset?: number;
-}
+export type ListBalancesParams = ApiQuery<"v1_inventory_balances_list">;
 
-export interface ListLedgerEntriesParams {
-  warehouse_id?: string;
-  item_id?: string;
-  transaction_id?: string;
-  from_date?: string;
-  to_date?: string;
-  limit?: number;
-  offset?: number;
-}
+export type ListLedgerEntriesParams = ApiQuery<"v1_inventory_ledger_list">;
 
-export interface ListPendingGrnsParams {
-  limit?: number;
-  offset?: number;
-}
+export type ListPendingGrnsParams = ApiQuery<"v1_inventory_pending_grns_list">;
 
-export interface GetAlertsParams {
-  warehouse_id?: string;
-  days_ahead?: number;
-}
+export type GetAlertsParams = ApiQuery<"v1_inventory_alerts_retrieve">;
 
 // ─── API ─────────────────────────────────────────────────────────────────────
 
@@ -72,13 +37,10 @@ export const inventoryApi = {
     return api.get<ItemCategory[]>(`/api/v1/inventory/categories/${buildQueryString(params)}`);
   },
 
-  async createCategory(data: {
-    name: string;
-    code: string;
-    description?: string;
-    parent_id?: string | null;
-  }): Promise<{ category_id: string }> {
-    return api.post("/api/v1/inventory/categories/", data);
+  async createCategory(
+    data: ApiSchema<"CreateItemCategoryRequestRequest">
+  ): Promise<ApiSchema<"CreateItemCategoryResponse">> {
+    return api.post<ApiSchema<"CreateItemCategoryResponse">>("/api/v1/inventory/categories/", data);
   },
 
   // Items
@@ -90,30 +52,22 @@ export const inventoryApi = {
     return api.get<ItemDetail>(`/api/v1/inventory/items/${id}/`);
   },
 
-  async createItem(data: {
-    category_id: string;
-    item_code: string;
-    name: string;
-    description?: string;
-    unit_of_measure: string;
-    item_type: string;
-    track_batches: boolean;
-    track_expiry: boolean;
-    reorder_threshold: string;
-    default_unit_cost: string;
-  }): Promise<{ item_id: string }> {
-    return api.post("/api/v1/inventory/items/", data);
+  async createItem(
+    data: Omit<ApiSchema<"CreateItemRequestRequest">, "item_type"> & {
+      item_type: string;
+    }
+  ): Promise<ApiSchema<"CreateItemResponse">> {
+    return api.post<ApiSchema<"CreateItemResponse">>("/api/v1/inventory/items/", data);
   },
 
   async createBatch(
     itemId: string,
-    data: {
-      batch_number: string;
-      manufacture_date?: string;
-      expiry_date?: string;
-    }
-  ): Promise<{ batch_id: string }> {
-    return api.post(`/api/v1/inventory/items/${itemId}/batches/`, data);
+    data: ApiSchema<"CreateItemBatchRequestRequest">
+  ): Promise<ApiSchema<"CreateItemBatchResponse">> {
+    return api.post<ApiSchema<"CreateItemBatchResponse">>(
+      `/api/v1/inventory/items/${itemId}/batches/`,
+      data
+    );
   },
 
   // Warehouses
@@ -125,23 +79,22 @@ export const inventoryApi = {
     return api.get<WarehouseDetail>(`/api/v1/inventory/warehouses/${id}/`);
   },
 
-  async createWarehouse(data: {
-    name: string;
-    code: string;
-    warehouse_type: string;
-    address?: string;
-  }): Promise<{ warehouse_id: string }> {
-    return api.post("/api/v1/inventory/warehouses/", data);
+  async createWarehouse(
+    data: Omit<ApiSchema<"CreateWarehouseRequestRequest">, "warehouse_type"> & {
+      warehouse_type: string;
+    }
+  ): Promise<ApiSchema<"CreateWarehouseResponse">> {
+    return api.post<ApiSchema<"CreateWarehouseResponse">>("/api/v1/inventory/warehouses/", data);
   },
 
   async createLocation(
     warehouseId: string,
-    data: {
-      name: string;
-      code: string;
-    }
-  ): Promise<{ location_id: string }> {
-    return api.post(`/api/v1/inventory/warehouses/${warehouseId}/locations/`, data);
+    data: ApiSchema<"CreateStorageLocationRequestRequest">
+  ): Promise<ApiSchema<"CreateStorageLocationResponse">> {
+    return api.post<ApiSchema<"CreateStorageLocationResponse">>(
+      `/api/v1/inventory/warehouses/${warehouseId}/locations/`,
+      data
+    );
   },
 
   // Balances & Alerts
@@ -149,20 +102,16 @@ export const inventoryApi = {
     return api.get<StockBalance[]>(`/api/v1/inventory/balances/${buildQueryString(params)}`);
   },
 
-  async getReconciliation(params?: {
-    warehouse_id?: string;
-    item_id?: string;
-  }): Promise<ReconciliationReport> {
+  async getReconciliation(
+    params?: ApiQuery<"v1_inventory_balances_reconciliation_retrieve">
+  ): Promise<ReconciliationReport> {
     return api.get<ReconciliationReport>(
       `/api/v1/inventory/balances/reconciliation/${buildQueryString(params)}`
     );
   },
 
-  async getAlerts(params?: GetAlertsParams): Promise<{
-    reorder_alerts: ReorderAlert[];
-    expiring_batches: ExpiringBatchAlert[];
-  }> {
-    return api.get(`/api/v1/inventory/alerts/${buildQueryString(params)}`);
+  async getAlerts(params?: GetAlertsParams): Promise<ApiSchema<"StockAlertsResponse">> {
+    return api.get<ApiSchema<"StockAlertsResponse">>(`/api/v1/inventory/alerts/${buildQueryString(params)}`);
   },
 
   // Ledger & Transactions
@@ -184,7 +133,10 @@ export const inventoryApi = {
     return api.get<PendingGRN[]>(`/api/v1/inventory/pending-grns/${buildQueryString(params)}`);
   },
 
-  async postGrnIntake(payload: unknown): Promise<{ transaction_id: string }> {
-    return api.post("/api/v1/inventory/transactions/receive-purchase/", payload);
+  async postGrnIntake(payload: unknown): Promise<ApiSchema<"ReceivePurchasedStockResponse">> {
+    return api.post<ApiSchema<"ReceivePurchasedStockResponse">>(
+      "/api/v1/inventory/transactions/receive-purchase/",
+      payload
+    );
   },
 };

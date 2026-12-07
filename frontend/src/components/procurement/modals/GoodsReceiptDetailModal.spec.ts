@@ -17,6 +17,7 @@ const mockGrn: GoodsReceiptNote = {
   is_correction: false,
   is_fully_inspected: false,
   has_rejections: false,
+  item_count: 1,
   items: [
     {
       id: "grni-1",
@@ -26,6 +27,7 @@ const mockGrn: GoodsReceiptNote = {
       quantity_accepted: "0.00",
       quantity_rejected: "0.00",
       is_inspected: false,
+      rejection_reason: "",
     },
   ],
 };

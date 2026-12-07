@@ -59,7 +59,13 @@ describe("useFinance composable", () => {
   });
 
   it("creates account and refreshes state", async () => {
-    const createSpy = vi.spyOn(financeApi, "createAccount").mockResolvedValue({ account_id: "acc-new" });
+    const createSpy = vi.spyOn(financeApi, "createAccount").mockResolvedValue({
+      account_id: "acc-new",
+      code: "1200",
+      name: "Accounts Receivable",
+      account_type: "asset",
+      currency: "USD",
+    });
     vi.spyOn(financeApi, "getAccounts").mockResolvedValue([]);
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue([]);
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
@@ -82,7 +88,14 @@ describe("useFinance composable", () => {
   });
 
   it("creates journal entry and refreshes state", async () => {
-    const createSpy = vi.spyOn(financeApi, "createJournalEntry").mockResolvedValue({ entry_id: "entry-new" });
+    const createSpy = vi.spyOn(financeApi, "createJournalEntry").mockResolvedValue({
+      journal_entry_id: "entry-new",
+      entry_id: "entry-new",
+      entry_number: "JE-2026-0002",
+      status: "draft",
+      total_debits: "100.00",
+      total_credits: "100.00",
+    });
     vi.spyOn(financeApi, "getAccounts").mockResolvedValue([]);
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue([]);
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
@@ -115,7 +128,13 @@ describe("useFinance composable", () => {
   });
 
   it("reverses journal entry and sets success message", async () => {
-    const reverseSpy = vi.spyOn(financeApi, "reverseJournalEntry").mockResolvedValue({ reversal_entry_id: "rev-999" });
+    const reverseSpy = vi.spyOn(financeApi, "reverseJournalEntry").mockResolvedValue({
+      original_entry_id: "entry-123",
+      original_entry_number: "JE-2026-0001",
+      reversal_entry_id: "rev-999",
+      reversal_entry_number: "JE-2026-0002",
+      reversed_at: "2026-01-03T10:00:00Z",
+    });
     vi.spyOn(financeApi, "getAccounts").mockResolvedValue([]);
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue([]);
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);

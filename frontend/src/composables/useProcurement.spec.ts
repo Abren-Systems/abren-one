@@ -41,7 +41,13 @@ describe("useProcurement composable", () => {
   });
 
   it("submits requisition approval and updates success message", async () => {
-    const approveSpy = vi.spyOn(procurementApi, "approveRequisition").mockResolvedValue(undefined);
+    const approveSpy = vi.spyOn(procurementApi, "approveRequisition").mockResolvedValue({
+      requisition_id: "req-1234",
+      requisition_number: "REQ-001",
+      authorization_status: "approved",
+      approved_by: "user-1",
+      approved_at: "2026-05-01T10:00:00Z",
+    });
     vi.spyOn(procurementApi, "getVendors").mockResolvedValue([]);
     vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
     vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
@@ -55,7 +61,13 @@ describe("useProcurement composable", () => {
   });
 
   it("issues purchase order and refreshes state", async () => {
-    const issueSpy = vi.spyOn(procurementApi, "issueOrder").mockResolvedValue(undefined);
+    const issueSpy = vi.spyOn(procurementApi, "issueOrder").mockResolvedValue({
+      order_id: "po-5678",
+      order_number: "PO-001",
+      status: "issued",
+      issued_at: "2026-05-02T10:00:00Z",
+      payment_terms: "Net 30",
+    });
     vi.spyOn(procurementApi, "getVendors").mockResolvedValue([]);
     vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue([]);
     vi.spyOn(procurementApi, "getOrders").mockResolvedValue([]);
