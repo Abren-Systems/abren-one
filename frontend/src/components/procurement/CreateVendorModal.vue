@@ -49,7 +49,7 @@ function onSubmit(): void {
       class="bg-default border border-default rounded-lg p-6 max-w-145 w-full shadow-xl flex flex-col gap-5 max-h-[90vh] overflow-y-auto"
     >
       <div class="flex justify-between items-center">
-        <h3 class="m-0 text-lg font-semibold text-highlighted">Add New Supplier / Vendor</h3>
+        <h3 class="m-0 text-lg font-semibold text-highlighted">New Vendor</h3>
         <button
           type="button"
           class="modal-close bg-transparent border-0 text-xl cursor-pointer text-muted hover:text-highlighted"
@@ -117,7 +117,7 @@ function onSubmit(): void {
           :disabled="isLoading || !vendorName"
           @click="onSubmit"
         >
-          Save Supplier
+          Save Vendor
         </button>
       </div>
     </div>

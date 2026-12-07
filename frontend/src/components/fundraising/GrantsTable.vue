@@ -84,7 +84,7 @@ function openGrant(id: string) {
         class="btn btn-primary"
         @click="emit('openCreateGrant')"
       >
-        + Register Institutional Grant
+        + New Grant
       </button>
     </div>
 

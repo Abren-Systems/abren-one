@@ -80,7 +80,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openCreateActivity')"
       >
-        + Add Activity
+        + New Activity
       </button>
     </div>
 

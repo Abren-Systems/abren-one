@@ -37,7 +37,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Add Functional Department" @close="emit('close')">
+  <ModalDialog :show="open" title="New Department" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="dept-name">Department Name *</label>

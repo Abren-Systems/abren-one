@@ -62,7 +62,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openCreateBranch')"
       >
-        + Add Branch
+        + New Branch
       </button>
     </div>
 

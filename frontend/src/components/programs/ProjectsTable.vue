@@ -82,7 +82,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openCreateProject')"
       >
-        + Create Project
+        + New Project
       </button>
     </div>
 

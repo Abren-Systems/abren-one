@@ -87,7 +87,7 @@ function onSubmit() {
 <template>
   <ModalDialog
     :show="show"
-    title="Raise Purchase Requisition"
+    title="New Requisition"
     max-width="640px"
     @close="emit('close')"
   >

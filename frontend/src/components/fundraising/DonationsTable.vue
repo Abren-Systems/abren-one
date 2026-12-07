@@ -73,7 +73,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openRecordDonation')"
       >
-        + Record Incoming Contribution
+        + Record Donation
       </button>
     </div>
 

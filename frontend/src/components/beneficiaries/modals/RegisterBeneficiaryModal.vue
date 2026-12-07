@@ -56,7 +56,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Register Beneficiary Profile" @close="emit('close')">
+  <ModalDialog :show="open" title="New Beneficiary" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-row">
         <div class="form-group mb-0 flex-1 min-w-35">
@@ -169,7 +169,7 @@ function handleSubmit() {
             (benType === 'household' ? !householdName.trim() : !firstName.trim() || !lastName.trim())
           "
         >
-          {{ isLoading ? "Registering..." : "Register Beneficiary" }}
+          {{ isLoading ? "Saving..." : "Save Beneficiary" }}
         </button>
       </div>
     </form>

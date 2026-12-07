@@ -44,10 +44,10 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Create Deliverable Project" @close="emit('close')">
+  <ModalDialog :show="open" title="New Project" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
-        <label class="form-label" for="prj-prog">Parent Strategic Program *</label>
+        <label class="form-label" for="prj-prog">Program *</label>
         <select id="prj-prog" v-model="programId" class="form-select" required>
           <option value="" disabled>Select Program</option>
           <option v-for="p in programs" :key="p.id" :value="p.id">

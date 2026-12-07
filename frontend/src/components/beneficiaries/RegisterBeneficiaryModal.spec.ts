@@ -23,7 +23,7 @@ describe("RegisterBeneficiaryModal", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Register Beneficiary Profile");
+    expect(wrapper.text()).toContain("New Beneficiary");
     expect(wrapper.find("#ben-type").exists()).toBe(true);
     expect(wrapper.find("#first-name").exists()).toBe(true);
     expect(wrapper.find("#last-name").exists()).toBe(true);

@@ -43,7 +43,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Add Supporter / Donor" @close="emit('close')">
+  <ModalDialog :show="open" title="New Donor" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="donor-name">Donor Name *</label>
@@ -105,7 +105,7 @@ function handleSubmit() {
           class="btn btn-primary"
           :disabled="isLoading || !name.trim()"
         >
-          {{ isLoading ? "Adding..." : "Add Supporter" }}
+          {{ isLoading ? "Adding..." : "Add Donor" }}
         </button>
       </div>
     </form>

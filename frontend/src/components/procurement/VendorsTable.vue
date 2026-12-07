@@ -29,7 +29,7 @@ const { can } = usePermissions();
         class="btn btn-primary btn-sm"
         @click="emit('create-vendor')"
       >
-        + Register Supplier
+        + New Vendor
       </button>
     </div>
 

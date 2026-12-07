@@ -23,7 +23,7 @@ describe("CreateDonorModal", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Add Supporter / Donor");
+    expect(wrapper.text()).toContain("New Donor");
     expect(wrapper.find("#donor-name").exists()).toBe(true);
     expect(wrapper.find("#donor-type").exists()).toBe(true);
   });

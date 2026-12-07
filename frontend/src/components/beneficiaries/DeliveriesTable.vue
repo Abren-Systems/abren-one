@@ -75,7 +75,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openRecordDelivery')"
       >
-        + Record Aid Delivery
+        + Record Delivery
       </button>
     </div>
 

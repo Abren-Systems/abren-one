@@ -55,10 +55,10 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Register Institutional Grant" @close="emit('close')">
+  <ModalDialog :show="open" title="New Grant" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
-        <label class="form-label" for="grant-donor">Funding Supporter / Donor *</label>
+        <label class="form-label" for="grant-donor">Donor *</label>
         <select id="grant-donor" v-model="donorId" class="form-select" required>
           <option value="" disabled>Select Donor</option>
           <option v-for="d in donors" :key="d.id" :value="d.id">
@@ -155,7 +155,7 @@ function handleSubmit() {
           class="btn btn-primary"
           :disabled="isLoading || !donorId || !title.trim() || !referenceCode.trim() || !totalAmount || !startDate || !endDate"
         >
-          {{ isLoading ? "Registering..." : "Register Grant" }}
+          {{ isLoading ? "Creating..." : "Create Grant" }}
         </button>
       </div>
     </form>

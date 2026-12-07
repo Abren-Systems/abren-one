@@ -73,7 +73,7 @@ function openProgram(id: string) {
         class="btn btn-primary"
         @click="emit('openCreateProgram')"
       >
-        + Create Strategic Program
+        + New Program
       </button>
     </div>
 

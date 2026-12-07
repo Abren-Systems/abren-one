@@ -46,7 +46,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Add Chart of Accounts Record" @close="emit('close')">
+  <ModalDialog :show="open" title="New Account" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-row">
         <div class="form-group mb-0 flex-1 min-w-35">

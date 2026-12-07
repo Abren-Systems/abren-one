@@ -45,7 +45,7 @@ const { can } = usePermissions();
         class="btn btn-primary btn-sm"
         @click="emit('create-requisition')"
       >
-        + Raise Requisition
+        + New Requisition
       </button>
     </div>
 

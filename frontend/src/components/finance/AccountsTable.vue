@@ -82,7 +82,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openCreateAccount')"
       >
-        + Add Account
+        + New Account
       </button>
     </div>
 

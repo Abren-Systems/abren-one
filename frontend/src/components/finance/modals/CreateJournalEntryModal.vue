@@ -103,7 +103,7 @@ function handleSubmit() {
 <template>
   <ModalDialog
     :show="open"
-    title="Record Balanced Journal Entry"
+    title="Record Journal Entry"
     max-width="760px"
     @close="emit('close')"
   >

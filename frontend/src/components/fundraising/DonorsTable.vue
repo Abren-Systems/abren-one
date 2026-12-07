@@ -74,7 +74,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openCreateDonor')"
       >
-        + Add Supporter / Donor
+        + New Donor
       </button>
     </div>
 

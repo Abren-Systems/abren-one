@@ -75,7 +75,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openCreateEntry')"
       >
-        + Record Journal Entry
+        + Record Entry
       </button>
     </div>
 

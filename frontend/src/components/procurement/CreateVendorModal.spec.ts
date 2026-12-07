@@ -21,7 +21,7 @@ describe("CreateVendorModal", () => {
       },
     });
     expect(wrapper.find(".modal-backdrop").exists()).toBe(true);
-    expect(wrapper.text()).toContain("Add New Supplier / Vendor");
+    expect(wrapper.text()).toContain("New Vendor");
 
     // Fill in vendor name
     const inputs = wrapper.findAll("input");

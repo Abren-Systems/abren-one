@@ -50,7 +50,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Record Aid Distribution Event" @close="emit('close')">
+  <ModalDialog :show="open" title="Record Delivery" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="del-ben">Recipient Beneficiary *</label>
@@ -141,7 +141,7 @@ function handleSubmit() {
           class="btn btn-primary"
           :disabled="isLoading || !beneficiaryId || !quantity || !unit.trim()"
         >
-          {{ isLoading ? "Recording..." : "Record Distribution" }}
+          {{ isLoading ? "Recording..." : "Record Delivery" }}
         </button>
       </div>
     </form>

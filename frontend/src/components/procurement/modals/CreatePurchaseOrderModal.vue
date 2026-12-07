@@ -96,7 +96,7 @@ function onSubmit() {
 <template>
   <ModalDialog
     :show="show"
-    title="Issue Purchase Order"
+    title="New Purchase Order"
     max-width="700px"
     @close="emit('close')"
   >

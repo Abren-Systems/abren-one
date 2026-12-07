@@ -62,7 +62,7 @@ const { can } = usePermissions();
         class="btn btn-primary"
         @click="emit('openCreateDepartment')"
       >
-        + Add Department
+        + New Department
       </button>
     </div>
 

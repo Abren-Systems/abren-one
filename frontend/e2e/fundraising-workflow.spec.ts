@@ -16,7 +16,7 @@ test.describe("Fundraising, Grants & Donations Workflow", () => {
 
     await expect(page.locator("table")).toContainText("Global Food Assistance Fund");
 
-    await page.locator("button:has-text('+ Add Supporter / Donor')").first().click();
+    await page.locator("button:has-text('+ New Donor')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
 
@@ -24,7 +24,7 @@ test.describe("Fundraising, Grants & Donations Workflow", () => {
     await page.locator("select#donor-type").selectOption("government");
     await page.locator("input#donor-email").fill("grants@nordic-aid.org");
 
-    await modal.locator("button:has-text('Add Supporter')").click();
+    await modal.locator("button:has-text('Add Donor')").click();
 
     await expect(modal).not.toBeVisible();
     const toast = page.locator(".toast--success");
@@ -39,7 +39,7 @@ test.describe("Fundraising, Grants & Donations Workflow", () => {
     await expect(page.locator(".page-title")).toHaveText("Grants");
     await expect(page.locator("table")).toContainText("Nutrition Emergency Response");
 
-    await page.locator("button:has-text('+ Register Institutional Grant')").first().click();
+    await page.locator("button:has-text('+ New Grant')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
 
@@ -50,7 +50,7 @@ test.describe("Fundraising, Grants & Donations Workflow", () => {
     await page.locator("input#grant-start").fill("2026-04-01");
     await page.locator("input#grant-end").fill("2026-10-31");
 
-    await modal.locator("button:has-text('Register Grant')").click();
+    await modal.locator("button:has-text('Create Grant')").click();
 
     await expect(modal).not.toBeVisible();
     const toast = page.locator(".toast--success");
@@ -65,7 +65,7 @@ test.describe("Fundraising, Grants & Donations Workflow", () => {
     await expect(page.locator(".page-title")).toHaveText("Donations");
     await expect(page.locator("table")).toContainText("WIRE-7782");
 
-    await page.locator("button:has-text('+ Record Incoming Contribution')").first().click();
+    await page.locator("button:has-text('+ Record Donation')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
 
@@ -74,7 +74,7 @@ test.describe("Fundraising, Grants & Donations Workflow", () => {
     await page.locator("select#don-method").selectOption("bank_transfer");
     await page.locator("input#don-ref").fill("TRF-9901");
 
-    await modal.locator("button:has-text('Record Contribution')").click();
+    await modal.locator("button:has-text('Record Donation')").click();
 
     await expect(modal).not.toBeVisible();
     const toast = page.locator(".toast--success");

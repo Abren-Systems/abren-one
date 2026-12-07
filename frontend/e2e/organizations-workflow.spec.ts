@@ -16,7 +16,7 @@ test.describe("Organizational Structure & Members Workflow", () => {
 
     await expect(page.locator("table")).toContainText("Country Headquarters");
 
-    await page.locator("button:has-text('+ Add Branch')").first().click();
+    await page.locator("button:has-text('+ New Branch')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
 
@@ -38,7 +38,7 @@ test.describe("Organizational Structure & Members Workflow", () => {
     await expect(page.locator(".page-title")).toHaveText("Departments");
     await expect(page.locator("table")).toContainText("Programs & Operations");
 
-    await page.locator("button:has-text('+ Add Department')").first().click();
+    await page.locator("button:has-text('+ New Department')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
 

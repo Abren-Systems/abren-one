@@ -44,7 +44,7 @@ describe("CreateJournalEntryModal", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Record Balanced Journal Entry");
+    expect(wrapper.text()).toContain("Record Journal Entry");
     expect(wrapper.find("#je-memo").exists()).toBe(true);
     expect(wrapper.findAll(".line-row").length).toBe(2);
   });

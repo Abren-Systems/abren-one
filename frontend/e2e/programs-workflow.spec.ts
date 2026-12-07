@@ -31,11 +31,11 @@ test.describe("Programs & Projects Lifecycle Workflow", () => {
   });
 
   test("creates a new strategic program via modal with validation and toast", async ({ page }) => {
-    await page.locator("button:has-text('+ Create Strategic Program')").first().click();
+    await page.locator("button:has-text('+ New Program')").first().click();
 
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText("Create Strategic Program");
+    await expect(modal).toContainText("New Program");
 
     await page.locator("input#prog-name").fill("WASH Emergency Response");
     await page.locator("textarea#prog-desc").fill("Water purification and borehole restoration");

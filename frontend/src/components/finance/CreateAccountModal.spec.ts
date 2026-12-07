@@ -23,7 +23,7 @@ describe("CreateAccountModal", () => {
       },
     });
 
-    expect(wrapper.text()).toContain("Add Chart of Accounts Record");
+    expect(wrapper.text()).toContain("New Account");
     expect(wrapper.find("#acc-code").exists()).toBe(true);
     expect(wrapper.find("#acc-name").exists()).toBe(true);
     expect(wrapper.find("#acc-type").exists()).toBe(true);

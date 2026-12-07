@@ -23,18 +23,18 @@ test.describe("Beneficiaries & Service Deliveries Workflow", () => {
   });
 
   test("registers a new individual beneficiary with modal dialog and toast", async ({ page }) => {
-    await page.locator("button:has-text('+ Register Beneficiary')").first().click();
+    await page.locator("button:has-text('+ New Beneficiary')").first().click();
 
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText("Register Beneficiary");
+    await expect(modal).toContainText("New Beneficiary");
 
     await page.locator("input#first-name").fill("Ibrahim");
     await page.locator("input#last-name").fill("Ali");
     await page.locator("input#id-number").fill("ID-44510");
     await page.locator("select#ben-vuln").selectOption("critical");
 
-    await modal.locator("button:has-text('Register Beneficiary')").click();
+    await modal.locator("button:has-text('Save Beneficiary')").click();
 
     await expect(modal).not.toBeVisible();
     const toast = page.locator(".toast--success");
@@ -50,16 +50,16 @@ test.describe("Beneficiaries & Service Deliveries Workflow", () => {
     await expect(page.locator("table")).toContainText("Fatima Zahra");
     await expect(page.locator("table")).toContainText("25 kg");
 
-    await page.locator("button:has-text('+ Record Aid Delivery')").first().click();
+    await page.locator("button:has-text('+ Record Delivery')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText("Record Aid Distribution Event");
+    await expect(modal).toContainText("Record Delivery");
 
     await page.locator("select#del-ben").selectOption("ben-1");
     await page.locator("input#del-qty").fill("50");
     await page.locator("input#del-unit").fill("liters");
 
-    await modal.locator("button:has-text('Record Distribution')").click();
+    await modal.locator("button:has-text('Record Delivery')").click();
 
     await expect(modal).not.toBeVisible();
     const toast = page.locator(".toast--success");

@@ -48,7 +48,7 @@ function openOrderDetail(id: string) {
         class="btn btn-primary btn-sm"
         @click="emit('create-order')"
       >
-        + Issue Purchase Order
+        + New Order
       </button>
     </div>
 

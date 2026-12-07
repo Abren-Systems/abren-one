@@ -16,7 +16,7 @@ test.describe("Finance & General Ledger Workflow", () => {
 
     await expect(page.locator("table")).toContainText("Cash and Bank Balances");
 
-    await page.locator("button:has-text('+ Add Account')").first().click();
+    await page.locator("button:has-text('+ New Account')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
 
@@ -39,7 +39,7 @@ test.describe("Finance & General Ledger Workflow", () => {
     await expect(page.locator(".page-title")).toHaveText("Journal");
     await expect(page.locator("table")).toContainText("JE-2026-0001");
 
-    await page.locator("button:has-text('+ Record Journal Entry')").first().click();
+    await page.locator("button:has-text('+ Record Entry')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
 

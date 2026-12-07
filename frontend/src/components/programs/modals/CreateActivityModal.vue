@@ -41,7 +41,7 @@ function handleSubmit() {
 </script>
 
 <template>
-  <ModalDialog :show="open" title="Add Activity" @close="emit('close')">
+  <ModalDialog :show="open" title="New Activity" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="act-prj">Parent Project *</label>

@@ -87,7 +87,7 @@ function openBeneficiary(id: string) {
         class="btn btn-primary"
         @click="emit('openRegister')"
       >
-        + Register Beneficiary
+        + New Beneficiary
       </button>
     </div>
 
