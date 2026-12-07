@@ -31,8 +31,9 @@ PASSWORD_HASHERS = [
 ]
 
 # ---------------------------------------------------------------------------
-# Static files storage for tests (unmanifested)
+# Static files storage for tests (unmanifested; skip WhiteNoise directory scan)
 # ---------------------------------------------------------------------------
+MIDDLEWARE = [m for m in MIDDLEWARE if m != "whitenoise.middleware.WhiteNoiseMiddleware"]  # noqa: F405
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
