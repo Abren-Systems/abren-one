@@ -2,6 +2,14 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useTenantStore } from "@/stores/tenant";
 
+const OrganizationsView = () => import("@/views/OrganizationsView.vue");
+const ProgramsView = () => import("@/views/ProgramsView.vue");
+const FundraisingView = () => import("@/views/FundraisingView.vue");
+const BeneficiariesView = () => import("@/views/BeneficiariesView.vue");
+const FinanceView = () => import("@/views/FinanceView.vue");
+const ProcurementView = () => import("@/views/ProcurementView.vue");
+const InventoryView = () => import("@/views/InventoryView.vue");
+
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -17,46 +25,172 @@ const router = createRouter({
       component: () => import("@/views/DashboardView.vue"),
       meta: { requiresAuth: true },
     },
-    {
-      path: "/organizations",
-      name: "organizations",
-      component: () => import("@/views/OrganizationsView.vue"),
-      meta: { requiresAuth: true },
-    },
+
+    // Programs
     {
       path: "/programs",
       name: "programs",
-      component: () => import("@/views/ProgramsView.vue"),
+      component: ProgramsView,
+      props: { section: "programs" },
       meta: { requiresAuth: true },
     },
     {
-      path: "/fundraising",
-      name: "fundraising",
-      component: () => import("@/views/FundraisingView.vue"),
+      path: "/programs/projects",
+      name: "programs-projects",
+      component: ProgramsView,
+      props: { section: "projects" },
       meta: { requiresAuth: true },
     },
+    {
+      path: "/programs/activities",
+      name: "programs-activities",
+      component: ProgramsView,
+      props: { section: "activities" },
+      meta: { requiresAuth: true },
+    },
+
+    // Beneficiaries
     {
       path: "/beneficiaries",
       name: "beneficiaries",
-      component: () => import("@/views/BeneficiariesView.vue"),
+      component: BeneficiariesView,
+      props: { section: "beneficiaries" },
       meta: { requiresAuth: true },
     },
+    {
+      path: "/beneficiaries/deliveries",
+      name: "beneficiaries-deliveries",
+      component: BeneficiariesView,
+      props: { section: "deliveries" },
+      meta: { requiresAuth: true },
+    },
+
+    // Fundraising
+    {
+      path: "/fundraising",
+      name: "fundraising",
+      component: FundraisingView,
+      props: { section: "donors" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/fundraising/grants",
+      name: "fundraising-grants",
+      component: FundraisingView,
+      props: { section: "grants" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/fundraising/donations",
+      name: "fundraising-donations",
+      component: FundraisingView,
+      props: { section: "donations" },
+      meta: { requiresAuth: true },
+    },
+
+    // Finance
     {
       path: "/finance",
       name: "finance",
-      component: () => import("@/views/FinanceView.vue"),
+      component: FinanceView,
+      props: { section: "accounts" },
       meta: { requiresAuth: true },
     },
+    {
+      path: "/finance/journal",
+      name: "finance-journal",
+      component: FinanceView,
+      props: { section: "entries" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/finance/trial-balance",
+      name: "finance-trial-balance",
+      component: FinanceView,
+      props: { section: "trial_balance" },
+      meta: { requiresAuth: true },
+    },
+
+    // Procurement
     {
       path: "/procurement",
       name: "procurement",
-      component: () => import("@/views/ProcurementView.vue"),
+      component: ProcurementView,
+      props: { section: "requisitions" },
       meta: { requiresAuth: true },
     },
     {
+      path: "/procurement/orders",
+      name: "procurement-orders",
+      component: ProcurementView,
+      props: { section: "orders" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/procurement/receipts",
+      name: "procurement-receipts",
+      component: ProcurementView,
+      props: { section: "receipts" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/procurement/vendors",
+      name: "procurement-vendors",
+      component: ProcurementView,
+      props: { section: "vendors" },
+      meta: { requiresAuth: true },
+    },
+
+    // Inventory
+    {
       path: "/inventory",
       name: "inventory",
-      component: () => import("@/views/InventoryView.vue"),
+      component: InventoryView,
+      props: { section: "balances" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/inventory/movements",
+      name: "inventory-movements",
+      component: InventoryView,
+      props: { section: "movements" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/inventory/items",
+      name: "inventory-items",
+      component: InventoryView,
+      props: { section: "items" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/inventory/warehouses",
+      name: "inventory-warehouses",
+      component: InventoryView,
+      props: { section: "warehouses" },
+      meta: { requiresAuth: true },
+    },
+
+    // Organization
+    {
+      path: "/organizations",
+      name: "organizations",
+      component: OrganizationsView,
+      props: { section: "branches" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/organizations/departments",
+      name: "organizations-departments",
+      component: OrganizationsView,
+      props: { section: "departments" },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/organizations/members",
+      name: "organizations-members",
+      component: OrganizationsView,
+      props: { section: "members" },
       meta: { requiresAuth: true },
     },
   ],

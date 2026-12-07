@@ -10,45 +10,25 @@ const isLoginPage = computed(() => route.name === "login");
 </script>
 
 <template>
-  <div v-if="isLoginPage" class="login-layout">
-    <router-view />
-  </div>
-
-  <div v-else class="app-layout">
-    <AppHeader />
-    <div class="layout-body">
-      <AppNavigation />
-      <main class="main-content" id="main-content">
-        <router-view />
-      </main>
+  <UApp>
+    <div v-if="isLoginPage" class="login-layout min-h-screen bg-muted text-highlighted">
+      <router-view />
     </div>
-  </div>
 
-  <!-- Global toast notifications — rendered via Teleport to body -->
-  <ToastContainer />
+    <div v-else class="app-layout min-h-screen flex flex-col bg-muted text-highlighted">
+      <AppHeader />
+      <div class="layout-body flex flex-1">
+        <AppNavigation />
+        <main
+          id="main-content"
+          class="main-content flex-1 w-full max-w-(--spacing-container) mx-auto px-10 py-8"
+        >
+          <router-view />
+        </main>
+      </div>
+    </div>
+
+    <!-- Global toast notifications — rendered via Teleport to body -->
+    <ToastContainer />
+  </UApp>
 </template>
-
-<style scoped>
-.login-layout {
-  min-height: 100vh;
-}
-
-.app-layout {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.layout-body {
-  display: flex;
-  flex: 1;
-}
-
-.main-content {
-  flex: 1;
-  padding: 2rem 2.5rem;
-  max-width: 1440px;
-  width: 100%;
-  margin: 0 auto;
-}
-</style>

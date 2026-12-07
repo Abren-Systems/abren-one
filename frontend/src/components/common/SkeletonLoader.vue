@@ -17,54 +17,17 @@ withDefaults(
 </script>
 
 <template>
-  <div class="skeleton" aria-hidden="true">
+  <div class="skeleton flex flex-col gap-3 py-6 w-full" aria-hidden="true">
     <div
       v-if="header"
-      class="skeleton__bar skeleton__bar--header"
+      class="skeleton__bar skeleton__bar--header h-6 mb-2 rounded-xs bg-elevated animate-pulse"
       :style="{ width: headerWidth }"
     />
     <div
       v-for="i in rows"
       :key="i"
-      class="skeleton__bar"
+      class="skeleton__bar h-4 rounded-xs bg-elevated animate-pulse"
       :style="{ width: `${100 - (i % 3) * 12}%` }"
     />
   </div>
 </template>
-
-<style scoped>
-@keyframes shimmer {
-  0% {
-    background-position: -400px 0;
-  }
-  100% {
-    background-position: 400px 0;
-  }
-}
-
-.skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.5rem 0;
-  width: 100%;
-}
-
-.skeleton__bar {
-  height: 1rem;
-  border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    #f1f5f9 25%,
-    #e2e8f0 50%,
-    #f1f5f9 75%
-  );
-  background-size: 800px 100%;
-  animation: shimmer 1.4s infinite linear;
-}
-
-.skeleton__bar--header {
-  height: 1.5rem;
-  margin-bottom: 0.5rem;
-}
-</style>

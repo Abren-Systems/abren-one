@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useFinance } from "@/composables/useFinance";
 import type {
   CreateAccountPayload,
@@ -13,6 +13,34 @@ import TrialBalanceTab from "@/components/finance/tabs/TrialBalanceTab.vue";
 import CreateAccountModal from "@/components/finance/modals/CreateAccountModal.vue";
 import CreateJournalEntryModal from "@/components/finance/modals/CreateJournalEntryModal.vue";
 import ReverseJournalEntryModal from "@/components/finance/modals/ReverseJournalEntryModal.vue";
+
+type Section = "accounts" | "entries" | "trial_balance";
+
+const props = withDefaults(
+  defineProps<{
+    section?: Section;
+  }>(),
+  {
+    section: "accounts",
+  }
+);
+
+const sectionMeta: Record<Section, { title: string; subtitle: string }> = {
+  accounts: {
+    title: "Accounts",
+    subtitle: "Chart of accounts and general ledger classifications.",
+  },
+  entries: {
+    title: "Journal",
+    subtitle: "Double-entry journal records, postings, and reversals.",
+  },
+  trial_balance: {
+    title: "Trial Balance",
+    subtitle: "Authoritative posted debits and credits across all active accounts.",
+  },
+};
+
+const currentMeta = computed(() => sectionMeta[props.section]);
 
 const {
   accounts,
@@ -28,9 +56,6 @@ const {
   clearMessages,
 } = useFinance();
 
-const activeTab = ref<"accounts" | "entries" | "trial_balance">("accounts");
-
-// Modal states
 const showCreateAccountModal = ref(false);
 const showCreateEntryModal = ref(false);
 const showReverseModal = ref(false);
@@ -79,80 +104,53 @@ async function handleConfirmReverse(entryId: string, reason: string) {
 </script>
 
 <template>
-  <div class="finance-page">
-    <header class="page-header">
+  <div class="page-container">
+    <header class="page-header items-center">
       <div>
-        <h1 class="page-title">Finance & General Ledger</h1>
-        <p class="page-subtitle">
-          Manage chart of accounts, double-entry journal entries, and authoritative trial balance.
-        </p>
+        <h1 class="page-title">{{ currentMeta.title }}</h1>
+        <p class="page-subtitle">{{ currentMeta.subtitle }}</p>
       </div>
-
-      <nav class="tab-controls" aria-label="Finance navigation tabs">
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeTab === 'accounts' }"
-          @click="activeTab = 'accounts'"
-        >
-          Chart of Accounts
-          <span class="count-pill">{{ accounts.length }}</span>
-        </button>
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeTab === 'entries' }"
-          @click="activeTab = 'entries'"
-        >
-          Journal Entries
-          <span class="count-pill">{{ journalEntries.length }}</span>
-        </button>
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeTab === 'trial_balance' }"
-          @click="activeTab = 'trial_balance'"
-        >
-          Trial Balance
-          <span
-            v-if="trialBalance"
-            class="tb-indicator"
-            :class="{ balanced: trialBalance.is_balanced, unbalanced: !trialBalance.is_balanced }"
-          >
-            ●
-          </span>
-        </button>
-      </nav>
+      <div
+        v-if="trialBalance && section === 'trial_balance'"
+        class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold"
+        :class="
+          trialBalance.is_balanced
+            ? 'bg-success-50 text-success-800 border-success-200'
+            : 'bg-error-50 text-error-800 border-error-200'
+        "
+      >
+        <span class="size-1.5 rounded-full bg-current"></span>
+        <span>{{ trialBalance.is_balanced ? "Balanced" : "Unbalanced" }}</span>
+      </div>
     </header>
 
-    <!-- Global Alerts -->
     <div v-if="errorMessage" class="alert alert-error" role="alert">
       <span>{{ errorMessage }}</span>
-      <button type="button" class="close-alert" @click="clearMessages">✕</button>
+      <button type="button" class="alert-close" @click="clearMessages">✕</button>
     </div>
     <div v-if="successMessage" class="alert alert-success" role="status">
       <span>{{ successMessage }}</span>
-      <button type="button" class="close-alert" @click="clearMessages">✕</button>
+      <button type="button" class="alert-close" @click="clearMessages">✕</button>
     </div>
 
-    <!-- Main Content Area -->
-    <main class="page-body">
-      <div v-if="isLoading && accounts.length === 0 && journalEntries.length === 0" class="loading-state">
-        <LoadingSpinner message="Loading financial records..." />
+    <main>
+      <div
+        v-if="isLoading && accounts.length === 0 && journalEntries.length === 0"
+        class="flex justify-center items-center min-h-62.5"
+      >
+        <LoadingSpinner label="Loading financial records..." />
       </div>
 
       <div v-else>
-        <!-- Tab 1: Chart of Accounts -->
         <AccountsTab
-          v-if="activeTab === 'accounts'"
+          v-if="section === 'accounts'"
           :accounts="accounts"
           :is-loading="isLoading"
           @open-create-account="showCreateAccountModal = true"
         />
 
-        <!-- Tab 2: Journal Entries -->
         <JournalEntriesTab
-          v-if="activeTab === 'entries'"
+          v-if="section === 'entries'"
           :journal-entries="journalEntries"
           :is-loading="isLoading"
           @open-create-entry="showCreateEntryModal = true"
@@ -160,16 +158,14 @@ async function handleConfirmReverse(entryId: string, reason: string) {
           @reverse-entry="handleOpenReverse"
         />
 
-        <!-- Tab 3: Trial Balance -->
         <TrialBalanceTab
-          v-if="activeTab === 'trial_balance'"
+          v-if="section === 'trial_balance'"
           :trial-balance="trialBalance"
           :is-loading="isLoading"
         />
       </div>
     </main>
 
-    <!-- Modals -->
     <CreateAccountModal
       :open="showCreateAccountModal"
       :is-loading="isLoading"
@@ -194,132 +190,3 @@ async function handleConfirmReverse(entryId: string, reason: string) {
     />
   </div>
 </template>
-
-<style scoped>
-.finance-page {
-  padding: 1.5rem;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-  padding-bottom: 1rem;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.page-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0;
-}
-
-.page-subtitle {
-  font-size: 0.875rem;
-  color: #64748b;
-  margin: 0.25rem 0 0 0;
-}
-
-.tab-controls {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #475569;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tab-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-}
-
-.tab-btn.active {
-  background: #1e3a8a;
-  color: #ffffff;
-  border-color: #1e3a8a;
-}
-
-.count-pill {
-  padding: 0.1rem 0.45rem;
-  background-color: rgba(0, 0, 0, 0.08);
-  border-radius: 9999px;
-  font-size: 0.75rem;
-}
-
-.tab-btn.active .count-pill {
-  background-color: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-}
-
-.tb-indicator {
-  font-size: 0.75rem;
-}
-
-.tb-indicator.balanced {
-  color: #22c55e;
-}
-
-.tb-indicator.unbalanced {
-  color: #ef4444;
-}
-
-.alert {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
-}
-
-.alert-error {
-  background-color: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.alert-success {
-  background-color: #dcfce7;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.close-alert {
-  background: transparent;
-  border: none;
-  font-size: 1rem;
-  cursor: pointer;
-  color: inherit;
-  opacity: 0.7;
-}
-
-.close-alert:hover {
-  opacity: 1;
-}
-
-.loading-state {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 250px;
-}
-</style>

@@ -74,25 +74,25 @@ function onSubmit() {
     @close="emit('close')"
   >
     <form id="inspect-grn-form" @submit.prevent="onSubmit">
-      <p class="inspection-hint">
+      <p class="text-sm text-muted mb-4">
         Accepted + Rejected quantities must exactly equal the received physical count.
       </p>
 
-      <div class="table-container">
+      <div class="overflow-x-auto border border-default rounded-md">
         <table class="data-table">
           <thead>
             <tr>
               <th>Item</th>
-              <th class="text-right">Received</th>
-              <th class="text-right">Accepted</th>
-              <th class="text-right">Rejected</th>
+              <th class="num-col">Received</th>
+              <th class="num-col">Accepted</th>
+              <th class="num-col">Rejected</th>
               <th>Rejection Reason</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(line, idx) in lines" :key="idx">
               <td>{{ line.description }}</td>
-              <td class="text-right font-mono font-bold">
+              <td class="num-col font-mono font-bold">
                 {{ line.quantity_received }}
               </td>
               <td class="text-right">
@@ -102,7 +102,7 @@ function onSubmit() {
                   min="0"
                   :max="line.quantity_received"
                   required
-                  class="form-input qty-input"
+                  class="form-input max-w-20 text-right"
                 />
               </td>
               <td class="text-right">
@@ -112,7 +112,7 @@ function onSubmit() {
                   min="0"
                   :max="line.quantity_received"
                   required
-                  class="form-input qty-input"
+                  class="form-input max-w-20 text-right"
                 />
               </td>
               <td>
@@ -149,52 +149,3 @@ function onSubmit() {
     </template>
   </ModalDialog>
 </template>
-
-<style scoped>
-.inspection-hint {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  margin: 0 0 1rem 0;
-}
-
-.table-container {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.data-table th,
-.data-table td {
-  padding: 0.65rem 0.75rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.data-table th {
-  background-color: #f8fafc;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.font-mono {
-  font-family: monospace;
-}
-
-.font-bold {
-  font-weight: 700;
-}
-
-.text-right {
-  text-align: right;
-}
-
-.qty-input {
-  max-width: 80px;
-  text-align: right;
-}
-</style>

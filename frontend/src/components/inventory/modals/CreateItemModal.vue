@@ -59,7 +59,7 @@ function onSubmit() {
     @close="emit('close')"
   >
     <form id="create-item-form" @submit.prevent="onSubmit">
-      <div class="form-row">
+      <div class="grid grid-cols-2 gap-4">
         <div class="form-group">
           <label class="form-label">Category</label>
           <select v-model="form.category_id" required class="form-select">
@@ -76,7 +76,7 @@ function onSubmit() {
             type="text"
             required
             placeholder="e.g. MED-KIT-01"
-            class="form-input"
+            class="form-input font-mono"
           />
         </div>
       </div>
@@ -102,7 +102,7 @@ function onSubmit() {
         ></textarea>
       </div>
 
-      <div class="form-row three-col">
+      <div class="grid grid-cols-3 gap-4">
         <div class="form-group">
           <label class="form-label">Unit of Measure</label>
           <input
@@ -128,28 +128,28 @@ function onSubmit() {
             type="number"
             step="0.01"
             min="0"
-            class="form-input"
+            class="form-input font-mono"
           />
         </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-group">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="form-group mb-0">
           <label class="form-label">Default Unit Cost (USD)</label>
           <input
             v-model="form.default_unit_cost"
             type="number"
             step="0.01"
             min="0"
-            class="form-input"
+            class="form-input font-mono"
           />
         </div>
-        <div class="form-group checkbox-group">
-          <label class="checkbox-label">
+        <div class="flex flex-col gap-2 justify-center pt-4">
+          <label class="inline-flex items-center gap-2 text-sm text-highlighted cursor-pointer">
             <input v-model="form.track_batches" type="checkbox" />
             <span>Track Batches / Lots</span>
           </label>
-          <label class="checkbox-label">
+          <label class="inline-flex items-center gap-2 text-sm text-highlighted cursor-pointer">
             <input v-model="form.track_expiry" type="checkbox" />
             <span>Track Expiration Dates</span>
           </label>
@@ -176,32 +176,3 @@ function onSubmit() {
     </template>
   </ModalDialog>
 </template>
-
-<style scoped>
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.three-col {
-  grid-template-columns: 1fr 1fr 1fr;
-}
-
-.checkbox-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  justify-content: center;
-  padding-top: 1rem;
-}
-
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--color-text);
-  cursor: pointer;
-}
-</style>

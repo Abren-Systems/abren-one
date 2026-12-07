@@ -35,9 +35,9 @@ const { can } = usePermissions();
 </script>
 
 <template>
-  <div class="journal-entries-tab">
+  <div class="flex flex-col gap-4">
     <div class="toolbar">
-      <div class="search-filters">
+      <div class="search-filters max-w-120">
         <input
           v-model="searchQuery"
           type="search"
@@ -62,7 +62,7 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="filteredEntries.length === 0" class="empty-container">
+    <div v-if="filteredEntries.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Journal Entries"
         :message="
@@ -70,44 +70,45 @@ const { can } = usePermissions();
             ? 'No double-entry journal entries recorded yet. Record your first balanced entry or wait for operational transactions to post.'
             : 'No journal entries match your search and filter criteria.'
         "
-        :action-label="can('finance:create_journal_entry') ? '+ Record Journal Entry' : undefined"
-        @action="emit('openCreateEntry')"
       />
     </div>
 
-    <div v-else class="card table-card">
+    <div v-else class="card table-card overflow-x-auto">
       <table class="data-table">
         <thead>
           <tr>
             <th>Entry #</th>
             <th>Date</th>
             <th>Memo / Description</th>
-            <th class="text-right">Total Amount</th>
+            <th class="num-col">Total Amount</th>
             <th>Status</th>
             <th class="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="entry in filteredEntries" :key="entry.id">
-            <td class="code-cell">{{ entry.entry_number }}</td>
-            <td class="date-cell">{{ entry.entry_date }}</td>
-            <td class="memo-cell">
-              <span class="memo-text">{{ entry.memo }}</span>
-              <span v-if="entry.reversal_of_id" class="reversal-tag">
+            <td class="code-cell text-primary">{{ entry.entry_number }}</td>
+            <td class="whitespace-nowrap text-muted text-[0.8rem]">{{ entry.entry_date }}</td>
+            <td class="max-w-100">
+              <span class="block truncate">{{ entry.memo }}</span>
+              <span
+                v-if="entry.reversal_of_id"
+                class="inline-block mt-0.5 px-1.5 py-0.5 rounded-xs text-[0.65rem] font-bold bg-error-50 text-error-700 border border-error-200"
+              >
                 Reversal
               </span>
             </td>
-            <td class="text-right font-mono font-bold">
+            <td class="num-col font-mono font-bold">
               {{ entry.total_amount }} {{ entry.currency }}
             </td>
             <td>
               <StatusBadge :status="entry.status" />
             </td>
-            <td class="text-right actions-cell">
+            <td class="text-right whitespace-nowrap">
               <button
                 v-if="entry.status === 'draft' && can('finance:create_journal_entry')"
                 type="button"
-                class="btn btn-xs btn-post"
+                class="btn-post px-2.5 py-1 text-xs font-semibold rounded-xs bg-primary text-inverted hover:bg-primary-700 cursor-pointer border-0 transition-colors"
                 :disabled="isLoading"
                 @click="emit('postEntry', entry.id)"
               >
@@ -116,13 +117,16 @@ const { can } = usePermissions();
               <button
                 v-if="entry.status === 'posted' && can('finance:reverse_entry')"
                 type="button"
-                class="btn btn-xs btn-reverse"
+                class="btn-reverse px-2.5 py-1 text-xs font-semibold rounded-xs bg-error-50 text-error-800 border border-error-200 hover:bg-error-100 cursor-pointer transition-colors"
                 :disabled="isLoading"
                 @click="emit('reverseEntry', entry)"
               >
                 Reverse
               </button>
-              <span v-if="entry.status === 'reversed' || (!can('finance:create_journal_entry') && !can('finance:reverse_entry'))" class="text-muted">
+              <span
+                v-if="entry.status === 'reversed' || (!can('finance:create_journal_entry') && !can('finance:reverse_entry'))"
+                class="text-dimmed text-[0.8rem]"
+              >
                 —
               </span>
             </td>
@@ -132,187 +136,3 @@ const { can } = usePermissions();
     </div>
   </div>
 </template>
-
-<style scoped>
-.journal-entries-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.search-filters {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1;
-  max-width: 480px;
-}
-
-.search-input {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  background-color: #ffffff;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-}
-
-.filter-select {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  background-color: #ffffff;
-}
-
-.btn {
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s ease;
-}
-
-.btn-primary {
-  background-color: #1e3a8a;
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background-color: #172554;
-}
-
-.btn-xs {
-  padding: 0.25rem 0.6rem;
-  font-size: 0.75rem;
-  border-radius: 4px;
-}
-
-.btn-post {
-  background-color: #2563eb;
-  color: #ffffff;
-}
-
-.btn-post:hover {
-  background-color: #1d4ed8;
-}
-
-.btn-reverse {
-  background-color: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.btn-reverse:hover {
-  background-color: #fecaca;
-}
-
-.card {
-  background-color: #ffffff;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-}
-
-.table-card {
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.data-table th {
-  background-color: #f8fafc;
-  color: #475569;
-  text-align: left;
-  padding: 0.75rem 1rem;
-  font-weight: 600;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.data-table td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  color: #1e293b;
-}
-
-.data-table tr:hover {
-  background-color: #f8fafc;
-}
-
-.code-cell {
-  font-family: monospace;
-  font-weight: 600;
-  color: #1e3a8a;
-}
-
-.date-cell {
-  white-space: nowrap;
-  color: #64748b;
-  font-size: 0.8rem;
-}
-
-.memo-cell {
-  max-width: 400px;
-}
-
-.memo-text {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.reversal-tag {
-  display: inline-block;
-  margin-top: 0.2rem;
-  padding: 0.1rem 0.35rem;
-  border-radius: 3px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  background-color: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-
-.text-right {
-  text-align: right;
-}
-
-.font-mono {
-  font-family: monospace;
-}
-
-.font-bold {
-  font-weight: 700;
-}
-
-.text-muted {
-  color: #94a3b8;
-  font-size: 0.8rem;
-}
-
-.empty-container {
-  padding: 2rem 0;
-}
-</style>

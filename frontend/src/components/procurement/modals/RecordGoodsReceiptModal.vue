@@ -77,7 +77,7 @@ function onSubmit() {
     @close="emit('close')"
   >
     <form id="record-grn-form" @submit.prevent="onSubmit">
-      <div class="form-row">
+      <div class="grid grid-cols-2 gap-4">
         <div class="form-group">
           <label class="form-label">Received Date</label>
           <input v-model="receiptDate" type="date" required class="form-input" />
@@ -91,22 +91,26 @@ function onSubmit() {
         </div>
       </div>
 
-      <div class="lines-section">
-        <h4 class="section-title">Received Quantities</h4>
-        <div v-for="(line, idx) in lines" :key="idx" class="line-row">
-          <div class="line-desc">{{ line.description }}</div>
+      <div class="border border-default rounded-md p-4 my-4 bg-muted/60">
+        <h4 class="m-0 mb-3 text-[0.9375rem] font-semibold text-highlighted">Received Quantities</h4>
+        <div
+          v-for="(line, idx) in lines"
+          :key="idx"
+          class="flex justify-between items-center gap-4 mb-2"
+        >
+          <div class="flex-2 text-sm text-highlighted">{{ line.description }}</div>
           <input
             v-model.number="line.quantity_received"
             type="number"
             min="0"
             required
             placeholder="Count received"
-            class="form-input line-input"
+            class="form-input flex-1 max-w-35"
           />
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-group mb-0">
         <label class="form-label">Delivery / Waybill Notes</label>
         <textarea
           v-model="inspectionNotes"
@@ -136,44 +140,3 @@ function onSubmit() {
     </template>
   </ModalDialog>
 </template>
-
-<style scoped>
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.lines-section {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 1rem;
-  margin: 1rem 0;
-  background-color: #fafbfc;
-}
-
-.section-title {
-  margin: 0 0 0.75rem 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.line-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.line-desc {
-  flex: 2;
-  font-size: 0.875rem;
-  color: var(--color-text);
-}
-
-.line-input {
-  flex: 1;
-  max-width: 140px;
-}
-</style>

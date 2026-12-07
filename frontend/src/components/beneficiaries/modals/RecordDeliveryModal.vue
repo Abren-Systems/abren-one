@@ -52,9 +52,9 @@ function handleSubmit() {
 <template>
   <ModalDialog :show="open" title="Record Aid Distribution Event" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
-      <div class="form-group">
-        <label for="del-ben">Recipient Beneficiary *</label>
-        <select id="del-ben" v-model="beneficiaryId" class="form-input" required>
+      <div class="form-group mb-0">
+        <label class="form-label" for="del-ben">Recipient Beneficiary *</label>
+        <select id="del-ben" v-model="beneficiaryId" class="form-select" required>
           <option value="" disabled>Select Recipient</option>
           <option v-for="b in beneficiaries" :key="b.id" :value="b.id">
             {{ b.display_name }} ({{ b.beneficiary_type }} - {{ b.vulnerability_level }})
@@ -63,9 +63,9 @@ function handleSubmit() {
       </div>
 
       <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="del-type">Service / Aid Modality *</label>
-          <select id="del-type" v-model="serviceType" class="form-input" required>
+        <div class="form-group mb-0 flex-1 min-w-35">
+          <label class="form-label" for="del-type">Service / Aid Modality *</label>
+          <select id="del-type" v-model="serviceType" class="form-select" required>
             <option value="food_assistance">Food Assistance</option>
             <option value="medical_support">Medical Support</option>
             <option value="cash_transfer">Cash Transfer</option>
@@ -76,8 +76,8 @@ function handleSubmit() {
           </select>
         </div>
 
-        <div class="form-group flex-1">
-          <label for="del-date">Delivery Date *</label>
+        <div class="form-group mb-0 flex-1 min-w-35">
+          <label class="form-label" for="del-date">Delivery Date *</label>
           <input
             id="del-date"
             v-model="deliveryDate"
@@ -89,8 +89,8 @@ function handleSubmit() {
       </div>
 
       <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="del-qty">Disbursed Quantity *</label>
+        <div class="form-group mb-0 flex-1 min-w-35">
+          <label class="form-label" for="del-qty">Disbursed Quantity *</label>
           <input
             id="del-qty"
             v-model="quantity"
@@ -103,8 +103,8 @@ function handleSubmit() {
           />
         </div>
 
-        <div class="form-group flex-1">
-          <label for="del-unit">Unit of Measure *</label>
+        <div class="form-group mb-0 flex-1 min-w-35">
+          <label class="form-label" for="del-unit">Unit of Measure *</label>
           <input
             id="del-unit"
             v-model="unit"
@@ -116,8 +116,8 @@ function handleSubmit() {
         </div>
       </div>
 
-      <div class="form-group">
-        <label for="del-notes">Distribution Notes / Waybill #</label>
+      <div class="form-group mb-0">
+        <label class="form-label" for="del-notes">Distribution Notes / Waybill #</label>
         <input
           id="del-notes"
           v-model="notes"
@@ -147,96 +147,3 @@ function handleSubmit() {
     </form>
   </ModalDialog>
 </template>
-
-<style scoped>
-.modal-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.form-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.flex-1 {
-  flex: 1;
-  min-width: 140px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.form-group label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.form-input {
-  padding: 0.55rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  background-color: #ffffff;
-  color: #0f172a;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-}
-
-.font-mono {
-  font-family: monospace;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
-}
-
-.btn {
-  padding: 0.55rem 1.15rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s ease;
-}
-
-.btn-secondary {
-  background-color: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-}
-
-.btn-secondary:hover {
-  background-color: #e2e8f0;
-}
-
-.btn-primary {
-  background-color: #1e3a8a;
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background-color: #172554;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>

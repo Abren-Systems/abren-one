@@ -16,11 +16,12 @@ const { can } = usePermissions();
 </script>
 
 <template>
-  <div class="tab-content">
-    <div class="toolbar">
+  <div>
+    <div class="toolbar mb-4">
       <div></div>
       <button
         v-if="can('inventory:create_warehouse')"
+        type="button"
         class="btn btn-primary btn-sm"
         @click="emit('create-warehouse')"
       >
@@ -28,40 +29,53 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="warehouses.length === 0" class="empty-state">
+    <div
+      v-if="warehouses.length === 0"
+      class="text-center text-muted py-12 px-4 border border-dashed border-default rounded-lg"
+    >
       No storage warehouses registered yet.
     </div>
 
-    <div v-else class="warehouse-grid">
-      <div v-for="wh in warehouses" :key="wh.id" class="warehouse-card">
-        <div class="wh-header">
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5">
+      <div
+        v-for="wh in warehouses"
+        :key="wh.id"
+        class="card p-5 flex flex-col justify-between"
+      >
+        <div class="flex justify-between items-start mb-3">
           <div>
-            <h3>{{ wh.name }}</h3>
-            <span class="wh-code font-mono">{{ wh.code }}</span>
+            <h3 class="m-0 text-base font-semibold text-highlighted">{{ wh.name }}</h3>
+            <span class="text-xs text-muted font-mono">{{ wh.code }}</span>
           </div>
           <span
-            class="badge"
-            :class="wh.is_active ? 'badge-success' : 'badge-muted'"
+            class="inline-flex px-2 py-0.5 rounded-full border text-xs font-semibold"
+            :class="
+              wh.is_active
+                ? 'bg-success-50 text-success-800 border-success-200'
+                : 'bg-elevated text-muted border-default'
+            "
           >
             {{ wh.is_active ? "Active" : "Inactive" }}
           </span>
         </div>
-        <div class="wh-body">
-          <p>
+        <div class="my-2 mb-4 text-sm text-highlighted flex flex-col gap-1">
+          <p class="m-0">
             <strong>Type:</strong> {{ wh.warehouse_type.replace(/_/g, " ") }}
           </p>
-          <p><strong>Internal Locations:</strong> {{ wh.location_count }}</p>
+          <p class="m-0"><strong>Internal Locations:</strong> {{ wh.location_count }}</p>
         </div>
-        <div class="wh-footer">
+        <div class="flex justify-end gap-2 border-t border-default pt-3">
           <button
             v-if="can('inventory:add_location')"
+            type="button"
             class="btn btn-secondary btn-sm"
             @click="emit('add-location', wh.id)"
           >
             + Location
           </button>
           <button
-            class="btn btn-ghost btn-sm"
+            type="button"
+            class="px-3 py-1.5 text-[0.8125rem] font-medium rounded-sm border border-default bg-transparent text-highlighted hover:bg-elevated cursor-pointer"
             @click="emit('view-warehouse', wh.id)"
           >
             View Details
@@ -71,107 +85,3 @@ const { can } = usePermissions();
     </div>
   </div>
 </template>
-
-<style scoped>
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.warehouse-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.25rem;
-}
-
-.warehouse-card {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.wh-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 0.75rem;
-}
-
-.wh-header h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.wh-code {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-
-.font-mono {
-  font-family: monospace;
-}
-
-.wh-body {
-  margin: 0.5rem 0 1rem 0;
-  font-size: 0.875rem;
-  color: var(--color-text);
-}
-
-.wh-body p {
-  margin: 0.25rem 0;
-}
-
-.wh-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  border-top: 1px solid var(--color-border);
-  padding-top: 0.75rem;
-}
-
-.badge-success {
-  background-color: #dcfce7;
-  color: #166534;
-  padding: 0.15rem 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.badge-muted {
-  background-color: #f1f5f9;
-  color: #64748b;
-  padding: 0.15rem 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.btn-ghost {
-  background: transparent;
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.btn-ghost:hover {
-  background: #f1f5f9;
-}
-
-.empty-state {
-  text-align: center;
-  color: var(--color-text-muted);
-  padding: 3rem 1rem;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-lg);
-}
-</style>

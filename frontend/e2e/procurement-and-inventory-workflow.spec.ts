@@ -6,45 +6,47 @@ test.describe("Procurement & Inventory Operations Workflow", () => {
     await setupMockApi(page, { authenticated: true });
   });
 
-  test("can navigate from dashboard to procurement and view procurement tabs", async ({ page }) => {
+  test("can navigate from dashboard to procurement and switch registers via sidebar", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".page-title")).toHaveText("Operations Overview");
 
-    // Click Procurement tile from quick navigation
     await page.locator(".tile[href='/procurement']").click();
     await expect(page).toHaveURL(/.*\/procurement/);
-    await expect(page.locator(".page-title")).toHaveText("Procurement & Purchasing");
+    await expect(page.locator(".page-title")).toHaveText("Requisitions");
 
-    // Verify tabs
-    await expect(page.locator("button:has-text('Requisitions')")).toBeVisible();
-    await expect(page.locator("button:has-text('Purchasing & Orders')")).toBeVisible();
-    await expect(page.locator("button:has-text('Goods Receipts')")).toBeVisible();
-    await expect(page.locator("button:has-text('Suppliers & Directory')")).toBeVisible();
+    const nav = page.locator("nav[aria-label='Main Navigation']");
+    await nav.locator("a[href='/procurement/orders']").click();
+    await expect(page).toHaveURL(/.*\/procurement\/orders/);
+    await expect(page.locator(".page-title")).toHaveText("Orders");
+
+    await nav.locator("a[href='/procurement/receipts']").click();
+    await expect(page).toHaveURL(/.*\/procurement\/receipts/);
+    await expect(page.locator(".page-title")).toHaveText("Receipts");
+
+    await nav.locator("a[href='/procurement/vendors']").click();
+    await expect(page).toHaveURL(/.*\/procurement\/vendors/);
+    await expect(page.locator(".page-title")).toHaveText("Vendors");
   });
 
-  test("can navigate from dashboard to inventory and switch inventory views", async ({ page }) => {
+  test("can navigate from dashboard to inventory and switch inventory registers", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".page-title")).toHaveText("Operations Overview");
 
-    // Click Inventory tile from quick navigation
     await page.locator(".tile[href='/inventory']").click();
     await expect(page).toHaveURL(/.*\/inventory/);
-    await expect(page.locator("h1")).toHaveText("Inventory & Stock Management");
+    await expect(page.locator("h1")).toHaveText("Balances");
 
-    // Verify tabs
-    await expect(page.locator("button:has-text('Stock Balances')")).toBeVisible();
-    await expect(page.locator("button:has-text('Stock Movements')")).toBeVisible();
-    await expect(page.locator("button:has-text('Items & Categories')")).toBeVisible();
-    await expect(page.locator("button:has-text('Warehouses & Locations')")).toBeVisible();
-
-    // Switch between tabs
-    await page.locator("button:has-text('Stock Movements')").click();
+    const nav = page.locator("nav[aria-label='Main Navigation']");
+    await nav.locator("a[href='/inventory/movements']").click();
+    await expect(page.locator("h1")).toHaveText("Movements");
     await expect(page.locator(".inventory-view")).toBeVisible();
 
-    await page.locator("button:has-text('Items & Categories')").click();
+    await nav.locator("a[href='/inventory/items']").click();
+    await expect(page.locator("h1")).toHaveText("Items");
     await expect(page.locator(".inventory-view")).toBeVisible();
 
-    await page.locator("button:has-text('Warehouses & Locations')").click();
+    await nav.locator("a[href='/inventory/warehouses']").click();
+    await expect(page.locator("h1")).toHaveText("Warehouses");
     await expect(page.locator(".inventory-view")).toBeVisible();
   });
 });

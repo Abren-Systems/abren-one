@@ -30,19 +30,20 @@ const { can } = usePermissions();
 </script>
 
 <template>
-  <div class="tab-content">
-    <div class="toolbar">
-      <div class="filter-group">
-        <select v-model="warehouseFilter" class="form-select">
+  <div>
+    <div class="toolbar mb-4">
+      <div class="flex gap-4 items-center">
+        <select v-model="warehouseFilter" class="filter-select">
           <option value="">All Warehouses</option>
           <option v-for="w in warehouses" :key="w.id" :value="w.id">
             {{ w.name }} ({{ w.code }})
           </option>
         </select>
       </div>
-      <div class="action-button-group">
+      <div class="flex gap-2 flex-wrap">
         <button
           v-if="can('inventory:receive_purchase')"
+          type="button"
           class="btn btn-primary btn-sm"
           @click="emit('open-receive-purchase')"
         >
@@ -50,6 +51,7 @@ const { can } = usePermissions();
         </button>
         <button
           v-if="can('inventory:stock_movement')"
+          type="button"
           class="btn btn-secondary btn-sm"
           @click="emit('open-donation')"
         >
@@ -57,6 +59,7 @@ const { can } = usePermissions();
         </button>
         <button
           v-if="can('inventory:stock_movement')"
+          type="button"
           class="btn btn-secondary btn-sm"
           @click="emit('open-transfer')"
         >
@@ -64,6 +67,7 @@ const { can } = usePermissions();
         </button>
         <button
           v-if="can('inventory:stock_movement')"
+          type="button"
           class="btn btn-secondary btn-sm"
           @click="emit('open-issue')"
         >
@@ -71,6 +75,7 @@ const { can } = usePermissions();
         </button>
         <button
           v-if="can('inventory:stock_movement')"
+          type="button"
           class="btn btn-secondary btn-sm"
           @click="emit('open-adjust')"
         >
@@ -78,6 +83,7 @@ const { can } = usePermissions();
         </button>
         <button
           v-if="can('inventory:stock_movement')"
+          type="button"
           class="btn btn-secondary btn-sm"
           @click="emit('open-write-off')"
         >
@@ -86,7 +92,7 @@ const { can } = usePermissions();
       </div>
     </div>
 
-    <div class="table-container">
+    <div class="card table-card overflow-x-auto">
       <table class="data-table">
         <thead>
           <tr>
@@ -96,28 +102,28 @@ const { can } = usePermissions();
             <th>Warehouse</th>
             <th>Item</th>
             <th>Batch</th>
-            <th class="text-right">Quantity</th>
-            <th class="text-right">Unit Cost</th>
+            <th class="num-col">Quantity</th>
+            <th class="num-col">Unit Cost</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="filteredLedger.length === 0">
-            <td colspan="9" class="empty-state">No stock ledger movements posted.</td>
+            <td colspan="9" class="text-center text-muted py-8!">No stock ledger movements posted.</td>
           </tr>
           <tr v-for="e in filteredLedger" :key="e.id">
             <td>{{ e.transaction_date }}</td>
             <td class="font-mono">
               <a
                 href="#"
-                class="txn-link"
+                class="text-primary underline cursor-pointer"
                 @click.prevent="emit('view-transaction', e.transaction_id)"
               >
                 {{ e.transaction_number }}
               </a>
             </td>
             <td>
-              <span class="badge" :class="'badge-' + e.transaction_type">
+              <span class="inline-flex px-2 py-0.5 rounded-full bg-elevated border border-default text-toned text-xs font-semibold capitalize">
                 {{ e.transaction_type.replace(/_/g, " ") }}
               </span>
             </td>
@@ -125,15 +131,16 @@ const { can } = usePermissions();
             <td>{{ e.item_name }}</td>
             <td>{{ e.batch_number || "—" }}</td>
             <td
-              class="text-right font-mono"
-              :class="Number(e.quantity) >= 0 ? 'text-positive' : 'text-negative'"
+              class="num-col font-mono font-semibold"
+              :class="Number(e.quantity) >= 0 ? 'text-success-800' : 'text-error-800'"
             >
               {{ Number(e.quantity) >= 0 ? "+" : "" }}{{ e.quantity }} {{ e.unit_of_measure }}
             </td>
-            <td class="text-right font-mono">${{ e.unit_cost }}</td>
+            <td class="num-col font-mono">${{ e.unit_cost }}</td>
             <td>
               <button
-                class="btn btn-ghost btn-xs"
+                type="button"
+                class="px-2 py-1 text-xs font-medium rounded-xs border border-default bg-transparent text-highlighted hover:bg-elevated cursor-pointer"
                 @click="emit('view-transaction', e.transaction_id)"
               >
                 View
@@ -145,107 +152,3 @@ const { can } = usePermissions();
     </div>
   </div>
 </template>
-
-<style scoped>
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.filter-group {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-}
-
-.action-button-group {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.table-container {
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface);
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.data-table th,
-.data-table td {
-  padding: 0.75rem 1rem;
-  text-align: left;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.data-table th {
-  background-color: #f8fafc;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.font-mono {
-  font-family: monospace;
-}
-
-.text-right {
-  text-align: right;
-}
-
-.text-positive {
-  color: #166534;
-  font-weight: 600;
-}
-
-.text-negative {
-  color: #991b1b;
-  font-weight: 600;
-}
-
-.txn-link {
-  color: var(--color-primary);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.badge {
-  display: inline-flex;
-  padding: 0.15rem 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.btn-xs {
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
-}
-
-.btn-ghost {
-  background: transparent;
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.btn-ghost:hover {
-  background: #f1f5f9;
-}
-
-.empty-state {
-  text-align: center;
-  color: var(--color-text-muted);
-  padding: 2rem !important;
-}
-</style>

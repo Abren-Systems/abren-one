@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { usePrograms } from "@/composables/usePrograms";
 import type {
   CreateActivityPayload,
@@ -15,7 +15,33 @@ import CreateProgramModal from "@/components/programs/modals/CreateProgramModal.
 import CreateProjectModal from "@/components/programs/modals/CreateProjectModal.vue";
 import CreateActivityModal from "@/components/programs/modals/CreateActivityModal.vue";
 
-const activeTab = ref<"programs" | "projects" | "activities">("programs");
+type Section = "programs" | "projects" | "activities";
+
+const props = withDefaults(
+  defineProps<{
+    section?: Section;
+  }>(),
+  {
+    section: "programs",
+  }
+);
+
+const sectionMeta: Record<Section, { title: string; subtitle: string }> = {
+  programs: {
+    title: "Programs",
+    subtitle: "Strategic multi-year programs and humanitarian scope.",
+  },
+  projects: {
+    title: "Projects",
+    subtitle: "Deliverable projects and budget currency allocations.",
+  },
+  activities: {
+    title: "Activities",
+    subtitle: "Operational field tasks, deliverables, and due dates.",
+  },
+};
+
+const currentMeta = computed(() => sectionMeta[props.section]);
 
 const {
   programs,
@@ -63,66 +89,34 @@ async function handleCreateActivity(payload: CreateActivityPayload) {
 </script>
 
 <template>
-  <div class="programs-view">
+  <div class="page-container">
     <div class="page-header">
       <div>
-        <h1 class="page-title">Program Delivery Hierarchy</h1>
-        <p class="page-subtitle">
-          Strategic long-term programs, deliverable projects, and operational tasks.
-        </p>
+        <h1 class="page-title">{{ currentMeta.title }}</h1>
+        <p class="page-subtitle">{{ currentMeta.subtitle }}</p>
       </div>
     </div>
 
-    <!-- Feedback messages -->
-    <div v-if="errorMessage" class="alert alert-error">
+    <div v-if="errorMessage" class="alert alert-error" role="alert">
       <span>{{ errorMessage }}</span>
       <button type="button" class="alert-close" @click="clearMessages">✕</button>
     </div>
 
-    <div v-if="successMessage" class="alert alert-success">
+    <div v-if="successMessage" class="alert alert-success" role="status">
       <span>{{ successMessage }}</span>
       <button type="button" class="alert-close" @click="clearMessages">✕</button>
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="tabs-nav">
-      <button
-        type="button"
-        class="tab-btn"
-        :class="{ active: activeTab === 'programs' }"
-        @click="activeTab = 'programs'"
-      >
-        Strategic Programs ({{ programs.length }})
-      </button>
-      <button
-        type="button"
-        class="tab-btn"
-        :class="{ active: activeTab === 'projects' }"
-        @click="activeTab = 'projects'"
-      >
-        Projects ({{ projects.length }})
-      </button>
-      <button
-        type="button"
-        class="tab-btn"
-        :class="{ active: activeTab === 'activities' }"
-        @click="activeTab = 'activities'"
-      >
-        Operational Activities ({{ activities.length }})
-      </button>
-    </div>
-
-    <!-- Tab Contents -->
-    <div class="tab-content">
+    <div class="flex flex-col">
       <ProgramsTab
-        v-if="activeTab === 'programs'"
+        v-if="section === 'programs'"
         :programs="programs"
         :is-loading="isLoading"
         @open-create-program="showCreateProgramModal = true"
       />
 
       <ProjectsTab
-        v-else-if="activeTab === 'projects'"
+        v-else-if="section === 'projects'"
         :projects="projects"
         :programs="programs"
         :is-loading="isLoading"
@@ -130,7 +124,7 @@ async function handleCreateActivity(payload: CreateActivityPayload) {
       />
 
       <ActivitiesTab
-        v-else-if="activeTab === 'activities'"
+        v-else-if="section === 'activities'"
         :activities="activities"
         :projects="projects"
         :is-loading="isLoading"
@@ -138,7 +132,6 @@ async function handleCreateActivity(payload: CreateActivityPayload) {
       />
     </div>
 
-    <!-- Modals -->
     <CreateProgramModal
       :open="showCreateProgramModal"
       :is-loading="isLoading"
@@ -163,96 +156,3 @@ async function handleCreateActivity(payload: CreateActivityPayload) {
     />
   </div>
 </template>
-
-<style scoped>
-.programs-view {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.page-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0;
-}
-
-.page-subtitle {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  margin-top: 0.25rem;
-}
-
-.tabs-nav {
-  display: flex;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.tab-btn {
-  background: transparent;
-  border: none;
-  padding: 0.75rem 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: all 0.15s ease;
-}
-
-.tab-btn:hover {
-  color: var(--color-text);
-}
-
-.tab-btn.active {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-}
-
-.tab-content {
-  display: flex;
-  flex-direction: column;
-}
-
-.alert {
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-md);
-  font-size: 0.875rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.alert-error {
-  background-color: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.alert-success {
-  background-color: #dcfce7;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.alert-close {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: 1rem;
-  color: inherit;
-  opacity: 0.7;
-}
-
-.alert-close:hover {
-  opacity: 1;
-}
-</style>

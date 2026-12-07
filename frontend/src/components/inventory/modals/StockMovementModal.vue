@@ -41,21 +41,18 @@ const modalTitle = computed(() => {
   }
 });
 
-// Common fields
 const warehouseId = ref("");
 const destWarehouseId = ref("");
 const transactionDate = ref(new Date().toISOString().split("T")[0]);
 const referenceDocument = ref("");
 const notes = ref("");
 
-// Type-specific fields
 const donorName = ref("");
 const recipientName = ref("");
 const isProgramIssue = ref(true);
 const justification = ref("");
 const approvalReference = ref("");
 
-// Lines
 interface MovementLine {
   item_id: string;
   quantity: number;
@@ -243,9 +240,8 @@ function onSubmit() {
     @close="emit('close')"
   >
     <form id="movement-form" @submit.prevent="onSubmit">
-      <!-- Warehouse selects -->
-      <div class="form-row">
-        <div class="form-group">
+      <div class="flex gap-4 items-end">
+        <div class="form-group flex-1">
           <label class="form-label">
             {{ type === "transfer" ? "Source Warehouse" : "Warehouse" }}
           </label>
@@ -257,7 +253,7 @@ function onSubmit() {
           </select>
         </div>
 
-        <div v-if="type === 'transfer'" class="form-group">
+        <div v-if="type === 'transfer'" class="form-group flex-1">
           <label class="form-label">Destination Warehouse</label>
           <select v-model="destWarehouseId" required class="form-select">
             <option value="" disabled>Select destination</option>
@@ -267,13 +263,12 @@ function onSubmit() {
           </select>
         </div>
 
-        <div class="form-group">
+        <div class="form-group flex-1">
           <label class="form-label">Date</label>
           <input v-model="transactionDate" type="date" required class="form-input" />
         </div>
       </div>
 
-      <!-- Specific header inputs -->
       <div v-if="type === 'donation'" class="form-group">
         <label class="form-label">Donor Name / Agency</label>
         <input
@@ -285,8 +280,8 @@ function onSubmit() {
         />
       </div>
 
-      <div v-if="type === 'issue'" class="form-row">
-        <div class="form-group">
+      <div v-if="type === 'issue'" class="flex gap-4 items-end">
+        <div class="form-group flex-1">
           <label class="form-label">Recipient Name / Community</label>
           <input
             v-model="recipientName"
@@ -296,16 +291,16 @@ function onSubmit() {
             class="form-input"
           />
         </div>
-        <div class="form-group checkbox-cell">
-          <label class="checkbox-label">
+        <div class="form-group flex-1 pb-2">
+          <label class="inline-flex items-center gap-2 text-sm text-highlighted cursor-pointer">
             <input v-model="isProgramIssue" type="checkbox" />
             <span>Program Relief Activity</span>
           </label>
         </div>
       </div>
 
-      <div v-if="type === 'adjust' || type === 'write_off'" class="form-row">
-        <div v-if="type === 'write_off'" class="form-group">
+      <div v-if="type === 'adjust' || type === 'write_off'" class="flex gap-4 items-end">
+        <div v-if="type === 'write_off'" class="form-group flex-1">
           <label class="form-label">Approval Reference #</label>
           <input
             v-model="approvalReference"
@@ -315,7 +310,7 @@ function onSubmit() {
             class="form-input"
           />
         </div>
-        <div class="form-group">
+        <div class="form-group flex-1">
           <label class="form-label">Justification / Reason</label>
           <input
             v-model="justification"
@@ -337,16 +332,15 @@ function onSubmit() {
         />
       </div>
 
-      <!-- Lines Section -->
-      <div class="lines-section">
-        <div class="lines-header">
-          <h4>Items & Quantities</h4>
-          <button type="button" class="btn btn-secondary btn-xs" @click="addLine">
+      <div class="border border-default rounded-md p-4 mt-4 bg-muted">
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="m-0 text-[0.9375rem] font-semibold text-highlighted">Items & Quantities</h4>
+          <button type="button" class="btn btn-secondary btn-sm py-1 px-2 text-xs" @click="addLine">
             + Add Line
           </button>
         </div>
 
-        <div v-for="(line, idx) in lines" :key="idx" class="line-row">
+        <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-center">
           <select v-model="line.item_id" required class="form-select flex-2">
             <option value="" disabled>Select Item</option>
             <option v-for="item in items" :key="item.id" :value="item.id">
@@ -396,7 +390,7 @@ function onSubmit() {
           <button
             v-if="lines.length > 1"
             type="button"
-            class="btn-remove"
+            class="bg-transparent border-0 text-error text-base cursor-pointer px-2 py-1 hover:text-error-700"
             @click="removeLine(idx)"
           >
             ✕
@@ -424,78 +418,3 @@ function onSubmit() {
     </template>
   </ModalDialog>
 </template>
-
-<style scoped>
-.form-row {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-end;
-}
-
-.form-row > * {
-  flex: 1;
-}
-
-.checkbox-cell {
-  padding-bottom: 0.5rem;
-}
-
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-.lines-section {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 1rem;
-  margin-top: 1rem;
-  background-color: #f8fafc;
-}
-
-.lines-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.lines-header h4 {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.line-row {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-  align-items: center;
-}
-
-.flex-2 {
-  flex: 2;
-}
-
-.flex-1 {
-  flex: 1;
-}
-
-.btn-remove {
-  background: transparent;
-  border: none;
-  color: #ef4444;
-  font-size: 1rem;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-}
-
-.btn-xs {
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
-}
-</style>

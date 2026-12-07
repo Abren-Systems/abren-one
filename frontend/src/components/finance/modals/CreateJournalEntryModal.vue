@@ -104,12 +104,13 @@ function handleSubmit() {
   <ModalDialog
     :show="open"
     title="Record Balanced Journal Entry"
+    max-width="760px"
     @close="emit('close')"
   >
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="je-date">Date *</label>
+        <div class="form-group mb-0 flex-1 min-w-35">
+          <label class="form-label" for="je-date">Date *</label>
           <input
             id="je-date"
             v-model="entryDate"
@@ -119,8 +120,8 @@ function handleSubmit() {
           />
         </div>
 
-        <div class="form-group flex-2">
-          <label for="je-memo">Memo / Purpose *</label>
+        <div class="form-group mb-0 flex-2 min-w-55">
+          <label class="form-label" for="je-memo">Memo / Purpose *</label>
           <input
             id="je-memo"
             v-model="memo"
@@ -131,9 +132,9 @@ function handleSubmit() {
           />
         </div>
 
-        <div class="form-group flex-1">
-          <label for="je-curr">Currency</label>
-          <select id="je-curr" v-model="currency" class="form-input">
+        <div class="form-group mb-0 flex-1 min-w-28">
+          <label class="form-label" for="je-curr">Currency</label>
+          <select id="je-curr" v-model="currency" class="form-select">
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
             <option value="GBP">GBP</option>
@@ -142,9 +143,9 @@ function handleSubmit() {
         </div>
       </div>
 
-      <div class="legs-section">
-        <div class="legs-header">
-          <span class="legs-title">Entry Legs (Double-Entry Balancing)</span>
+      <div class="flex flex-col gap-3 p-4 bg-muted rounded-md border border-default">
+        <div class="legs-header flex justify-between items-center">
+          <span class="text-sm font-bold text-highlighted">Entry Legs (Double-Entry Balancing)</span>
           <button
             type="button"
             class="btn btn-sm btn-secondary"
@@ -154,16 +155,16 @@ function handleSubmit() {
           </button>
         </div>
 
-        <div class="legs-table-wrapper">
+        <div class="flex flex-col gap-2">
           <div
             v-for="(line, idx) in lines"
             :key="idx"
-            class="line-row"
+            class="line-row grid grid-cols-[2fr_1fr_1fr_1.5fr_36px] gap-2 items-center"
           >
-            <div class="line-col account-col">
+            <div>
               <select
                 v-model="line.account_id"
-                class="form-input line-select"
+                class="form-select text-[0.8125rem]"
                 required
               >
                 <option value="" disabled>Select Account</option>
@@ -177,7 +178,7 @@ function handleSubmit() {
               </select>
             </div>
 
-            <div class="line-col amount-col">
+            <div class="amount-col">
               <input
                 v-model.number="line.debit"
                 type="number"
@@ -189,7 +190,7 @@ function handleSubmit() {
               />
             </div>
 
-            <div class="line-col amount-col">
+            <div class="amount-col">
               <input
                 v-model.number="line.credit"
                 type="number"
@@ -201,7 +202,7 @@ function handleSubmit() {
               />
             </div>
 
-            <div class="line-col memo-col">
+            <div>
               <input
                 v-model="line.memo"
                 type="text"
@@ -212,7 +213,7 @@ function handleSubmit() {
 
             <button
               type="button"
-              class="btn-icon"
+              class="btn-icon size-8 flex items-center justify-center rounded-xs border border-default bg-default text-muted hover:bg-error-50 hover:text-error-800 hover:border-error-200 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
               :disabled="lines.length <= 2"
               title="Remove leg"
               @click="removeLine(idx)"
@@ -223,8 +224,12 @@ function handleSubmit() {
         </div>
 
         <div
-          class="balance-summary"
-          :class="{ balanced: isFormBalanced, unbalanced: !isFormBalanced }"
+          class="flex items-center justify-between px-4 py-3 rounded-sm border text-[0.8125rem] mt-1"
+          :class="
+            isFormBalanced
+              ? 'bg-success-50 text-success-800 border-success-200'
+              : 'bg-error-50 text-error-800 border-error-200'
+          "
         >
           <span>
             Total Debits:
@@ -234,18 +239,15 @@ function handleSubmit() {
             Total Credits:
             <strong>{{ lineTotalCredits.toFixed(2) }} {{ currency }}</strong>
           </span>
-          <span class="balance-pill">
+          <span class="balance-pill font-bold text-xs uppercase">
             {{ isFormBalanced ? "✓ Balanced" : "⚠️ Unbalanced" }}
           </span>
         </div>
       </div>
 
-      <div class="options-row">
-        <label class="checkbox-label">
-          <input
-            v-model="postImmediately"
-            type="checkbox"
-          />
+      <div class="flex items-center">
+        <label class="flex items-center gap-2 text-sm text-toned cursor-pointer">
+          <input v-model="postImmediately" type="checkbox" />
           <span>Post immediately to General Ledger (Authoritative)</span>
         </label>
       </div>
@@ -270,216 +272,3 @@ function handleSubmit() {
     </form>
   </ModalDialog>
 </template>
-
-<style scoped>
-.modal-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  max-width: 720px;
-}
-
-.form-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.flex-1 {
-  flex: 1;
-  min-width: 140px;
-}
-
-.flex-2 {
-  flex: 2;
-  min-width: 220px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.form-group label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.form-input {
-  padding: 0.55rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  background-color: #ffffff;
-  color: #0f172a;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-}
-
-.font-mono {
-  font-family: monospace;
-}
-
-.text-right {
-  text-align: right;
-}
-
-.legs-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
-  background-color: #f8fafc;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-}
-
-.legs-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.legs-title {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.legs-table-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.line-row {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1.5fr 36px;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.line-select {
-  font-size: 0.8125rem;
-}
-
-.btn-icon {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  border: 1px solid #cbd5e1;
-  background-color: #ffffff;
-  color: #64748b;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-icon:hover:not(:disabled) {
-  background-color: #fee2e2;
-  color: #991b1b;
-  border-color: #fecaca;
-}
-
-.btn-icon:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
-.balance-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  font-size: 0.8125rem;
-  margin-top: 0.25rem;
-}
-
-.balance-summary.balanced {
-  background-color: #dcfce7;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.balance-summary.unbalanced {
-  background-color: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.balance-pill {
-  font-weight: 700;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-}
-
-.options-row {
-  display: flex;
-  align-items: center;
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #334155;
-  cursor: pointer;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
-}
-
-.btn {
-  padding: 0.55rem 1.15rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s ease;
-}
-
-.btn-sm {
-  padding: 0.35rem 0.75rem;
-  font-size: 0.75rem;
-}
-
-.btn-secondary {
-  background-color: #ffffff;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-}
-
-.btn-secondary:hover {
-  background-color: #f1f5f9;
-}
-
-.btn-primary {
-  background-color: #1e3a8a;
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background-color: #172554;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>

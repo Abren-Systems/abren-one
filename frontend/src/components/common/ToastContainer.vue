@@ -10,11 +10,23 @@ const icons: Record<Toast["kind"], string> = {
   warning: "⚠",
   info: "ℹ",
 };
+
+const kindClasses: Record<Toast["kind"], string> = {
+  success: "toast--success bg-success-50 border-success-300 text-success-900",
+  error: "toast--error bg-error-50 border-error-300 text-error-900",
+  warning: "toast--warning bg-warning-50 border-warning-300 text-warning-900",
+  info: "toast--info bg-info-50 border-info-300 text-info-900",
+};
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="toast-container" role="region" aria-label="Notifications" aria-live="polite">
+    <div
+      class="fixed top-5 right-5 z-[9000] flex flex-col gap-2.5 max-w-100 w-[calc(100vw-2.5rem)] pointer-events-none"
+      role="region"
+      aria-label="Notifications"
+      aria-live="polite"
+    >
       <Transition
         v-for="toast in store.toasts"
         :key="toast.id"
@@ -22,13 +34,14 @@ const icons: Record<Toast["kind"], string> = {
         appear
       >
         <div
-          :class="['toast', `toast--${toast.kind}`]"
+          class="flex items-start gap-3 px-4 py-3.5 min-h-12 rounded-md border text-sm font-medium leading-snug shadow-lg pointer-events-auto"
+          :class="kindClasses[toast.kind]"
           role="alert"
         >
-          <span class="toast__icon" aria-hidden="true">{{ icons[toast.kind] }}</span>
-          <span class="toast__message">{{ toast.message }}</span>
+          <span class="text-base font-bold shrink-0 mt-0.5" aria-hidden="true">{{ icons[toast.kind] }}</span>
+          <span class="flex-1">{{ toast.message }}</span>
           <button
-            class="toast__close"
+            class="toast__close bg-transparent border-0 cursor-pointer text-xl leading-none p-0 text-current opacity-50 hover:opacity-100 shrink-0 -mt-0.5 transition-opacity duration-100"
             type="button"
             :aria-label="`Dismiss: ${toast.message}`"
             @click="store.dismiss(toast.id)"
@@ -42,87 +55,6 @@ const icons: Record<Toast["kind"], string> = {
 </template>
 
 <style scoped>
-.toast-container {
-  position: fixed;
-  top: 1.25rem;
-  right: 1.25rem;
-  z-index: 9000;
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  max-width: 400px;
-  width: calc(100vw - 2.5rem);
-  pointer-events: none;
-}
-
-.toast {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.08);
-  font-size: 0.875rem;
-  font-weight: 500;
-  pointer-events: auto;
-  line-height: 1.4;
-  min-height: 48px;
-}
-
-.toast--success {
-  background-color: #f0fdf4;
-  border: 1px solid #86efac;
-  color: #14532d;
-}
-
-.toast--error {
-  background-color: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #7f1d1d;
-}
-
-.toast--warning {
-  background-color: #fffbeb;
-  border: 1px solid #fcd34d;
-  color: #78350f;
-}
-
-.toast--info {
-  background-color: #eff6ff;
-  border: 1px solid #93c5fd;
-  color: #1e3a8a;
-}
-
-.toast__icon {
-  font-size: 1rem;
-  font-weight: 700;
-  flex-shrink: 0;
-  margin-top: 0.05rem;
-}
-
-.toast__message {
-  flex: 1;
-}
-
-.toast__close {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1.25rem;
-  line-height: 1;
-  padding: 0;
-  color: inherit;
-  opacity: 0.5;
-  flex-shrink: 0;
-  margin-top: -0.1rem;
-  transition: opacity 0.1s;
-}
-
-.toast__close:hover {
-  opacity: 1;
-}
-
-/* Transitions */
 .toast-enter-active {
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }

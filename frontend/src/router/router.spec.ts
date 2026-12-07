@@ -35,16 +35,14 @@ describe("Router navigation guards", () => {
     const tenantStore = useTenantStore();
     vi.spyOn(tenantStore, "loadOrganizations").mockResolvedValue();
 
-    // Start at a protected view first
     await router.push("/programs");
     expect(router.currentRoute.value.name).toBe("programs");
 
-    // Now try navigating to /login while authenticated
     await router.push("/login");
     expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
-  it("allows authenticated users to navigate to protected views", async () => {
+  it("allows authenticated users to navigate to protected register routes", async () => {
     const authStore = useAuthStore();
     authStore.user = {
       id: "u1",
@@ -62,7 +60,16 @@ describe("Router navigation guards", () => {
     await router.push("/programs");
     expect(router.currentRoute.value.name).toBe("programs");
 
+    await router.push("/programs/projects");
+    expect(router.currentRoute.value.name).toBe("programs-projects");
+
+    await router.push("/programs/activities");
+    expect(router.currentRoute.value.name).toBe("programs-activities");
+
     await router.push("/procurement");
     expect(router.currentRoute.value.name).toBe("procurement");
+
+    await router.push("/finance/journal");
+    expect(router.currentRoute.value.name).toBe("finance-journal");
   });
 });

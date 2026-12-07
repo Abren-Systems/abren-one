@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useInventory } from "@/composables/useInventory";
 import { usePermissions } from "@/composables/usePermissions";
 import StockBalancesTab from "@/components/inventory/tabs/StockBalancesTab.vue";
@@ -16,6 +16,38 @@ import StockMovementModal, {
 } from "@/components/inventory/modals/StockMovementModal.vue";
 import ReceivePurchaseModal from "@/components/inventory/ReceivePurchaseModal.vue";
 import TransactionDetailModal from "@/components/inventory/TransactionDetailModal.vue";
+
+type Section = "balances" | "movements" | "items" | "warehouses";
+
+const props = withDefaults(
+  defineProps<{
+    section?: Section;
+  }>(),
+  {
+    section: "balances",
+  }
+);
+
+const sectionMeta: Record<Section, { title: string; subtitle: string }> = {
+  balances: {
+    title: "Balances",
+    subtitle: "Real-time stock on hand, reserved quantities, and reorder thresholds.",
+  },
+  movements: {
+    title: "Movements",
+    subtitle: "Immutable stock ledger transactions, receipts, transfers, and issues.",
+  },
+  items: {
+    title: "Items",
+    subtitle: "Master catalog items, categories, and batch/expiry tracking rules.",
+  },
+  warehouses: {
+    title: "Warehouses",
+    subtitle: "Storage facilities and internal bin locations.",
+  },
+};
+
+const currentMeta = computed(() => sectionMeta[props.section]);
 
 const {
   categories,
@@ -45,9 +77,6 @@ const {
 
 const { can } = usePermissions();
 
-const activeTab = ref<"balances" | "movements" | "items" | "warehouses">("balances");
-
-// Modal visibility flags
 const showCreateItemModal = ref(false);
 const showCreateCategoryModal = ref(false);
 const showCreateWarehouseModal = ref(false);
@@ -58,7 +87,6 @@ const selectedWarehouseId = ref("");
 const showReceivePurchaseModal = ref(false);
 const showTransactionDetailModal = ref(false);
 
-// Movement modal
 const showMovementModal = ref(false);
 const activeMovementType = ref<MovementType>("opening");
 
@@ -110,126 +138,74 @@ async function openReceivePurchase() {
 </script>
 
 <template>
-  <div class="inventory-view">
-    <!-- Header -->
-    <header class="view-header">
-      <div class="header-content">
-        <h1>Inventory & Stock Management</h1>
-        <p class="subtitle">
-          Item master catalog, storage facilities, and immutable stock ledger.
-        </p>
+  <div class="inventory-view page-container">
+    <header class="page-header items-center">
+      <div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <h1 class="page-title">{{ currentMeta.title }}</h1>
+          <span
+            v-if="reorderAlerts.length > 0"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-50 border border-warning-200 text-warning-800 text-xs font-semibold"
+          >
+            {{ reorderAlerts.length }} low stock
+          </span>
+          <span
+            v-if="expiringBatches.length > 0"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-error-50 border border-error-200 text-error-800 text-xs font-semibold"
+          >
+            {{ expiringBatches.length }} expiring (90d)
+          </span>
+        </div>
+        <p class="page-subtitle">{{ currentMeta.subtitle }}</p>
       </div>
-      <div class="header-actions">
+      <div class="flex gap-2.5 flex-wrap">
         <button
           v-if="can('inventory:stock_movement')"
-          class="btn btn-secondary"
+          type="button"
+          class="btn btn-secondary btn-sm"
           :disabled="isLoading"
           @click="runReconciliation"
         >
-          <span>⚖️</span> Reconcile Ledger
+          Reconcile Ledger
         </button>
         <button
           v-if="can('inventory:receive_purchase')"
-          class="btn btn-secondary"
+          type="button"
+          class="btn btn-secondary btn-sm"
           @click="openReceivePurchase"
         >
-          <span>📦</span> Receive Purchase (GRN)
+          Receive GRN
         </button>
         <button
           v-if="can('inventory:stock_movement')"
-          class="btn btn-primary"
+          type="button"
+          class="btn btn-primary btn-sm"
           @click="openMovement('opening')"
         >
-          <span>📥</span> Opening Stock
+          + Opening Stock
         </button>
       </div>
     </header>
 
-    <!-- Alerts -->
     <div v-if="errorMessage" class="alert alert-error" role="alert">
       <span>⚠️</span>
-      <div>{{ errorMessage }}</div>
-      <button class="close-btn" @click="clearMessages">✕</button>
+      <div class="flex-1">{{ errorMessage }}</div>
+      <button type="button" class="alert-close" @click="clearMessages">✕</button>
     </div>
-    <div v-if="successMessage" class="alert alert-success" role="alert">
+    <div v-if="successMessage" class="alert alert-success" role="status">
       <span>✅</span>
-      <div>{{ successMessage }}</div>
-      <button class="close-btn" @click="clearMessages">✕</button>
+      <div class="flex-1">{{ successMessage }}</div>
+      <button type="button" class="alert-close" @click="clearMessages">✕</button>
     </div>
 
-    <!-- Attention Panel -->
-    <section class="attention-panel" aria-label="Inventory Overview">
-      <div class="stat-card" :class="{ warning: reorderAlerts.length > 0 }">
-        <div class="stat-icon">📉</div>
-        <div class="stat-details">
-          <div class="stat-value">{{ reorderAlerts.length }}</div>
-          <div class="stat-label">Reorder Threshold Alerts</div>
-        </div>
-      </div>
-      <div class="stat-card" :class="{ danger: expiringBatches.length > 0 }">
-        <div class="stat-icon">⏳</div>
-        <div class="stat-details">
-          <div class="stat-value">{{ expiringBatches.length }}</div>
-          <div class="stat-label">Batches Expiring Soon (90d)</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">🏢</div>
-        <div class="stat-details">
-          <div class="stat-value">{{ warehouses.length }}</div>
-          <div class="stat-label">Warehouses Active</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">📦</div>
-        <div class="stat-details">
-          <div class="stat-value">{{ items.length }}</div>
-          <div class="stat-label">Cataloged Items</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tabs Navigation -->
-    <nav class="tabs-nav" aria-label="Inventory Tabs">
-      <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'balances' }"
-        @click="activeTab = 'balances'"
-      >
-        <span>📊</span> Stock Balances
-      </button>
-      <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'movements' }"
-        @click="activeTab = 'movements'"
-      >
-        <span>📑</span> Stock Movements
-      </button>
-      <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'items' }"
-        @click="activeTab = 'items'"
-      >
-        <span>🏷️</span> Items & Categories
-      </button>
-      <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'warehouses' }"
-        @click="activeTab = 'warehouses'"
-      >
-        <span>🏬</span> Warehouses & Locations
-      </button>
-    </nav>
-
-    <!-- Tab Panels -->
     <StockBalancesTab
-      v-if="activeTab === 'balances'"
+      v-if="section === 'balances'"
       :balances="balances"
       :warehouses="warehouses"
     />
 
     <StockMovementsTab
-      v-else-if="activeTab === 'movements'"
+      v-else-if="section === 'movements'"
       :ledger-entries="ledgerEntries"
       :warehouses="warehouses"
       @view-transaction="handleViewTransaction"
@@ -242,7 +218,7 @@ async function openReceivePurchase() {
     />
 
     <ItemsCatalogTab
-      v-else-if="activeTab === 'items'"
+      v-else-if="section === 'items'"
       :items="items"
       :categories="categories"
       @create-item="showCreateItemModal = true"
@@ -252,14 +228,13 @@ async function openReceivePurchase() {
     />
 
     <WarehousesTab
-      v-else-if="activeTab === 'warehouses'"
+      v-else-if="section === 'warehouses'"
       :warehouses="warehouses"
       @create-warehouse="showCreateWarehouseModal = true"
       @add-location="onAddLocation"
       @view-warehouse="() => {}"
     />
 
-    <!-- Modals -->
     <CreateItemModal
       :show="showCreateItemModal"
       :categories="categories"
@@ -326,126 +301,3 @@ async function openReceivePurchase() {
     />
   </div>
 </template>
-
-<style scoped>
-.inventory-view {
-  padding: 1.5rem 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.view-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.subtitle {
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
-}
-
-.header-actions {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.attention-panel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
-}
-
-.stat-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 1.25rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.stat-card.warning {
-  border-left: 4px solid #f59e0b;
-}
-
-.stat-card.danger {
-  border-left: 4px solid #ef4444;
-}
-
-.stat-icon {
-  font-size: 1.75rem;
-}
-
-.stat-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.stat-label {
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-}
-
-.tabs-nav {
-  display: flex;
-  border-bottom: 1px solid var(--color-border);
-  gap: 0.5rem;
-}
-
-.tab-btn {
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  padding: 0.75rem 1.25rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.tab-btn.active {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-}
-
-.alert {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1.25rem;
-  border-radius: var(--radius-md);
-  font-size: 0.875rem;
-}
-
-.alert-error {
-  background-color: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.alert-success {
-  background-color: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.close-btn {
-  margin-left: auto;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-  font-size: 1rem;
-}
-</style>

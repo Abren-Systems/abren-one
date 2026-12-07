@@ -45,8 +45,8 @@ function handleSubmit() {
 <template>
   <ModalDialog :show="open" title="Create Strategic Program" @close="emit('close')">
     <form @submit.prevent="handleSubmit" class="modal-form">
-      <div class="form-group">
-        <label for="prog-name">Program Title *</label>
+      <div class="form-group mb-0">
+        <label class="form-label" for="prog-name">Program Title *</label>
         <input
           id="prog-name"
           v-model="name"
@@ -57,20 +57,20 @@ function handleSubmit() {
         />
       </div>
 
-      <div class="form-group">
-        <label for="prog-desc">Strategic Scope / Objectives</label>
+      <div class="form-group mb-0">
+        <label class="form-label" for="prog-desc">Strategic Scope / Objectives</label>
         <textarea
           id="prog-desc"
           v-model="description"
           rows="3"
           placeholder="Multi-year humanitarian strategic objectives and target community impact..."
-          class="form-input"
+          class="form-textarea"
         ></textarea>
       </div>
 
       <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="prog-start">Start Date (Optional)</label>
+        <div class="form-group mb-0 flex-1 min-w-35">
+          <label class="form-label" for="prog-start">Start Date (Optional)</label>
           <input
             id="prog-start"
             v-model="startDate"
@@ -79,8 +79,8 @@ function handleSubmit() {
           />
         </div>
 
-        <div class="form-group flex-1">
-          <label for="prog-end">End Date (Optional)</label>
+        <div class="form-group mb-0 flex-1 min-w-35">
+          <label class="form-label" for="prog-end">End Date (Optional)</label>
           <input
             id="prog-end"
             v-model="endDate"
@@ -110,92 +110,3 @@ function handleSubmit() {
     </form>
   </ModalDialog>
 </template>
-
-<style scoped>
-.modal-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.form-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.flex-1 {
-  flex: 1;
-  min-width: 140px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.form-group label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.form-input {
-  padding: 0.55rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  background-color: #ffffff;
-  color: #0f172a;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
-}
-
-.btn {
-  padding: 0.55rem 1.15rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s ease;
-}
-
-.btn-secondary {
-  background-color: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-}
-
-.btn-secondary:hover {
-  background-color: #e2e8f0;
-}
-
-.btn-primary {
-  background-color: #1e3a8a;
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background-color: #172554;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>

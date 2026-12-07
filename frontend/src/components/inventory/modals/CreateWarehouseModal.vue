@@ -57,7 +57,7 @@ function onSubmit() {
         />
       </div>
 
-      <div class="form-row">
+      <div class="grid grid-cols-2 gap-4">
         <div class="form-group">
           <label class="form-label">Code</label>
           <input
@@ -79,7 +79,7 @@ function onSubmit() {
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-group mb-0">
         <label class="form-label">Address / Location</label>
         <textarea
           v-model="form.address"
@@ -109,15 +109,3 @@ function onSubmit() {
     </template>
   </ModalDialog>
 </template>
-
-<style scoped>
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.font-mono {
-  font-family: monospace;
-}
-</style>

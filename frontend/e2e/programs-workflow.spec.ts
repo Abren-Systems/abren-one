@@ -7,13 +7,13 @@ test.describe("Programs & Projects Lifecycle Workflow", () => {
     await page.goto("/programs");
   });
 
-  test("displays program list with tabs and navigation", async ({ page }) => {
-    await expect(page.locator(".page-title")).toHaveText("Program Delivery Hierarchy");
-    await expect(page.locator("button:has-text('Strategic Programs')")).toBeVisible();
-    await expect(page.locator("button:has-text('Projects')")).toBeVisible();
-    await expect(page.locator("button:has-text('Operational Activities')")).toBeVisible();
+  test("displays program list and sidebar register navigation", async ({ page }) => {
+    await expect(page.locator(".page-title")).toHaveText("Programs");
+    const nav = page.locator("nav[aria-label='Main Navigation']");
+    await expect(nav.locator("a:has-text('Programs')")).toBeVisible();
+    await expect(nav.locator("a:has-text('Projects')")).toBeVisible();
+    await expect(nav.locator("a:has-text('Activities')")).toBeVisible();
 
-    // Verify initial program row
     const row = page.locator("tbody tr").first();
     await expect(row).toContainText("Emergency Nutrition & Health");
   });
@@ -37,7 +37,6 @@ test.describe("Programs & Projects Lifecycle Workflow", () => {
     await expect(modal).toBeVisible();
     await expect(modal).toContainText("Create Strategic Program");
 
-    // Fill form
     await page.locator("input#prog-name").fill("WASH Emergency Response");
     await page.locator("textarea#prog-desc").fill("Water purification and borehole restoration");
     await page.locator("input#prog-start").fill("2026-03-01");
@@ -45,24 +44,25 @@ test.describe("Programs & Projects Lifecycle Workflow", () => {
 
     await modal.locator("button:has-text('Create Program')").click();
 
-    // Verify modal closes and toast pops up
     await expect(modal).not.toBeVisible();
     const toast = page.locator(".toast--success");
     await expect(toast).toBeVisible();
     await expect(toast).toContainText('Program "WASH Emergency Response" created successfully.');
 
-    // Verify newly created program in table
     await expect(page.locator("table")).toContainText("WASH Emergency Response");
   });
 
-  test("can switch tabs between Programs, Projects, and Activities", async ({ page }) => {
-    // Switch to Projects
-    await page.locator("button:has-text('Projects')").click();
+  test("can navigate between Programs, Projects, and Activities registers", async ({ page }) => {
+    const nav = page.locator("nav[aria-label='Main Navigation']");
+
+    await nav.locator("a[href='/programs/projects']").click();
+    await expect(page).toHaveURL(/.*\/programs\/projects/);
+    await expect(page.locator(".page-title")).toHaveText("Projects");
     await expect(page.locator("table")).toContainText("Supplementary Feeding Clinic");
 
-    // Switch to Activities
-    await page.locator("button:has-text('Operational Activities')").click();
+    await nav.locator("a[href='/programs/activities']").click();
+    await expect(page).toHaveURL(/.*\/programs\/activities/);
+    await expect(page.locator(".page-title")).toHaveText("Activities");
     await expect(page.locator("table")).toContainText("Community Screenings");
   });
 });
-

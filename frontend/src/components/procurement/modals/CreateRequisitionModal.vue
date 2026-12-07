@@ -103,7 +103,7 @@ function onSubmit() {
         />
       </div>
 
-      <div class="form-row">
+      <div class="grid grid-cols-2 gap-4">
         <div class="form-group">
           <label class="form-label">Currency</label>
           <input
@@ -115,21 +115,23 @@ function onSubmit() {
         </div>
         <div class="form-group">
           <label class="form-label">Estimated Total</label>
-          <div class="static-total font-mono font-bold">
+          <div
+            class="px-3 py-2 bg-muted border border-default rounded-md text-[0.9375rem] text-primary font-mono font-bold"
+          >
             {{ currency }} {{ estimatedTotal.toFixed(2) }}
           </div>
         </div>
       </div>
 
-      <div class="lines-section">
-        <div class="lines-header">
-          <h4>Line Items</h4>
-          <button type="button" class="btn btn-secondary btn-xs" @click="addLine">
+      <div class="border border-default rounded-md p-4 my-4 bg-muted/60">
+        <div class="flex justify-between items-center mb-3">
+          <h4 class="m-0 text-[0.9375rem] font-semibold text-highlighted">Line Items</h4>
+          <button type="button" class="btn btn-secondary btn-sm py-1 px-2 text-xs" @click="addLine">
             + Add Item
           </button>
         </div>
 
-        <div v-for="(line, idx) in lines" :key="idx" class="line-row">
+        <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-center">
           <input
             v-model="line.description"
             type="text"
@@ -163,7 +165,7 @@ function onSubmit() {
           <button
             v-if="lines.length > 1"
             type="button"
-            class="btn-remove"
+            class="bg-transparent border-0 text-error text-base cursor-pointer px-2 py-1 hover:text-error-700"
             @click="removeLine(idx)"
           >
             ✕
@@ -171,7 +173,7 @@ function onSubmit() {
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-group mb-0">
         <label class="form-label">Notes & Justification</label>
         <textarea
           v-model="notes"
@@ -201,79 +203,3 @@ function onSubmit() {
     </template>
   </ModalDialog>
 </template>
-
-<style scoped>
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.static-total {
-  padding: 0.5rem 0.75rem;
-  background-color: #f8fafc;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: 0.9375rem;
-  color: var(--color-primary);
-}
-
-.font-mono {
-  font-family: monospace;
-}
-
-.font-bold {
-  font-weight: 700;
-}
-
-.lines-section {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 1rem;
-  margin: 1rem 0;
-  background-color: #fafbfc;
-}
-
-.lines-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.lines-header h4 {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.line-row {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-  align-items: center;
-}
-
-.flex-2 {
-  flex: 2;
-}
-
-.flex-1 {
-  flex: 1;
-}
-
-.btn-remove {
-  background: transparent;
-  border: none;
-  color: #ef4444;
-  font-size: 1rem;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-}
-
-.btn-xs {
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
-}
-</style>

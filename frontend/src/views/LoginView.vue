@@ -53,28 +53,39 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="login-wrapper">
-    <div class="login-card">
-      <div class="brand-header">
-        <div class="logo-box">
-          <Shield class="logo-svg" :size="28" />
+  <div class="min-h-screen flex items-center justify-center p-6 bg-linear-to-b from-elevated to-accented">
+    <div class="w-full max-w-105 bg-default border border-default rounded-xl shadow-xl px-8 py-10">
+      <div class="text-center mb-8">
+        <div
+          class="size-13 rounded-lg bg-linear-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-inverted mx-auto mb-5 shadow-md"
+        >
+          <Shield :size="28" />
         </div>
-        <h1 class="brand-title">Abren One</h1>
-        <p class="brand-subtitle">Nonprofit Operations & Humanitarian Platform</p>
+        <h1 class="brand-title text-[1.75rem] font-bold tracking-tight text-highlighted mb-1">
+          Abren One
+        </h1>
+        <p class="text-[0.84375rem] text-muted">
+          Nonprofit Operations & Humanitarian Platform
+        </p>
       </div>
 
-      <div v-if="errorMessage" class="error-banner" role="alert">
+      <div
+        v-if="errorMessage"
+        class="error-banner bg-error-50 border border-error-200 text-error-800 rounded-md px-4 py-3 text-[0.84375rem] mb-6"
+        role="alert"
+      >
         {{ errorMessage }}
       </div>
 
-      <form @submit.prevent="onSubmit" class="login-form" novalidate>
+      <form @submit.prevent="onSubmit" class="flex flex-col" novalidate>
         <div class="form-group">
           <label class="form-label" for="username">Username</label>
           <input
             id="username"
             v-model="username"
             type="text"
-            :class="['form-input', { 'input-error': usernameError }]"
+            class="form-input"
+            :class="{ 'border-error!': usernameError }"
             autocomplete="username"
             autofocus
             placeholder="Enter your username"
@@ -82,7 +93,7 @@ async function onSubmit() {
             aria-describedby="username-error"
             @input="usernameError = ''"
           />
-          <span v-if="usernameError" id="username-error" class="field-error" role="alert">
+          <span v-if="usernameError" id="username-error" class="form-error" role="alert">
             {{ usernameError }}
           </span>
         </div>
@@ -93,119 +104,32 @@ async function onSubmit() {
             id="password"
             v-model="password"
             type="password"
-            :class="['form-input', { 'input-error': passwordError }]"
+            class="form-input"
+            :class="{ 'border-error!': passwordError }"
             autocomplete="current-password"
             placeholder="••••••••••••"
             :aria-invalid="!!passwordError"
             aria-describedby="password-error"
             @input="passwordError = ''"
           />
-          <span v-if="passwordError" id="password-error" class="field-error" role="alert">
+          <span v-if="passwordError" id="password-error" class="form-error" role="alert">
             {{ passwordError }}
           </span>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-lg login-btn" :disabled="authStore.isLoading">
+        <button
+          type="submit"
+          class="btn btn-primary btn-lg login-btn w-full mt-2 font-semibold"
+          :disabled="authStore.isLoading"
+        >
           <Lock :size="16" />
           <span>{{ authStore.isLoading ? "Signing in..." : "Sign In to Operations" }}</span>
         </button>
       </form>
 
-      <div class="login-footer">
+      <div class="mt-8 text-center text-xs text-dimmed tracking-wide">
         <span>Protected Multi-Tenant Boundary</span>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-.login-wrapper {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(circle at 50% 30%, #f1f5f9 0%, #e2e8f0 100%);
-  padding: 1.5rem;
-}
-
-.login-card {
-  width: 100%;
-  max-width: 420px;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
-  padding: 2.5rem 2rem;
-}
-
-.brand-header {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.logo-box {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #2563eb, #4f46e5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  margin: 0 auto 1.25rem auto;
-  box-shadow: 0 4px 10px 0 rgb(37 99 235 / 0.28);
-}
-
-.brand-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--color-text);
-  margin-bottom: 0.25rem;
-}
-
-.brand-subtitle {
-  font-size: 0.84375rem;
-  color: var(--color-text-muted);
-}
-
-.error-banner {
-  background-color: var(--color-danger-light);
-  border: 1px solid var(--color-danger-border);
-  color: var(--color-danger-text);
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1rem;
-  font-size: 0.84375rem;
-  margin-bottom: 1.5rem;
-}
-
-.login-form {
-  display: flex;
-  flex-direction: column;
-}
-
-.input-error {
-  border-color: var(--color-danger) !important;
-}
-
-.field-error {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--color-danger);
-  margin-top: 0.35rem;
-}
-
-.login-btn {
-  width: 100%;
-  margin-top: 0.5rem;
-  font-weight: 600;
-}
-
-.login-footer {
-  margin-top: 2rem;
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--color-text-dim);
-  letter-spacing: 0.02em;
-}
-</style>

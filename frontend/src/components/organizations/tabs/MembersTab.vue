@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import type { Member } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 
 const props = defineProps<{
   members: Member[];
@@ -22,9 +23,9 @@ const filteredMembers = computed(() => {
 </script>
 
 <template>
-  <div class="members-tab">
+  <div class="flex flex-col gap-4">
     <div class="toolbar">
-      <div class="search-filters">
+      <div class="search-filters max-w-105">
         <input
           v-model="searchQuery"
           type="search"
@@ -34,7 +35,7 @@ const filteredMembers = computed(() => {
       </div>
     </div>
 
-    <div v-if="filteredMembers.length === 0" class="empty-container">
+    <div v-if="filteredMembers.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Members Found"
         :message="
@@ -59,98 +60,19 @@ const filteredMembers = computed(() => {
           <tr v-for="m in filteredMembers" :key="m.membership_id">
             <td><strong>{{ m.username }}</strong></td>
             <td>{{ m.email || "–" }}</td>
-            <td><span class="role-pill">{{ m.role }}</span></td>
-            <td><span class="badge badge-active">{{ m.status }}</span></td>
+            <td>
+              <span
+                class="role-pill inline-block px-2 py-0.5 bg-elevated rounded-sm text-[0.8125rem] font-semibold text-primary capitalize"
+              >
+                {{ m.role }}
+              </span>
+            </td>
+            <td>
+              <StatusBadge :status="m.status" />
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
   </div>
 </template>
-
-<style scoped>
-.members-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.search-filters {
-  display: flex;
-  gap: 0.75rem;
-  flex: 1;
-  max-width: 420px;
-}
-
-.search-input {
-  width: 100%;
-  padding: 0.55rem 0.85rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: 0.875rem;
-  background-color: var(--color-surface);
-  color: var(--color-text);
-}
-
-.empty-container {
-  padding: 2rem 0;
-}
-
-.table-card {
-  padding: 0;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.data-table th,
-.data-table td {
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.875rem;
-}
-
-.data-table th {
-  background-color: #f8fafc;
-  color: var(--color-text-muted);
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-}
-
-.role-pill {
-  display: inline-block;
-  padding: 0.15rem 0.5rem;
-  background-color: #f1f5f9;
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  text-transform: capitalize;
-}
-
-.badge-active {
-  display: inline-block;
-  padding: 0.15rem 0.5rem;
-  background-color: #dcfce7;
-  color: #166534;
-  border-radius: var(--radius-sm);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-</style>

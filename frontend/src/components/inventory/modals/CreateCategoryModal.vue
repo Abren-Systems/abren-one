@@ -80,7 +80,7 @@ function onSubmit() {
         </select>
       </div>
 
-      <div class="form-group">
+      <div class="form-group mb-0">
         <label class="form-label">Description</label>
         <textarea
           v-model="form.description"
@@ -110,9 +110,3 @@ function onSubmit() {
     </template>
   </ModalDialog>
 </template>
-
-<style scoped>
-.font-mono {
-  font-family: monospace;
-}
-</style>

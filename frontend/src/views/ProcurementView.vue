@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
 import { useProcurement } from "@/composables/useProcurement";
 import { usePermissions } from "@/composables/usePermissions";
 import RequisitionsTab from "@/components/procurement/tabs/RequisitionsTab.vue";
@@ -12,6 +13,40 @@ import RecordGoodsReceiptModal from "@/components/procurement/modals/RecordGoods
 import InspectGoodsReceiptModal from "@/components/procurement/modals/InspectGoodsReceiptModal.vue";
 import CreateVendorModal from "@/components/procurement/CreateVendorModal.vue";
 import type { GoodsReceiptNote, PurchaseOrder } from "@/types/procurement";
+
+type Section = "requisitions" | "orders" | "receipts" | "vendors";
+
+const props = withDefaults(
+  defineProps<{
+    section?: Section;
+  }>(),
+  {
+    section: "requisitions",
+  }
+);
+
+const sectionMeta: Record<Section, { title: string; subtitle: string }> = {
+  requisitions: {
+    title: "Requisitions",
+    subtitle: "Purchase requests and authorization pipeline.",
+  },
+  orders: {
+    title: "Orders",
+    subtitle: "Issued purchase orders and vendor commitments.",
+  },
+  receipts: {
+    title: "Receipts",
+    subtitle: "Goods receipt notes and physical quality inspections.",
+  },
+  vendors: {
+    title: "Vendors",
+    subtitle: "Directory of verified commercial suppliers.",
+  },
+};
+
+const currentMeta = computed(() => sectionMeta[props.section]);
+
+const router = useRouter();
 
 const {
   vendors,
@@ -38,20 +73,13 @@ const {
 
 const { can } = usePermissions();
 
-const activeTab = ref<"requisitions" | "orders" | "receipts" | "vendors">("requisitions");
-
-// Attention panel metrics
 const pendingRequisitions = computed(() =>
   requisitions.value.filter((r) => r.authorization_status === "submitted")
-);
-const openOrders = computed(() =>
-  orders.value.filter((o) => o.status === "issued")
 );
 const uninspectedReceipts = computed(() =>
   goodsReceipts.value.filter((g) => !g.is_fully_inspected)
 );
 
-// Modals
 const isCreatingRequisition = ref(false);
 const isCreatingOrder = ref(false);
 const isRecordingReceipt = ref(false);
@@ -62,7 +90,7 @@ const isCreatingVendor = ref(false);
 function onReceiveDelivery(order: PurchaseOrder) {
   orderForReceipt.value = order;
   isRecordingReceipt.value = true;
-  activeTab.value = "receipts";
+  router.push("/procurement/receipts");
 }
 
 function onInspectGrn(grn: GoodsReceiptNote) {
@@ -125,137 +153,67 @@ async function handleVendorSubmit(payload: unknown) {
 </script>
 
 <template>
-  <div class="procurement-view">
-    <!-- Header -->
-    <header class="page-header">
+  <div class="page-container">
+    <header class="page-header items-center">
       <div>
-        <h1 class="page-title">Procurement & Purchasing</h1>
-        <p class="page-subtitle">
-          Commercial spend controls, supplier orders, and verified three-way goods receipt.
-        </p>
+        <h1 class="page-title">{{ currentMeta.title }}</h1>
+        <p class="page-subtitle">{{ currentMeta.subtitle }}</p>
       </div>
-      <div class="header-actions">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <router-link
+          v-if="pendingRequisitions.length > 0 && section !== 'requisitions'"
+          to="/procurement"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-50 border border-error-200 text-error-800 text-xs font-semibold no-underline"
+        >
+          <span>{{ pendingRequisitions.length }} awaiting approval</span>
+        </router-link>
+        <router-link
+          v-if="uninspectedReceipts.length > 0 && section !== 'receipts'"
+          to="/procurement/receipts"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warning-50 border border-warning-200 text-warning-800 text-xs font-semibold no-underline"
+        >
+          <span>{{ uninspectedReceipts.length }} pending inspection</span>
+        </router-link>
         <button
           v-if="
-            (activeTab === 'requisitions' && can('procurement:create_requisition')) ||
-            (activeTab === 'orders' && can('procurement:create_order')) ||
-            (activeTab === 'vendors' && can('procurement:create_vendor'))
+            (section === 'requisitions' && can('procurement:create_requisition')) ||
+            (section === 'orders' && can('procurement:create_order')) ||
+            (section === 'vendors' && can('procurement:create_vendor'))
           "
+          type="button"
           class="btn btn-primary"
           @click="
-            activeTab === 'requisitions'
+            section === 'requisitions'
               ? (isCreatingRequisition = true)
-              : activeTab === 'orders'
+              : section === 'orders'
               ? (isCreatingOrder = true)
-              : activeTab === 'vendors'
-              ? (isCreatingVendor = true)
-              : (activeTab = 'requisitions')
+              : (isCreatingVendor = true)
           "
         >
           {{
-            activeTab === "requisitions"
+            section === "requisitions"
               ? "+ Raise Requisition"
-              : activeTab === "orders"
+              : section === "orders"
               ? "+ Issue PO"
-              : activeTab === "vendors"
-              ? "+ Register Vendor"
-              : "+ Raise Requisition"
+              : "+ Register Vendor"
           }}
         </button>
       </div>
     </header>
 
-    <!-- Notification Alerts -->
-    <div v-if="errorMessage" class="alert alert-error">
+    <div v-if="errorMessage" class="alert alert-error" role="alert">
       <span>⚠️</span>
-      <div>{{ errorMessage }}</div>
-      <button class="close-btn" @click="clearMessages">✕</button>
+      <div class="flex-1">{{ errorMessage }}</div>
+      <button type="button" class="alert-close" @click="clearMessages">✕</button>
     </div>
-    <div v-if="successMessage" class="alert alert-success">
+    <div v-if="successMessage" class="alert alert-success" role="status">
       <span>✅</span>
-      <div>{{ successMessage }}</div>
-      <button class="close-btn" @click="clearMessages">✕</button>
+      <div class="flex-1">{{ successMessage }}</div>
+      <button type="button" class="alert-close" @click="clearMessages">✕</button>
     </div>
 
-    <!-- Attention Panel -->
-    <section class="attention-panel" aria-label="Actionable Metrics">
-      <div
-        class="stat-card"
-        :class="{ 'stat-urgent': pendingRequisitions.length > 0 }"
-        @click="activeTab = 'requisitions'"
-      >
-        <div class="stat-number">{{ pendingRequisitions.length }}</div>
-        <div class="stat-meta">
-          <div class="stat-title">Requisitions Awaiting Approval</div>
-          <div class="stat-desc">Click to review authorization pipeline</div>
-        </div>
-      </div>
-      <div
-        class="stat-card"
-        :class="{ 'stat-active': openOrders.length > 0 }"
-        @click="activeTab = 'orders'"
-      >
-        <div class="stat-number">{{ openOrders.length }}</div>
-        <div class="stat-meta">
-          <div class="stat-title">Open Purchase Orders</div>
-          <div class="stat-desc">Issued to vendors, awaiting delivery</div>
-        </div>
-      </div>
-      <div
-        class="stat-card"
-        :class="{ 'stat-warning': uninspectedReceipts.length > 0 }"
-        @click="activeTab = 'receipts'"
-      >
-        <div class="stat-number">{{ uninspectedReceipts.length }}</div>
-        <div class="stat-meta">
-          <div class="stat-title">Deliveries Needing Inspection</div>
-          <div class="stat-desc">GRNs pending physical verification</div>
-        </div>
-      </div>
-      <div class="stat-card" @click="activeTab = 'vendors'">
-        <div class="stat-number">{{ vendors.length }}</div>
-        <div class="stat-meta">
-          <div class="stat-title">Active Suppliers</div>
-          <div class="stat-desc">Directory of verified commercial partners</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Navigation Tabs -->
-    <nav class="tabs-nav" aria-label="Procurement Sections">
-      <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'requisitions' }"
-        @click="activeTab = 'requisitions'"
-      >
-        Requisitions ({{ requisitions.length }})
-      </button>
-      <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'orders' }"
-        @click="activeTab = 'orders'"
-      >
-        Purchasing & Orders ({{ orders.length }})
-      </button>
-      <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'receipts' }"
-        @click="activeTab = 'receipts'"
-      >
-        Goods Receipts ({{ goodsReceipts.length }})
-      </button>
-      <button
-        class="tab-btn"
-        :class="{ active: activeTab === 'vendors' }"
-        @click="activeTab = 'vendors'"
-      >
-        Suppliers & Directory ({{ vendors.length }})
-      </button>
-    </nav>
-
-    <!-- Tab Panels -->
     <RequisitionsTab
-      v-if="activeTab === 'requisitions'"
+      v-if="section === 'requisitions'"
       :requisitions="requisitions"
       :selected-requisition="selectedRequisition"
       :selected-fulfillment="null"
@@ -267,7 +225,7 @@ async function handleVendorSubmit(payload: unknown) {
     />
 
     <PurchaseOrdersTab
-      v-else-if="activeTab === 'orders'"
+      v-else-if="section === 'orders'"
       :purchase-orders="orders"
       :selected-order="selectedOrder"
       @create-order="isCreatingOrder = true"
@@ -279,18 +237,17 @@ async function handleVendorSubmit(payload: unknown) {
     />
 
     <GoodsReceiptsTab
-      v-else-if="activeTab === 'receipts'"
+      v-else-if="section === 'receipts'"
       :goods-receipts="goodsReceipts"
       @inspect-grn="onInspectGrn"
     />
 
     <VendorsTab
-      v-else-if="activeTab === 'vendors'"
+      v-else-if="section === 'vendors'"
       :vendors="vendors"
       @create-vendor="isCreatingVendor = true"
     />
 
-    <!-- Modals -->
     <CreateRequisitionModal
       :show="isCreatingRequisition"
       :is-loading="isLoading"
@@ -331,152 +288,3 @@ async function handleVendorSubmit(payload: unknown) {
     />
   </div>
 </template>
-
-<style scoped>
-.procurement-view {
-  padding: 1.5rem;
-  max-width: 1300px;
-  margin: 0 auto;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-}
-
-.page-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0 0 0.25rem 0;
-}
-
-.page-subtitle {
-  color: var(--color-text-muted);
-  font-size: 0.9375rem;
-  margin: 0;
-}
-
-.attention-panel {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.stat-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem;
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
-}
-
-.stat-number {
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--color-text);
-}
-
-.stat-title {
-  font-weight: 600;
-  font-size: 0.9375rem;
-  color: var(--color-text);
-}
-
-.stat-desc {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-
-.stat-urgent {
-  border-left: 4px solid #ef4444;
-}
-
-.stat-urgent .stat-number {
-  color: #ef4444;
-}
-
-.stat-active {
-  border-left: 4px solid var(--color-primary);
-}
-
-.stat-active .stat-number {
-  color: var(--color-primary);
-}
-
-.stat-warning {
-  border-left: 4px solid #f59e0b;
-}
-
-.stat-warning .stat-number {
-  color: #f59e0b;
-}
-
-.tabs-nav {
-  display: flex;
-  border-bottom: 1px solid var(--color-border);
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.tab-btn {
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  padding: 0.75rem 1.25rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.tab-btn.active {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-  font-weight: 600;
-}
-
-.alert {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1.25rem;
-  border-radius: var(--radius-md);
-  margin-bottom: 1.25rem;
-  font-size: 0.875rem;
-}
-
-.alert-error {
-  background-color: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.alert-success {
-  background-color: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.close-btn {
-  margin-left: auto;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-  font-size: 1rem;
-}
-</style>

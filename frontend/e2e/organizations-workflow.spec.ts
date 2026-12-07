@@ -8,14 +8,14 @@ test.describe("Organizational Structure & Members Workflow", () => {
   });
 
   test("displays branches list and registers an operational branch", async ({ page }) => {
-    await expect(page.locator(".page-title")).toHaveText("Organizational Structure & Members");
-    await expect(page.locator("role=tab[name*='Branches']")).toBeVisible();
-    await expect(page.locator("role=tab[name*='Departments']")).toBeVisible();
-    await expect(page.locator("role=tab[name*='Members']")).toBeVisible();
+    await expect(page.locator(".page-title")).toHaveText("Branches");
+    const nav = page.locator("nav[aria-label='Main Navigation']");
+    await expect(nav.locator("a[href='/organizations']")).toBeVisible();
+    await expect(nav.locator("a[href='/organizations/departments']")).toBeVisible();
+    await expect(nav.locator("a[href='/organizations/members']")).toBeVisible();
 
     await expect(page.locator("table")).toContainText("Country Headquarters");
 
-    // Open Add Branch modal
     await page.locator("button:has-text('+ Add Branch')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
@@ -33,11 +33,11 @@ test.describe("Organizational Structure & Members Workflow", () => {
     await expect(page.locator("table")).toContainText("Northern Field Base");
   });
 
-  test("creates a functional department under Departments tab", async ({ page }) => {
-    await page.locator("role=tab[name*='Departments']").click();
+  test("creates a functional department under Departments register", async ({ page }) => {
+    await page.locator("nav[aria-label='Main Navigation'] a[href='/organizations/departments']").click();
+    await expect(page.locator(".page-title")).toHaveText("Departments");
     await expect(page.locator("table")).toContainText("Programs & Operations");
 
-    // Open Add Department modal
     await page.locator("button:has-text('+ Add Department')").first().click();
     const modal = page.locator("dialog[open]");
     await expect(modal).toBeVisible();
@@ -55,8 +55,9 @@ test.describe("Organizational Structure & Members Workflow", () => {
     await expect(page.locator("table")).toContainText("Logistics & Fleet");
   });
 
-  test("views team memberships and role pills under Members tab", async ({ page }) => {
-    await page.locator("role=tab[name*='Members']").click();
+  test("views team memberships and role pills under Members register", async ({ page }) => {
+    await page.locator("nav[aria-label='Main Navigation'] a[href='/organizations/members']").click();
+    await expect(page.locator(".page-title")).toHaveText("Members");
     await expect(page.locator("table")).toContainText("admin");
     await expect(page.locator("table")).toContainText("admin@abren.org");
     await expect(page.locator(".role-pill")).toHaveText("owner");
