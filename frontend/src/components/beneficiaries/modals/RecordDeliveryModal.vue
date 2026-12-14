@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import type { ApiSchema } from "@/types/api";
 import type { Beneficiary, RecordDeliveryPayload } from "@/types/beneficiary";
+import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -24,6 +26,21 @@ const deliveryDate = ref(new Date().toISOString().split("T")[0]);
 const quantity = ref("1.00");
 const unit = ref("kits");
 const notes = ref("");
+
+const beneficiaryOptions = computed<LookupOption[]>(() =>
+  props.beneficiaries.map((b) => ({
+    value: b.id,
+    label: `${b.display_name} (${b.beneficiary_type} - ${b.vulnerability_level})`,
+  }))
+);
+
+async function searchBeneficiaries(search: string): Promise<LookupOption[]> {
+  const res = await beneficiariesApi.getBeneficiaries({ search, limit: 50 });
+  return res.results.map((b) => ({
+    value: b.id,
+    label: `${b.display_name} (${b.beneficiary_type} - ${b.vulnerability_level})`,
+  }));
+}
 
 watch(
   () => props.open,
@@ -58,18 +75,16 @@ function handleSubmit() {
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="del-ben">Recipient Beneficiary *</label>
-        <select
+        <AsyncLookupSelect
           id="del-ben"
           v-model="beneficiaryId"
-          class="form-select"
-          :class="{ 'border-error!': fieldErrors?.beneficiary_id }"
+          :options="beneficiaryOptions"
+          :fetch-options="searchBeneficiaries"
+          placeholder="Select Recipient"
+          search-placeholder="Search beneficiaries by name or ID..."
+          :invalid="Boolean(fieldErrors?.beneficiary_id)"
           required
-        >
-          <option value="" disabled>Select Recipient</option>
-          <option v-for="b in beneficiaries" :key="b.id" :value="b.id">
-            {{ b.display_name }} ({{ b.beneficiary_type }} - {{ b.vulnerability_level }})
-          </option>
-        </select>
+        />
         <FormFieldError :error="fieldErrors?.beneficiary_id" />
       </div>
 

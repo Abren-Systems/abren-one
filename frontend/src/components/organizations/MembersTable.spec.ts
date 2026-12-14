@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { createPinia, setActivePinia, type Pinia } from "pinia";
 import MembersTable from "./MembersTable.vue";
 import { useTenantStore } from "@/stores/tenant";
 import { useAuthStore } from "@/stores/auth";
@@ -37,8 +37,11 @@ const mockMembers: Member[] = [
 ];
 
 describe("MembersTable", () => {
+  let pinia: Pinia;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
   });
 
   function setupOwner() {
@@ -70,6 +73,7 @@ describe("MembersTable", () => {
     setupOwner();
     const wrapper = mount(MembersTable, {
       props: { members: mockMembers },
+      global: { plugins: [pinia] },
     });
 
     expect(wrapper.text()).toContain("+ New Member");
@@ -106,6 +110,7 @@ describe("MembersTable", () => {
 
     const wrapper = mount(MembersTable, {
       props: { members: mockMembers },
+      global: { plugins: [pinia] },
     });
 
     expect(wrapper.text()).not.toContain("+ New Member");

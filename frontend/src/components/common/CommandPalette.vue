@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { computed, inject, nextTick, ref, watch } from "vue";
+import { routerKey } from "vue-router";
 import { ArrowRight, Search } from "lucide-vue-next";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 
@@ -46,7 +46,7 @@ const emit = defineEmits<{
   (e: "close"): void;
 }>();
 
-const router = useRouter();
+const router = inject(routerKey, null);
 const query = ref("");
 const activeIndex = ref(0);
 const inputRef = ref<HTMLInputElement | null>(null);

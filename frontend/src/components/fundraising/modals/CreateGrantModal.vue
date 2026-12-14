@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { fundraisingApi } from "@/api/modules/fundraising";
 import type { CreateGrantPayload, Donor } from "@/types/fundraising";
+import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -24,6 +26,21 @@ const totalAmount = ref("");
 const currency = ref("USD");
 const startDate = ref(new Date().toISOString().split("T")[0]);
 const endDate = ref("");
+
+const donorOptions = computed<LookupOption[]>(() =>
+  props.donors.map((d) => ({
+    value: d.id,
+    label: `${d.name} (${d.donor_type})`,
+  }))
+);
+
+async function searchDonors(search: string): Promise<LookupOption[]> {
+  const res = await fundraisingApi.getDonors({ search, limit: 50 });
+  return res.results.map((d) => ({
+    value: d.id,
+    label: `${d.name} (${d.donor_type})`,
+  }));
+}
 
 watch(
   () => props.open,
@@ -62,18 +79,16 @@ function handleSubmit() {
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="grant-donor">Donor *</label>
-        <select
+        <AsyncLookupSelect
           id="grant-donor"
           v-model="donorId"
-          class="form-select"
-          :class="{ 'border-error!': fieldErrors?.donor_id }"
+          :options="donorOptions"
+          :fetch-options="searchDonors"
+          placeholder="Select Donor"
+          search-placeholder="Search donors..."
+          :invalid="Boolean(fieldErrors?.donor_id)"
           required
-        >
-          <option value="" disabled>Select Donor</option>
-          <option v-for="d in donors" :key="d.id" :value="d.id">
-            {{ d.name }} ({{ d.donor_type }})
-          </option>
-        </select>
+        />
         <FormFieldError :error="fieldErrors?.donor_id" />
       </div>
 

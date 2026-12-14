@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { inventoryApi } from "@/api/modules/inventory";
+import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 import type { ItemSummary, WarehouseSummary } from "@/types/inventory";
@@ -21,6 +23,21 @@ const props = defineProps<{
   errorMessage?: string | null;
   fieldErrors?: Record<string, string>;
 }>();
+
+const itemOptions = computed<LookupOption[]>(() =>
+  props.items.map((item) => ({
+    value: item.id,
+    label: `${item.name} (${item.item_code})`,
+  }))
+);
+
+async function searchItems(search: string): Promise<LookupOption[]> {
+  const res = await inventoryApi.getItems({ search, limit: 50 });
+  return res.results.map((item) => ({
+    value: item.id,
+    label: `${item.name} (${item.item_code})`,
+  }));
+}
 
 const emit = defineEmits<{
   (e: "close"): void;
@@ -382,17 +399,15 @@ function onSubmit() {
 
         <div v-for="(line, idx) in lines" :key="idx" class="flex gap-2 mb-2 items-start">
           <div class="flex-2">
-            <select
+            <AsyncLookupSelect
               v-model="line.item_id"
+              :options="itemOptions"
+              :fetch-options="searchItems"
+              placeholder="Select Item"
+              search-placeholder="Search items by code or name..."
+              :invalid="Boolean(fieldErrors?.[`lines[${idx}].item_id`])"
               required
-              class="form-select"
-              :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].item_id`] }"
-            >
-              <option value="" disabled>Select Item</option>
-              <option v-for="item in items" :key="item.id" :value="item.id">
-                {{ item.name }} ({{ item.item_code }})
-              </option>
-            </select>
+            />
             <FormFieldError :error="fieldErrors?.[`lines[${idx}].item_id`]" />
           </div>
 

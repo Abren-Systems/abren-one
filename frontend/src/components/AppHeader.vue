@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, inject, onBeforeUnmount, onMounted, ref } from "vue";
+import { routeLocationKey, routerKey } from "vue-router";
 import { Building2, LogOut, ChevronDown, ChevronRight, Menu, Search, Shield } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import { useTenantStore } from "@/stores/tenant";
@@ -17,8 +17,8 @@ const emit = defineEmits<{
 const authStore = useAuthStore();
 const tenantStore = useTenantStore();
 const toastStore = useToastStore();
-const route = useRoute();
-const router = useRouter();
+const route = inject(routeLocationKey, null);
+const router = inject(routerKey, null);
 
 const showQuickJump = ref(false);
 
@@ -66,7 +66,7 @@ const currentRole = computed(() => {
 
 async function handleLogout() {
   await authStore.logout();
-  router.push({ name: "login" });
+  router?.push({ name: "login" });
 }
 
 function onOrgChange(event: Event) {

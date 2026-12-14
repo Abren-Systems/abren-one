@@ -1,5 +1,5 @@
-import { computed } from "vue";
-import { getActivePinia } from "pinia";
+import { computed, getCurrentInstance } from "vue";
+import { getActivePinia, type Pinia } from "pinia";
 import { useTenantStore } from "@/stores/tenant";
 import type { UserOrganization } from "@/types/organization";
 
@@ -127,8 +127,11 @@ export const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
 // ─── Composable ─────────────────────────────────────────────────────────────
 
 export function usePermissions() {
-  const pinia = getActivePinia();
-  const tenantStore = pinia ? useTenantStore() : null;
+  const instance = getCurrentInstance();
+  const pinia: Pinia | null = instance
+    ? ((instance.appContext.config.globalProperties.$pinia as Pinia | undefined) ?? null)
+    : (getActivePinia() ?? null);
+  const tenantStore = pinia ? useTenantStore(pinia) : null;
 
   const role = computed<TenantRole | null>(() => tenantStore?.currentOrganization?.role ?? null);
 

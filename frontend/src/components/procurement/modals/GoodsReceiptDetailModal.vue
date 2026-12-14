@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { computed, inject } from "vue";
+import { routerKey } from "vue-router";
 import type { GoodsReceiptNote } from "@/types/procurement";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -18,7 +18,7 @@ const emit = defineEmits<{
   (e: "inspect", grn: GoodsReceiptNote): void;
 }>();
 
-const router = useRouter();
+const router = inject(routerKey, null);
 const { can } = usePermissions();
 
 const inspectionStatus = computed(() => {

@@ -64,7 +64,7 @@ useServerFilters<ListMembersParams>({
 
 const { can } = usePermissions();
 const pinia = getActivePinia();
-const authStore = pinia ? useAuthStore() : null;
+const authStore = pinia ? useAuthStore(pinia) : null;
 
 function isSelf(m: Member): boolean {
   return Boolean(authStore?.user?.id && authStore.user.id === m.user_id);

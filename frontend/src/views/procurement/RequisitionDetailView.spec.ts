@@ -20,8 +20,11 @@ describe("RequisitionDetailView", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -126,7 +129,7 @@ describe("RequisitionDetailView", () => {
 
     const wrapper = mount(RequisitionDetailView, {
       global: {
-        plugins: [router],
+        plugins: [pinia, router],
       },
     });
 

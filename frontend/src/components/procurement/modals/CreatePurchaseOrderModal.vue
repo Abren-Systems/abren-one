@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { procurementApi } from "@/api/modules/procurement";
+import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 import type { PurchaseRequisition, Vendor } from "@/types/procurement";
@@ -94,6 +96,20 @@ function onSubmit() {
     })),
   });
 }
+const vendorOptions = computed<LookupOption[]>(() =>
+  props.vendors.map((v) => ({
+    value: v.id,
+    label: `${v.name} (${v.default_currency})`,
+  }))
+);
+
+async function searchVendors(search: string): Promise<LookupOption[]> {
+  const res = await procurementApi.getVendors({ search, limit: 50 });
+  return res.results.map((v) => ({
+    value: v.id,
+    label: `${v.name} (${v.default_currency})`,
+  }));
+}
 </script>
 
 <template>
@@ -108,17 +124,15 @@ function onSubmit() {
       <div class="form-row">
         <div class="form-group flex-2 min-w-50">
           <label class="form-label">Supplier / Vendor</label>
-          <select
+          <AsyncLookupSelect
             v-model="vendorId"
+            :options="vendorOptions"
+            :fetch-options="searchVendors"
+            placeholder="Select supplier"
+            search-placeholder="Search vendors..."
+            :invalid="Boolean(fieldErrors?.vendor_id)"
             required
-            class="form-select"
-            :class="{ 'border-error!': fieldErrors?.vendor_id }"
-          >
-            <option value="" disabled>Select supplier</option>
-            <option v-for="v in vendors" :key="v.id" :value="v.id">
-              {{ v.name }} ({{ v.default_currency }})
-            </option>
-          </select>
+          />
           <FormFieldError :error="fieldErrors?.vendor_id" />
         </div>
         <div class="form-group flex-1 min-w-45">

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
+import { createPinia, setActivePinia, type Pinia } from "pinia";
 import GoodsReceiptDetailModal from "./GoodsReceiptDetailModal.vue";
 import { useTenantStore } from "@/stores/tenant";
 import type { GoodsReceiptNote } from "@/types/procurement";
@@ -46,8 +46,11 @@ describe("GoodsReceiptDetailModal", () => {
     }
   });
 
+  let pinia: Pinia;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
   });
 
   it("renders receipt metadata, line items, and Inspect action when pending", async () => {
@@ -66,6 +69,7 @@ describe("GoodsReceiptDetailModal", () => {
 
     const wrapper = mount(GoodsReceiptDetailModal, {
       props: { show: true, grn: mockGrn },
+      global: { plugins: [pinia] },
     });
 
     expect(wrapper.text()).toContain("Receipt GRN-2026-001");

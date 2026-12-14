@@ -8,6 +8,8 @@ describe("Router navigation guards", () => {
   beforeEach(async () => {
     setActivePinia(createPinia());
     vi.restoreAllMocks();
+    const authStore = useAuthStore();
+    vi.spyOn(authStore, "fetchCurrentUser").mockResolvedValue();
     await router.push("/login");
   });
 

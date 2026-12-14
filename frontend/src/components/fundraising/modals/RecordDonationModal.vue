@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { fundraisingApi } from "@/api/modules/fundraising";
 import type { Donor, Grant, RecordDonationPayload } from "@/types/fundraising";
+import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -24,6 +26,21 @@ const currency = ref("USD");
 const paymentMethod = ref("bank_transfer");
 const reference = ref("");
 const grantId = ref("");
+
+const donorOptions = computed<LookupOption[]>(() =>
+  props.donors.map((d) => ({
+    value: d.id,
+    label: `${d.name} (${d.donor_type})`,
+  }))
+);
+
+async function searchDonors(search: string): Promise<LookupOption[]> {
+  const res = await fundraisingApi.getDonors({ search, limit: 50 });
+  return res.results.map((d) => ({
+    value: d.id,
+    label: `${d.name} (${d.donor_type})`,
+  }));
+}
 
 watch(
   () => props.open,
@@ -58,18 +75,16 @@ function handleSubmit() {
     <form @submit.prevent="handleSubmit" class="modal-form">
       <div class="form-group mb-0">
         <label class="form-label" for="don-donor">Donor *</label>
-        <select
+        <AsyncLookupSelect
           id="don-donor"
           v-model="donorId"
-          class="form-select"
-          :class="{ 'border-error!': fieldErrors?.donor_id }"
+          :options="donorOptions"
+          :fetch-options="searchDonors"
+          placeholder="Select Donor"
+          search-placeholder="Search donors..."
+          :invalid="Boolean(fieldErrors?.donor_id)"
           required
-        >
-          <option value="" disabled>Select Donor</option>
-          <option v-for="d in donors" :key="d.id" :value="d.id">
-            {{ d.name }} ({{ d.donor_type }})
-          </option>
-        </select>
+        />
         <FormFieldError :error="fieldErrors?.donor_id" />
       </div>
 
