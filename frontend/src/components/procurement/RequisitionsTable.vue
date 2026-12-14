@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRouter } from "vue-router";
-import { ArrowUpRight, Search } from "lucide-vue-next";
+import { ArrowUpRight, Search } from "@lucide/vue";
 import type { ListRequisitionsParams } from "@/api/modules/procurement";
 import type { PurchaseRequisition } from "@/types/procurement";
 import { usePermissions } from "@/composables/usePermissions";

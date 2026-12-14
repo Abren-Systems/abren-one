@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRouter } from "vue-router";
-import { Search, ArrowUpRight } from "lucide-vue-next";
+import { Search, ArrowUpRight } from "@lucide/vue";
 import type { ListGrantsParams } from "@/api/modules/fundraising";
 import type { Grant } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";

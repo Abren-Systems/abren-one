@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import { Shield, Lock, Eye, EyeOff } from "lucide-vue-next";
+import { Shield, Lock, Eye, EyeOff } from "@lucide/vue";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 import { parseApiError } from "@/api/client";

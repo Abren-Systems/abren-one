@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Search } from "lucide-vue-next";
+import { Search } from "@lucide/vue";
 import type { ListDonorsParams } from "@/api/modules/fundraising";
 import type { Donor } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";

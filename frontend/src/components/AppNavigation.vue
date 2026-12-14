@@ -33,7 +33,7 @@ import {
   PanelLeftOpen,
   Shield,
   X,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 
 const props = withDefaults(
   defineProps<{

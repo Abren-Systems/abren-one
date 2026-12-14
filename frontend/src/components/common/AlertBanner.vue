@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, CheckCircle2, X } from "lucide-vue-next";
+import { AlertCircle, CheckCircle2, X } from "@lucide/vue";
 
 defineProps<{
   type: "error" | "success";

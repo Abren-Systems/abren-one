@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref, watch } from "vue";
 import { routerKey } from "vue-router";
-import { ArrowRight, Search } from "lucide-vue-next";
+import { ArrowRight, Search } from "@lucide/vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 
 interface DestinationItem {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from "lucide-vue-next";
+import { ArrowLeft } from "@lucide/vue";
 import AlertBanner from "@/components/common/AlertBanner.vue";
 import SkeletonLoader from "@/components/common/SkeletonLoader.vue";
 

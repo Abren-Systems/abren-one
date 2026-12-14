@@ -40,7 +40,7 @@ echo "==> 11. Frontend build"
 (cd frontend && pnpm run build)
 
 echo "==> 12. Frontend E2E tests"
-(cd frontend && pnpm run test:e2e)
+(cd frontend && PLAYWRIGHT_PORT="${PLAYWRIGHT_PORT:-15174}" pnpm run test:e2e)
 
 echo "==> 13. Live-backend E2E smoke tests"
 ./scripts/run_live_e2e.sh

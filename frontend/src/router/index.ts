@@ -232,7 +232,7 @@ const router = createRouter({
   ],
 });
 
-router.beforeEach(async (to, _from, next) => {
+router.beforeEach(async (to) => {
   const authStore = useAuthStore();
   const tenantStore = useTenantStore();
 
@@ -242,21 +242,17 @@ router.beforeEach(async (to, _from, next) => {
   }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    next({ name: "login" });
-    return;
+    return { name: "login" };
   }
 
   if (to.meta.requiresGuest && authStore.isAuthenticated) {
-    next({ name: "dashboard" });
-    return;
+    return { name: "dashboard" };
   }
 
   // Load organizations if user is authenticated and none loaded
   if (authStore.isAuthenticated && tenantStore.organizations.length === 0) {
     await tenantStore.loadOrganizations();
   }
-
-  next();
 });
 
 export default router;

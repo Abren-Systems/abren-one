@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 import { routerKey } from "vue-router";
-import { Search, ArrowUpRight } from "lucide-vue-next";
+import { Search, ArrowUpRight } from "@lucide/vue";
 import type { ListProgramsParams } from "@/api/modules/programs";
 import type { Program } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";

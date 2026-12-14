@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FolderOpen } from "lucide-vue-next";
+import { FolderOpen } from "@lucide/vue";
 
 defineProps<{
   title: string;

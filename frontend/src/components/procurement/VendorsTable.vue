@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Search } from "lucide-vue-next";
+import { Search } from "@lucide/vue";
 import type { ListVendorsParams } from "@/api/modules/procurement";
 import type { Vendor } from "@/types/procurement";
 import EmptyState from "@/components/common/EmptyState.vue";

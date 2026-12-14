@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, AlertTriangle } from "lucide-vue-next";
+import { CheckCircle2, AlertTriangle } from "@lucide/vue";
 import type { TrialBalance } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 

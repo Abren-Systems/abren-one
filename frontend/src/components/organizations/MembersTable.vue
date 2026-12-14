@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { getActivePinia } from "pinia";
-import { Search } from "lucide-vue-next";
+import { Search } from "@lucide/vue";
 import type { ListMembersParams } from "@/api/modules/organizations";
 import type { Member } from "@/types/organization";
 import EmptyState from "@/components/common/EmptyState.vue";

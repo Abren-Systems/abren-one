@@ -14,7 +14,7 @@ import {
   ClipboardCheck,
   Clock,
   PackageCheck,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import { useTenantStore } from "@/stores/tenant";
 import { programsApi } from "@/api/modules/programs";
 import { beneficiariesApi } from "@/api/modules/beneficiaries";

@@ -9,7 +9,7 @@ import {
   PackageMinus,
   SlidersHorizontal,
   Trash2,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import type { ListLedgerEntriesParams } from "@/api/modules/inventory";
 import type { StockLedgerEntry, WarehouseSummary } from "@/types/inventory";
 import EmptyState from "@/components/common/EmptyState.vue";

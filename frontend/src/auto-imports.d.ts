@@ -8,19 +8,19 @@
 // biome-ignore lint: disable
 export {}
 declare global {
-  const defineLocale: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/defineLocale').defineLocale
-  const defineShortcuts: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/defineShortcuts').defineShortcuts
-  const extendLocale: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/defineLocale').extendLocale
-  const extractShortcuts: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/defineShortcuts').extractShortcuts
-  const useAppConfig: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/vue/composables/useAppConfig.js').useAppConfig
-  const useContentSearch: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useContentSearch').useContentSearch
-  const useFileUpload: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useFileUpload').useFileUpload
-  const useFormField: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useFormField').useFormField
-  const useKbd: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useKbd').useKbd
-  const useOverlay: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useOverlay').useOverlay
-  const useResizable: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useResizable').useResizable
-  const useScrollShadow: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useScrollShadow').useScrollShadow
-  const useScrollspy: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useScrollspy').useScrollspy
-  const useToast: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useToast').useToast
-  const useTour: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.1_0fad1c477156b6c70c0483547cc5cb46/node_modules/@nuxt/ui/dist/runtime/composables/useTour').useTour
+  const defineLocale: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/defineLocale').defineLocale
+  const defineShortcuts: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/defineShortcuts').defineShortcuts
+  const extendLocale: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/defineLocale').extendLocale
+  const extractShortcuts: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/defineShortcuts').extractShortcuts
+  const useAppConfig: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/vue/composables/useAppConfig.js').useAppConfig
+  const useContentSearch: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useContentSearch').useContentSearch
+  const useFileUpload: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useFileUpload').useFileUpload
+  const useFormField: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useFormField').useFormField
+  const useKbd: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useKbd').useKbd
+  const useOverlay: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useOverlay').useOverlay
+  const useResizable: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useResizable').useResizable
+  const useScrollShadow: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useScrollShadow').useScrollShadow
+  const useScrollspy: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useScrollspy').useScrollspy
+  const useToast: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useToast').useToast
+  const useTour: typeof import('../node_modules/.pnpm/@nuxt+ui@4.13.2_9282e89284eb7626fde832ac6ee1aeb9/node_modules/@nuxt/ui/dist/runtime/composables/useTour').useTour
 }

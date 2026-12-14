@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Search } from "lucide-vue-next";
+import { Search } from "@lucide/vue";
 import type { ListAccountsParams } from "@/api/modules/finance";
 import type { Account } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";

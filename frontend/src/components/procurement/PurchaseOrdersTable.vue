@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRouter } from "vue-router";
-import { ArrowUpRight, Search } from "lucide-vue-next";
+import { ArrowUpRight, Search } from "@lucide/vue";
 import type { ListOrdersParams } from "@/api/modules/procurement";
 import type { PurchaseOrder } from "@/types/procurement";
 import EmptyState from "@/components/common/EmptyState.vue";

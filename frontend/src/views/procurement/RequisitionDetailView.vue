@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ArrowUpRight } from "lucide-vue-next";
+import { ArrowUpRight } from "@lucide/vue";
 import { parseApiError } from "@/api/client";
 import { procurementApi } from "@/api/modules/procurement";
 import { usePermissions } from "@/composables/usePermissions";

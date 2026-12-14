@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Search } from "lucide-vue-next";
+import { Search } from "@lucide/vue";
 import type { ListActivitiesParams } from "@/api/modules/programs";
 import type { Activity, Project } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";

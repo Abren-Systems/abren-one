@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref } from "vue";
 import { routeLocationKey, routerKey } from "vue-router";
-import { Building2, LogOut, ChevronDown, ChevronRight, Menu, Search, Shield } from "lucide-vue-next";
+import { Building2, LogOut, ChevronDown, ChevronRight, Menu, Search, Shield } from "@lucide/vue";
 import { useAuthStore } from "@/stores/auth";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
