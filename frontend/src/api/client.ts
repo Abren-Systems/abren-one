@@ -22,7 +22,7 @@ export function getActiveOrganizationId(): string | null {
   return activeOrganizationId;
 }
 
-export function buildQueryString(params?: Record<string, any>): string {
+export function buildQueryString(params?: object): string {
   if (!params) return "";
   const searchParams = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -40,23 +40,31 @@ export interface ApiErrorDetail {
   code: string;
 }
 
-function extractErrorCode(data: any): string | null {
-  if (data && typeof data === "object" && typeof data.code === "string") {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function extractErrorCode(data: unknown): string | null {
+  if (isRecord(data) && typeof data.code === "string") {
     return data.code;
   }
   return null;
 }
 
-function extractErrorDetails(data: any): ApiErrorDetail[] {
-  if (!data || typeof data !== "object") return [];
+function extractErrorDetails(data: unknown): ApiErrorDetail[] {
+  if (!isRecord(data)) return [];
   if (Array.isArray(data.details)) {
-    return data.details
-      .filter((item: any) => item && typeof item === "object" && typeof item.message === "string")
-      .map((item: any) => ({
-        field: typeof item.field === "string" ? item.field : "non_field_errors",
-        message: item.message,
-        code: typeof item.code === "string" ? item.code : "invalid",
-      }));
+    const details: ApiErrorDetail[] = [];
+    for (const item of data.details) {
+      if (isRecord(item) && typeof item.message === "string") {
+        details.push({
+          field: typeof item.field === "string" ? item.field : "non_field_errors",
+          message: item.message,
+          code: typeof item.code === "string" ? item.code : "invalid",
+        });
+      }
+    }
+    return details;
   }
 
   const fallback: ApiErrorDetail[] = [];
@@ -71,10 +79,10 @@ function extractErrorDetails(data: any): ApiErrorDetail[] {
   return fallback;
 }
 
-function extractErrorMessage(data: any, status: number): string {
+function extractErrorMessage(data: unknown, status: number): string {
   if (!data) return `API Error ${status}`;
   if (typeof data === "string") return data;
-  if (typeof data === "object") {
+  if (isRecord(data)) {
     if (typeof data.message === "string") return data.message;
     if (typeof data.detail === "string") return data.detail;
     if (typeof data.error === "string") return data.error;
@@ -97,7 +105,7 @@ export class ApiError extends Error {
 
   constructor(
     public status: number,
-    public data: any,
+    public data: unknown,
     message?: string
   ) {
     super(message || extractErrorMessage(data, status));
@@ -203,7 +211,7 @@ export const api = {
     return request<T>(endpoint, { method: "GET", headers });
   },
 
-  post<T>(endpoint: string, body?: any, headers?: HeadersInit): Promise<T> {
+  post<T>(endpoint: string, body?: unknown, headers?: HeadersInit): Promise<T> {
     return request<T>(endpoint, {
       method: "POST",
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -211,7 +219,15 @@ export const api = {
     });
   },
 
-  patch<T>(endpoint: string, body?: any, headers?: HeadersInit): Promise<T> {
+  put<T>(endpoint: string, body?: unknown, headers?: HeadersInit): Promise<T> {
+    return request<T>(endpoint, {
+      method: "PUT",
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers,
+    });
+  },
+
+  patch<T>(endpoint: string, body?: unknown, headers?: HeadersInit): Promise<T> {
     return request<T>(endpoint, {
       method: "PATCH",
       body: body !== undefined ? JSON.stringify(body) : undefined,

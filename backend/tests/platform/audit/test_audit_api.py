@@ -125,3 +125,83 @@ class TestAuditEventsAPI:
         assert res_page.data["limit"] == 1
         assert res_page.data["offset"] == 1
         assert len(res_page.data["results"]) == 1
+
+    def test_runtime_denials_record_security_audit_events(self) -> None:
+        from abren_one.platform.audit.models import AuditEvent
+
+        # 1. Role/permission denial in tenant context
+        self.client.force_authenticate(user=self.staff)
+        res_role = self.client.get(
+            "/api/v1/audit/events/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_a.id),
+        )
+        assert res_role.status_code == status.HTTP_403_FORBIDDEN
+
+        staff_denial = (
+            AuditEvent.objects.filter(
+                organization_id=self.org_a.id,
+                actor_id=self.staff.id,
+                action="security.authorization.denied",
+            )
+            .order_by("-timestamp")
+            .first()
+        )
+        assert staff_denial is not None
+        assert staff_denial.outcome == "denied"
+        assert staff_denial.actor_role == "staff"
+        assert staff_denial.target_type == "http.AuditEventListView"
+        assert staff_denial.metadata["path"] == "/api/v1/audit/events/"
+        assert staff_denial.metadata["method"] == "GET"
+
+        # 2. Cross-tenant membership denial
+        self.client.force_authenticate(user=self.admin)
+        res_tenant = self.client.get(
+            "/api/v1/audit/events/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_b.id),
+        )
+        assert res_tenant.status_code == status.HTTP_403_FORBIDDEN
+
+        tenant_denial = (
+            AuditEvent.objects.filter(
+                organization_id=self.org_b.id,
+                actor_id=self.admin.id,
+                action="security.authorization.denied",
+            )
+            .order_by("-timestamp")
+            .first()
+        )
+        assert tenant_denial is not None
+        assert tenant_denial.outcome == "denied"
+
+        # 3. Failed login attempt records security.authentication.denied
+        self.client.force_authenticate(user=None)
+        res_login = self.client.post(
+            "/api/v1/auth/login/",
+            {"username": "audit_staff", "password": "wrong-password"},
+            format="json",
+        )
+        assert res_login.status_code == status.HTTP_403_FORBIDDEN
+
+        login_denial = (
+            AuditEvent.objects.filter(
+                action="security.authentication.denied",
+                target_type="http.LoginView",
+            )
+            .order_by("-timestamp")
+            .first()
+        )
+        assert login_denial is not None
+        assert login_denial.outcome == "denied"
+        assert login_denial.actor_type == "anonymous"
+        assert login_denial.organization_id is None
+
+        # 4. Tenant owner can observe runtime denied events via the audit API
+        self.client.force_authenticate(user=self.owner)
+        res_list = self.client.get(
+            "/api/v1/audit/events/?outcome=denied",
+            HTTP_X_ORGANIZATION_ID=str(self.org_a.id),
+        )
+        assert res_list.status_code == status.HTTP_200_OK
+        assert isinstance(res_list.data, dict)
+        actions = [item["action"] for item in res_list.data["results"]]
+        assert "security.authorization.denied" in actions

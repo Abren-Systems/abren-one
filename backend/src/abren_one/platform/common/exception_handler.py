@@ -15,6 +15,7 @@ Mapping rules:
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import TYPE_CHECKING, Any
 
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
@@ -22,7 +23,11 @@ from django.http import Http404
 from rest_framework import exceptions as drf_exceptions
 from rest_framework.views import exception_handler as drf_default_handler
 
+from abren_one.platform.audit.service import record_security_event
+from abren_one.platform.common.context import ActorType
 from abren_one.platform.common.exceptions import DomainError, NotFoundError
+from abren_one.platform.tenancy.context import extract_organization_id
+from abren_one.platform.tenancy.exceptions import TenantContextInvalidError
 
 if TYPE_CHECKING:
     from rest_framework.response import Response
@@ -82,6 +87,101 @@ def _resolve_error_code(exc: Exception, mapped_exc: Exception) -> str:
     return "error"
 
 
+def _extract_target_id(
+    context: dict[str, Any],
+    organization_id: uuid.UUID | None,
+    actor_id: uuid.UUID | None,
+    path: str,
+) -> uuid.UUID:
+    kwargs = context.get("kwargs")
+    if isinstance(kwargs, dict):
+        for key, value in kwargs.items():
+            if key == "pk" or key == "id" or str(key).endswith("_id"):
+                try:
+                    return uuid.UUID(str(value))
+                except ValueError, TypeError:
+                    continue
+    if organization_id is not None:
+        return organization_id
+    if actor_id is not None:
+        return actor_id
+    return uuid.uuid5(uuid.NAMESPACE_URL, path)
+
+
+def _record_security_denial(
+    mapped_exc: Exception,
+    context: dict[str, Any],
+    code: str,
+) -> None:
+    """Persist an immutable security audit event for runtime auth/authz denials."""
+    is_authn = isinstance(
+        mapped_exc,
+        (drf_exceptions.AuthenticationFailed, drf_exceptions.NotAuthenticated),
+    )
+    is_authz = isinstance(
+        mapped_exc,
+        (drf_exceptions.PermissionDenied, DjangoPermissionDenied),
+    )
+    if not (is_authn or is_authz):
+        return
+
+    view = context.get("view")
+    request = context.get("request")
+    if view is None or request is None:
+        return
+
+    user = getattr(request, "user", None)
+    actor_id: uuid.UUID | None = None
+    actor_type = "anonymous"
+    if user is not None and getattr(user, "is_authenticated", False):
+        actor_type = ActorType.USER
+        raw_id = getattr(user, "id", None)
+        if raw_id is not None:
+            try:
+                actor_id = raw_id if isinstance(raw_id, uuid.UUID) else uuid.UUID(str(raw_id))
+            except ValueError, TypeError:
+                actor_id = None
+
+    org_context = getattr(request, "org_context", None)
+    organization_id: uuid.UUID | None = None
+    actor_role: str | None = None
+    if org_context is not None:
+        organization_id = org_context.organization_id
+        actor_role = org_context.role
+    else:
+        try:
+            organization_id = extract_organization_id(request)
+        except TenantContextInvalidError:
+            organization_id = None
+
+    path = str(getattr(request, "path", "/"))
+    correlation_id = getattr(request, "correlation_id", None) or uuid.uuid4()
+    action = "security.authentication.denied" if is_authn else "security.authorization.denied"
+    target_type = f"http.{view.__class__.__name__}"[:255]
+    target_id = _extract_target_id(context, organization_id, actor_id, path)
+
+    try:
+        record_security_event(
+            actor_type=actor_type,
+            actor_id=actor_id,
+            actor_role=actor_role,
+            organization_id=organization_id,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            correlation_id=correlation_id,
+            outcome="denied",
+            metadata={
+                "method": getattr(request, "method", None),
+                "path": path,
+                "reason": str(mapped_exc),
+                "error_code": code,
+            },
+        )
+    except Exception:
+        logger.exception("Failed to record security audit event for %s %s", getattr(request, "method", "?"), path)
+
+
 def handle_domain_exception(exc: Exception, context: dict[str, Any]) -> Response | None:
     """Custom DRF exception handler returning ``{code, message, details}``.
 
@@ -103,6 +203,7 @@ def handle_domain_exception(exc: Exception, context: dict[str, Any]) -> Response
         return None
 
     code = _resolve_error_code(exc, mapped_exc)
+    _record_security_denial(mapped_exc, context, code)
 
     if isinstance(exc, DomainError):
         response.data = {

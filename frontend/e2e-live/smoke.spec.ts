@@ -1,12 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function loginAsE2eAdmin(page: Page) {
+async function loginAs(page: Page, username: string, password: string) {
   await page.goto("/login");
-  await page.locator("input#username").fill("e2e_admin");
-  await page.locator("input#password").fill("E2ePass123!");
+  await page.locator("input#username").fill(username);
+  await page.locator("input#password").fill(password);
   await page.locator("button.login-btn").click();
   await expect(page).toHaveURL((url) => url.pathname === "/");
   await expect(page.locator(".page-title")).toHaveText("Overview");
+}
+
+async function loginAsE2eAdmin(page: Page) {
+  await loginAs(page, "e2e_admin", "E2ePass123!");
 }
 
 test.describe("Live Backend E2E Smoke Suite", () => {
@@ -141,5 +145,68 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await expect(modal).toContainText("Correlation ID");
     await modal.locator("button.btn-secondary:has-text('Close')").click();
     await expect(modal).not.toBeVisible();
+  });
+
+  test("enforces role-based UI gating for staff, renders 404 route, and records denied security events", async ({ page }) => {
+    await loginAs(page, "e2e_staff", "E2ePass123!");
+
+    // Staff cannot see Audit Log in sidebar navigation
+    await expect(page.locator("nav a[href='/organizations/audit']")).toHaveCount(0);
+
+    // Staff sees seeded draft journal entry but cannot see admin-only Post action
+    await page.goto("/finance/journal");
+    const draftRow = page.locator("tbody tr", { hasText: "Seeded Draft Grant Receipt" });
+    await expect(draftRow).toHaveCount(1);
+    await expect(draftRow.locator("button:has-text('Post')")).toHaveCount(0);
+
+    // Staff cannot see admin-only stock adjustment or write-off controls in Record Movement menu
+    await page.goto("/inventory/movements");
+    await expect(page.locator(".page-title")).toHaveText("Movements");
+    await page.locator("button:has-text('+ Record Movement')").click();
+    await expect(page.locator("div[role='menu']")).toBeVisible();
+    await expect(page.locator("div[role='menu'] button:has-text('Issue Supplies')")).toHaveCount(1);
+    await expect(page.locator("div[role='menu'] button:has-text('Count Adjust')")).toHaveCount(0);
+    await expect(page.locator("div[role='menu'] button:has-text('Write-Off')")).toHaveCount(0);
+
+    // Direct navigation to Audit Log shows Restricted Access UI guard
+    await page.goto("/organizations/audit");
+    await expect(page.locator(".page-title")).toHaveText("Audit Log");
+    await expect(page.locator(".empty-state-title")).toHaveText("Restricted Access");
+
+    // Unknown SPA path renders the catch-all NotFoundView
+    await page.goto("/unknown-module/missing-view");
+    await expect(page.locator(".empty-state-title")).toHaveText("Page Not Found");
+    await expect(page.locator("a:has-text('Go to Dashboard')")).toBeVisible();
+
+    // Direct unauthorized API request as staff is rejected 403 and logged as a security event
+    const apiStatus = await page.evaluate(async () => {
+      const orgId = window.localStorage.getItem("abren_active_org_id") || "";
+      const response = await fetch("/api/v1/audit/events/", {
+        headers: { "X-Organization-ID": orgId },
+        credentials: "same-origin",
+      });
+      return response.status;
+    });
+    expect(apiStatus).toBe(403);
+
+    // Log out and sign in as admin to confirm admin controls & security denial audit entry
+    await page.locator("button:has-text('Log Out')").click();
+    await expect(page).toHaveURL(/.*\/login/);
+    await loginAsE2eAdmin(page);
+    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+
+    await page.goto("/finance/journal");
+    const adminDraftRow = page.locator("tbody tr", { hasText: "Seeded Draft Grant Receipt" });
+    await expect(adminDraftRow.locator("button:has-text('Post')")).toHaveCount(1);
+
+    await page.goto("/inventory/movements");
+    await page.locator("button:has-text('+ Record Movement')").click();
+    await expect(page.locator("div[role='menu'] button:has-text('Count Adjust')")).toHaveCount(1);
+    await expect(page.locator("div[role='menu'] button:has-text('Write-Off')")).toHaveCount(1);
+
+    await page.goto("/organizations/audit");
+    await page.locator("input[placeholder*='Search by action']").fill("security.authorization.denied");
+    await expect(page.locator("tbody tr").first()).toContainText("security.authorization.denied");
+    await expect(page.locator("tbody tr").first()).toContainText("e2e_staff");
   });
 });

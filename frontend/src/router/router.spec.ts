@@ -89,5 +89,17 @@ describe("Router navigation guards", () => {
 
     await router.push("/finance/journal");
     expect(router.currentRoute.value.name).toBe("finance-journal");
+
+    await router.push("/does/not/exist");
+    expect(router.currentRoute.value.name).toBe("not-found");
+  });
+
+  it("redirects unauthenticated users from unknown paths to login", async () => {
+    const authStore = useAuthStore();
+    authStore.user = null;
+    vi.spyOn(authStore, "fetchCurrentUser").mockResolvedValue();
+
+    await router.push("/does/not/exist");
+    expect(router.currentRoute.value.name).toBe("login");
   });
 });

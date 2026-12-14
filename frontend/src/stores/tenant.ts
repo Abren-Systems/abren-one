@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { api, setActiveOrganizationId } from "@/api/client";
+import { api, parseApiError, setActiveOrganizationId } from "@/api/client";
 import type { PaginatedResponse } from "@/types/api";
 import type { UserOrganization } from "@/types/organization";
 
@@ -57,8 +57,8 @@ export const useTenantStore = defineStore("tenant", () => {
       } else {
         selectOrganization(null);
       }
-    } catch (err: any) {
-      error.value = err.message || "Failed to load organizations.";
+    } catch (err: unknown) {
+      error.value = parseApiError(err, "Failed to load organizations.").message;
     } finally {
       isLoading.value = false;
     }
