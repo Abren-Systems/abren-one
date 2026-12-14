@@ -248,6 +248,32 @@ export function useInventory(scope: InventoryScope = "all") {
     );
   }
 
+  function updateItem(
+    itemId: string,
+    data: {
+      category_id?: string;
+      name?: string;
+      description?: string;
+      unit_of_measure?: string;
+      item_type?: string;
+      track_batches?: boolean;
+      track_expiry?: boolean;
+      reorder_threshold?: string;
+      default_unit_cost?: string;
+      is_active?: boolean;
+    }
+  ) {
+    return runMutation(
+      async () => {
+        const res = await inventoryApi.updateItem(itemId, data);
+        lookupsStore.invalidate("items");
+        return res;
+      },
+      "Item updated successfully.",
+      "Failed to update item."
+    );
+  }
+
   function createBatch(
     itemId: string,
     data: {
@@ -277,6 +303,26 @@ export function useInventory(scope: InventoryScope = "all") {
       },
       "Warehouse created successfully.",
       "Failed to create warehouse."
+    );
+  }
+
+  function updateWarehouse(
+    warehouseId: string,
+    data: {
+      name?: string;
+      warehouse_type?: string;
+      address?: string;
+      is_active?: boolean;
+    }
+  ) {
+    return runMutation(
+      async () => {
+        const res = await inventoryApi.updateWarehouse(warehouseId, data);
+        lookupsStore.invalidate("warehouses");
+        return res;
+      },
+      "Warehouse updated successfully.",
+      "Failed to update warehouse."
     );
   }
 
@@ -386,8 +432,10 @@ export function useInventory(scope: InventoryScope = "all") {
     fetchTransactionDetail,
     createCategory,
     createItem,
+    updateItem,
     createBatch,
     createWarehouse,
+    updateWarehouse,
     createLocation,
     recordMovement,
     intakeGrn,

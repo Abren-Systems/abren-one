@@ -30,6 +30,7 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "openRegister"): void;
+  (e: "editBeneficiary", beneficiary: Beneficiary): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
   (e: "filtersChange", filters: ListBeneficiariesParams): void;
@@ -122,6 +123,7 @@ function openBeneficiary(id: string) {
               <th>ID / Ration #</th>
               <th>Vulnerability</th>
               <th>Status</th>
+              <th v-if="can('beneficiaries:register')" class="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -161,6 +163,16 @@ function openBeneficiary(id: string) {
               </td>
               <td>
                 <StatusBadge :status="b.status" />
+              </td>
+              <td v-if="can('beneficiaries:register')" class="text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-xs"
+                  :disabled="isLoading"
+                  @click.stop="emit('editBeneficiary', b)"
+                >
+                  Edit
+                </button>
               </td>
             </tr>
           </tbody>

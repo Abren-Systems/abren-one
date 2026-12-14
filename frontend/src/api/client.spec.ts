@@ -59,6 +59,28 @@ describe("API Client", () => {
     expect(headers.get("Content-Type")).toBe("application/json");
   });
 
+  it("sends PUT requests with CSRF token and serialized JSON body", async () => {
+    Object.defineProperty(document, "cookie", {
+      writable: true,
+      value: "csrftoken=put-csrf-token;",
+    });
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ updated: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    const res = await api.put("/api/v1/test/1/", { name: "Updated" });
+    expect(res).toEqual({ updated: true });
+
+    const options = fetchSpy.mock.calls[0][1] as RequestInit;
+    expect(options.method).toBe("PUT");
+    expect(options.body).toBe(JSON.stringify({ name: "Updated" }));
+    expect((options.headers as Headers).get("X-CSRFToken")).toBe("put-csrf-token");
+  });
+
   it("throws typed ApiError on 4xx/5xx responses", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() =>
       Promise.resolve(

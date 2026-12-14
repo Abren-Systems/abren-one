@@ -30,6 +30,7 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "openCreateProgram"): void;
+  (e: "editProgram", program: Program): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
   (e: "filtersChange", filters: ListProgramsParams): void;
@@ -104,6 +105,7 @@ function openProgram(id: string) {
               <th>Strategic Purpose / Description</th>
               <th>Duration</th>
               <th>Status</th>
+              <th v-if="can('programs:create')" class="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -136,6 +138,16 @@ function openProgram(id: string) {
               </td>
               <td>
                 <StatusBadge :status="p.status || (p.is_active ? 'active' : 'inactive')" />
+              </td>
+              <td v-if="can('programs:create')" class="text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-xs"
+                  :disabled="isLoading"
+                  @click.stop="emit('editProgram', p)"
+                >
+                  Edit
+                </button>
               </td>
             </tr>
           </tbody>

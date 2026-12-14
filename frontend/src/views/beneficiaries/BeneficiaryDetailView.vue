@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { MapPin, Phone, Plus } from "@lucide/vue";
+import { MapPin, Pencil, Phone, Plus } from "@lucide/vue";
 import { parseApiError } from "@/api/client";
 import { beneficiariesApi } from "@/api/modules/beneficiaries";
 import { usePermissions } from "@/composables/usePermissions";
 import { useToastStore } from "@/stores/toast";
-import type { Beneficiary, RecordDeliveryPayload, ServiceDelivery } from "@/types/beneficiary";
+import type {
+  Beneficiary,
+  RecordDeliveryPayload,
+  ServiceDelivery,
+  UpdateBeneficiaryPayload,
+} from "@/types/beneficiary";
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import RecordDeliveryModal from "@/components/beneficiaries/modals/RecordDeliveryModal.vue";
+import EditBeneficiaryModal from "@/components/beneficiaries/modals/EditBeneficiaryModal.vue";
 
 const route = useRoute();
 const toastStore = useToastStore();
@@ -25,6 +31,7 @@ const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
 const fieldErrors = ref<Record<string, string>>({});
 const showRecordModal = ref(false);
+const showEditModal = ref(false);
 
 const tabs = computed<DetailTabItem[]>(() => [
   { id: "overview", label: "Overview" },
@@ -75,6 +82,30 @@ function openRecordModal() {
   showRecordModal.value = true;
 }
 
+function openEditModal() {
+  errorMessage.value = null;
+  fieldErrors.value = {};
+  showEditModal.value = true;
+}
+
+async function handleSaveEdit(id: string, payload: UpdateBeneficiaryPayload) {
+  isLoading.value = true;
+  errorMessage.value = null;
+  fieldErrors.value = {};
+  try {
+    await beneficiariesApi.updateBeneficiary(id, payload);
+    toastStore.success("Beneficiary profile updated successfully.");
+    showEditModal.value = false;
+    await loadBeneficiaryDetail();
+  } catch (err: unknown) {
+    const parsed = parseApiError(err, "Failed to update beneficiary.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
+  } finally {
+    isLoading.value = false;
+  }
+}
+
 watch(beneficiaryId, loadBeneficiaryDetail);
 onMounted(loadBeneficiaryDetail);
 </script>
@@ -100,15 +131,26 @@ onMounted(loadBeneficiaryDetail);
     </template>
 
     <template #actions>
-      <button
-        v-if="beneficiary && can('beneficiaries:record_delivery')"
-        type="button"
-        class="btn btn-primary btn-sm"
-        @click="openRecordModal"
-      >
-        <Plus :size="14" aria-hidden="true" />
-        <span>Record Delivery</span>
-      </button>
+      <div v-if="beneficiary" class="flex items-center gap-2">
+        <button
+          v-if="can('beneficiaries:register')"
+          type="button"
+          class="btn btn-secondary btn-sm"
+          @click="openEditModal"
+        >
+          <Pencil :size="14" aria-hidden="true" />
+          <span>Edit Profile</span>
+        </button>
+        <button
+          v-if="can('beneficiaries:record_delivery')"
+          type="button"
+          class="btn btn-primary btn-sm"
+          @click="openRecordModal"
+        >
+          <Plus :size="14" aria-hidden="true" />
+          <span>Record Delivery</span>
+        </button>
+      </div>
     </template>
 
     <div v-if="beneficiary" class="flex flex-col gap-5">
@@ -192,6 +234,16 @@ onMounted(loadBeneficiaryDetail);
       :field-errors="fieldErrors"
       @close="showRecordModal = false"
       @create="handleRecordDelivery"
+    />
+
+    <EditBeneficiaryModal
+      :open="showEditModal"
+      :beneficiary="beneficiary"
+      :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
+      @close="showEditModal = false"
+      @save="handleSaveEdit"
     />
   </PageShell>
 </template>

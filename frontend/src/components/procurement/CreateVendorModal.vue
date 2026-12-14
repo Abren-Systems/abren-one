@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import type { Vendor } from "@/types/procurement";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
-defineProps<{
+const props = defineProps<{
   show: boolean;
+  vendor?: Vendor | null;
   isLoading: boolean;
   errorMessage?: string | null;
   fieldErrors?: Record<string, string>;
@@ -16,21 +18,64 @@ const emit = defineEmits<{
     e: "submit",
     payload: {
       name: string;
-      vendor_type: string;
+      vendor_type: "goods" | "services" | "consulting";
       tax_id: string;
       default_payment_terms: string;
       contact_name: string;
       email: string;
+      phone?: string;
+      address?: string;
+      default_currency?: string;
+      verification_status?: "unverified" | "verified" | "suspended";
+      notes?: string;
     }
   ): void;
 }>();
 
 const vendorName = ref("");
-const vendorType = ref("goods");
+const vendorType = ref<"goods" | "services" | "consulting">("goods");
 const vendorTaxId = ref("");
 const vendorTerms = ref("Net 30");
 const vendorContact = ref("");
 const vendorEmail = ref("");
+const vendorPhone = ref("");
+const vendorAddress = ref("");
+const vendorCurrency = ref("USD");
+const vendorVerification = ref<"unverified" | "verified" | "suspended">("unverified");
+const vendorNotes = ref("");
+
+watch(
+  () => [props.show, props.vendor] as const,
+  ([isShown, vendor]) => {
+    if (!isShown) return;
+    if (vendor) {
+      vendorName.value = vendor.name || "";
+      vendorType.value = (vendor.vendor_type as typeof vendorType.value) || "goods";
+      vendorTaxId.value = vendor.tax_id || "";
+      vendorTerms.value = vendor.default_payment_terms || "";
+      vendorContact.value = vendor.contact_name || "";
+      vendorEmail.value = vendor.email || "";
+      vendorPhone.value = vendor.phone || "";
+      vendorAddress.value = vendor.address || "";
+      vendorCurrency.value = vendor.default_currency || "USD";
+      vendorVerification.value =
+        (vendor.verification_status as typeof vendorVerification.value) || "unverified";
+      vendorNotes.value = vendor.notes || "";
+    } else {
+      vendorName.value = "";
+      vendorType.value = "goods";
+      vendorTaxId.value = "";
+      vendorTerms.value = "Net 30";
+      vendorContact.value = "";
+      vendorEmail.value = "";
+      vendorPhone.value = "";
+      vendorAddress.value = "";
+      vendorCurrency.value = "USD";
+      vendorVerification.value = "unverified";
+      vendorNotes.value = "";
+    }
+  }
+);
 
 function onSubmit(): void {
   emit("submit", {
@@ -40,6 +85,15 @@ function onSubmit(): void {
     default_payment_terms: vendorTerms.value,
     contact_name: vendorContact.value,
     email: vendorEmail.value,
+    ...(props.vendor
+      ? {
+          phone: vendorPhone.value,
+          address: vendorAddress.value,
+          default_currency: vendorCurrency.value.trim().toUpperCase() || "USD",
+          verification_status: vendorVerification.value,
+          notes: vendorNotes.value,
+        }
+      : {}),
   });
 }
 </script>
@@ -47,7 +101,7 @@ function onSubmit(): void {
 <template>
   <ModalDialog
     :show="show"
-    title="New Vendor"
+    :title="vendor ? 'Edit Vendor' : 'New Vendor'"
     max-width="580px"
     :error-message="errorMessage"
     @close="emit('close')"
@@ -125,6 +179,57 @@ function onSubmit(): void {
           <FormFieldError :error="fieldErrors?.email" />
         </div>
       </div>
+
+      <template v-if="vendor">
+        <div class="form-row">
+          <div class="form-group mb-0 flex-1 min-w-35">
+            <label class="form-label">Verification Status</label>
+            <select
+              v-model="vendorVerification"
+              class="form-select"
+              :class="{ 'border-error!': fieldErrors?.verification_status }"
+            >
+              <option value="unverified">Unverified</option>
+              <option value="verified">Verified</option>
+              <option value="suspended">Suspended</option>
+            </select>
+            <FormFieldError :error="fieldErrors?.verification_status" />
+          </div>
+          <div class="form-group mb-0 flex-1 min-w-35">
+            <label class="form-label">Default Currency</label>
+            <input
+              v-model="vendorCurrency"
+              type="text"
+              maxlength="3"
+              class="form-input uppercase"
+              :class="{ 'border-error!': fieldErrors?.default_currency }"
+            />
+            <FormFieldError :error="fieldErrors?.default_currency" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group mb-0 flex-1 min-w-35">
+            <label class="form-label">Phone</label>
+            <input
+              v-model="vendorPhone"
+              type="text"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.phone }"
+            />
+            <FormFieldError :error="fieldErrors?.phone" />
+          </div>
+          <div class="form-group mb-0 flex-1 min-w-35">
+            <label class="form-label">Address</label>
+            <input
+              v-model="vendorAddress"
+              type="text"
+              class="form-input"
+              :class="{ 'border-error!': fieldErrors?.address }"
+            />
+            <FormFieldError :error="fieldErrors?.address" />
+          </div>
+        </div>
+      </template>
     </form>
 
     <template #footer>
@@ -135,7 +240,7 @@ function onSubmit(): void {
         class="btn btn-primary"
         :disabled="isLoading || !vendorName"
       >
-        Save Vendor
+        {{ vendor ? "Save Changes" : "Save Vendor" }}
       </button>
     </template>
   </ModalDialog>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useInventory } from "@/composables/useInventory";
+import type { WarehouseDetail } from "@/types/inventory";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import WarehousesDirectory from "@/components/inventory/WarehousesDirectory.vue";
@@ -16,18 +17,30 @@ const {
   successMessage,
   fetchWarehouseDetail,
   createWarehouse,
+  updateWarehouse,
   createLocation,
   clearMessages,
 } = useInventory("warehouses");
 
-const showCreateWarehouse = ref(false);
+const showWarehouseModal = ref(false);
+const editingWarehouse = ref<WarehouseDetail | null>(null);
 const showAddLocation = ref(false);
 const selectedWarehouseId = ref("");
 const showWarehouseDetail = ref(false);
 
 function openCreateWarehouse() {
   clearMessages();
-  showCreateWarehouse.value = true;
+  editingWarehouse.value = null;
+  showWarehouseModal.value = true;
+}
+
+async function openEditWarehouse(id: string) {
+  clearMessages();
+  await fetchWarehouseDetail(id);
+  if (selectedWarehouse.value) {
+    editingWarehouse.value = selectedWarehouse.value;
+    showWarehouseModal.value = true;
+  }
 }
 
 function onAddLocation(warehouseId: string) {
@@ -36,10 +49,22 @@ function onAddLocation(warehouseId: string) {
   showAddLocation.value = true;
 }
 
-async function handleCreateWarehouse(data: Parameters<typeof createWarehouse>[0]) {
+async function handleWarehouseSubmit(
+  data: Parameters<typeof createWarehouse>[0] & { is_active?: boolean }
+) {
   try {
-    await createWarehouse(data);
-    showCreateWarehouse.value = false;
+    if (editingWarehouse.value) {
+      await updateWarehouse(editingWarehouse.value.id, {
+        name: data.name,
+        warehouse_type: data.warehouse_type,
+        address: data.address,
+        is_active: data.is_active,
+      });
+    } else {
+      await createWarehouse(data);
+    }
+    showWarehouseModal.value = false;
+    editingWarehouse.value = null;
   } catch {
     // Handled by composable
   }
@@ -77,17 +102,19 @@ async function handleViewWarehouse(id: string) {
     <WarehousesDirectory
       :warehouses="warehouses"
       @create-warehouse="openCreateWarehouse"
+      @edit-warehouse="openEditWarehouse"
       @add-location="onAddLocation"
       @view-warehouse="handleViewWarehouse"
     />
 
     <CreateWarehouseModal
-      :show="showCreateWarehouse"
+      :show="showWarehouseModal"
+      :warehouse="editingWarehouse"
       :is-loading="isLoading"
       :error-message="errorMessage"
       :field-errors="fieldErrors"
-      @close="showCreateWarehouse = false"
-      @submit="handleCreateWarehouse"
+      @close="showWarehouseModal = false"
+      @submit="handleWarehouseSubmit"
     />
 
     <AddLocationModal

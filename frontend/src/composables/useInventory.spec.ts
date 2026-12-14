@@ -140,4 +140,40 @@ describe("useInventory composable", () => {
     await balancesPagination.setFilters({ low_stock_only: true });
     expect(spy).toHaveBeenLastCalledWith({ low_stock_only: true, limit: 25, offset: 0 });
   });
+
+  it("updates catalog item and warehouse records", async () => {
+    const itemSpy = vi.spyOn(inventoryApi, "updateItem").mockResolvedValue({
+      item_id: "item-1",
+      name: "Updated Kit",
+      is_active: true,
+    });
+    const whSpy = vi.spyOn(inventoryApi, "updateWarehouse").mockResolvedValue({
+      warehouse_id: "wh-1",
+      name: "Updated Hub",
+      code: "WH-01",
+      is_active: true,
+    });
+    vi.spyOn(inventoryApi, "getCategories").mockResolvedValue(pageOf([]));
+    vi.spyOn(inventoryApi, "getItems").mockResolvedValue(pageOf([]));
+    vi.spyOn(inventoryApi, "getWarehouses").mockResolvedValue(pageOf([]));
+    vi.spyOn(inventoryApi, "getBalances").mockResolvedValue(pageOf([]));
+    vi.spyOn(inventoryApi, "getLedgerEntries").mockResolvedValue(pageOf([]));
+    vi.spyOn(inventoryApi, "getAlerts").mockResolvedValue({
+      reorder_alerts: [],
+      expiring_batches: [],
+    });
+
+    const inv = useInventory();
+
+    await inv.updateItem("item-1", { name: "Updated Kit", reorder_threshold: "10.00" });
+    expect(itemSpy).toHaveBeenCalledWith("item-1", {
+      name: "Updated Kit",
+      reorder_threshold: "10.00",
+    });
+    expect(inv.successMessage.value).toBe("Item updated successfully.");
+
+    await inv.updateWarehouse("wh-1", { name: "Updated Hub" });
+    expect(whSpy).toHaveBeenCalledWith("wh-1", { name: "Updated Hub" });
+    expect(inv.successMessage.value).toBe("Warehouse updated successfully.");
+  });
 });

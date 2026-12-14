@@ -16,6 +16,9 @@ import type {
   GoodsReceiptNote,
   PurchaseOrder,
   PurchaseRequisition,
+  UpdateDraftPurchaseOrderPayload,
+  UpdateDraftRequisitionPayload,
+  UpdateVendorPayload,
   Vendor,
 } from "@/types/procurement";
 
@@ -161,6 +164,19 @@ export function useProcurement(scope: ProcurementScope = "all") {
     );
   }
 
+  function updateVendor(vendorId: string, data: UpdateVendorPayload) {
+    return runAction(
+      async () => {
+        const res = await procurementApi.updateVendor(vendorId, data);
+        lookupsStore.invalidate("vendors");
+        return res;
+      },
+      "Vendor updated successfully.",
+      "Failed to update vendor.",
+      true
+    );
+  }
+
   async function deactivateVendor(vendorId: string) {
     await runAction(
       async () => {
@@ -182,6 +198,19 @@ export function useProcurement(scope: ProcurementScope = "all") {
       },
       "Requisition created.",
       "Failed to create requisition.",
+      true
+    );
+  }
+
+  function updateRequisition(id: string, data: UpdateDraftRequisitionPayload) {
+    return runAction(
+      async () => {
+        const res = await procurementApi.updateRequisition(id, data);
+        lookupsStore.invalidate("requisitions");
+        return res;
+      },
+      "Draft requisition updated.",
+      "Failed to update requisition.",
       true
     );
   }
@@ -235,6 +264,15 @@ export function useProcurement(scope: ProcurementScope = "all") {
       () => procurementApi.createOrder(data),
       "Purchase Order created.",
       "Failed to create purchase order."
+    );
+  }
+
+  function updateOrder(id: string, data: UpdateDraftPurchaseOrderPayload) {
+    return runAction(
+      () => procurementApi.updateOrder(id, data),
+      "Draft purchase order updated.",
+      "Failed to update purchase order.",
+      true
     );
   }
 
@@ -323,13 +361,16 @@ export function useProcurement(scope: ProcurementScope = "all") {
     successMessage,
     loadData,
     createVendor,
+    updateVendor,
     deactivateVendor,
     createRequisition,
+    updateRequisition,
     submitRequisition,
     approveRequisition,
     rejectRequisition,
     returnRequisition,
     createOrder,
+    updateOrder,
     issueOrder,
     cancelOrder,
     closeOrder,

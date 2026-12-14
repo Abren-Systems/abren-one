@@ -11,6 +11,7 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: "create-warehouse"): void;
+  (e: "edit-warehouse", warehouseId: string): void;
   (e: "add-location", warehouseId: string): void;
   (e: "view-warehouse", warehouseId: string): void;
 }>();
@@ -62,6 +63,14 @@ const { can } = usePermissions();
           </p>
         </div>
         <div class="flex justify-end gap-2 border-t border-default pt-3">
+          <button
+            v-if="can('inventory:create_warehouse')"
+            type="button"
+            class="btn btn-secondary btn-xs"
+            @click.stop="emit('edit-warehouse', wh.id)"
+          >
+            Edit
+          </button>
           <button
             v-if="can('inventory:add_location')"
             type="button"

@@ -30,6 +30,7 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "create-requisition"): void;
+  (e: "edit-requisition", requisition: PurchaseRequisition): void;
   (e: "submit-requisition", id: string): void;
   (e: "approve-requisition", id: string): void;
   (e: "reject-requisition", id: string): void;
@@ -152,6 +153,14 @@ function openRequisitionDetail(id: string) {
               <td>
                 <div class="flex gap-1.5 flex-wrap">
                   <button
+                    v-if="r.authorization_status === 'draft' && can('procurement:create_requisition')"
+                    type="button"
+                    class="btn btn-secondary btn-xs"
+                    @click.stop="emit('edit-requisition', r)"
+                  >
+                    Edit
+                  </button>
+                  <button
                     v-if="r.authorization_status === 'draft' && can('procurement:submit_requisition')"
                     type="button"
                     class="btn btn-secondary btn-xs"
@@ -188,7 +197,11 @@ function openRequisitionDetail(id: string) {
                   </button>
                   <span
                     v-if="
-                      !(r.authorization_status === 'draft' && can('procurement:submit_requisition')) &&
+                      !(
+                        r.authorization_status === 'draft' &&
+                        (can('procurement:create_requisition') ||
+                          can('procurement:submit_requisition'))
+                      ) &&
                       !(r.authorization_status === 'submitted' && can('procurement:approve_requisition')) &&
                       !(r.authorization_status === 'rejected' && can('procurement:create_requisition'))
                     "

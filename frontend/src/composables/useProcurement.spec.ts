@@ -141,4 +141,48 @@ describe("useProcurement composable", () => {
       offset: 0,
     });
   });
+
+  it("updates vendor, draft requisition, and draft purchase order", async () => {
+    const vendorSpy = vi.spyOn(procurementApi, "updateVendor").mockResolvedValue({
+      vendor_id: "v-1",
+      name: "Acme Updated",
+      vendor_type: "goods",
+      is_active: true,
+      verification_status: "verified",
+    });
+    const reqSpy = vi.spyOn(procurementApi, "updateRequisition").mockResolvedValue({
+      requisition_id: "req-1",
+      requisition_number: "REQ-1",
+      title: "Updated Req",
+      authorization_status: "draft",
+      total_estimated_cost: "200.00",
+    });
+    const orderSpy = vi.spyOn(procurementApi, "updateOrder").mockResolvedValue({
+      order_id: "po-1",
+      order_number: "PO-1",
+      status: "draft",
+      total_amount: "500.00",
+    });
+    vi.spyOn(procurementApi, "getVendors").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue(pageOf([]));
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(pageOf([]));
+
+    const proc = useProcurement();
+
+    await proc.updateVendor("v-1", { name: "Acme Updated", verification_status: "verified" });
+    expect(vendorSpy).toHaveBeenCalledWith("v-1", {
+      name: "Acme Updated",
+      verification_status: "verified",
+    });
+    expect(proc.successMessage.value).toBe("Vendor updated successfully.");
+
+    await proc.updateRequisition("req-1", { title: "Updated Req" });
+    expect(reqSpy).toHaveBeenCalledWith("req-1", { title: "Updated Req" });
+    expect(proc.successMessage.value).toBe("Draft requisition updated.");
+
+    await proc.updateOrder("po-1", { notes: "Urgent delivery" });
+    expect(orderSpy).toHaveBeenCalledWith("po-1", { notes: "Urgent delivery" });
+    expect(proc.successMessage.value).toBe("Draft purchase order updated.");
+  });
 });

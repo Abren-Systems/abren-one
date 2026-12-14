@@ -15,6 +15,7 @@ import type {
   RecordDeliveryPayload,
   RegisterBeneficiaryPayload,
   ServiceDelivery,
+  UpdateBeneficiaryPayload,
 } from "@/types/beneficiary";
 
 export type BeneficiariesScope = "all" | "beneficiaries" | "deliveries";
@@ -135,6 +136,18 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
     );
   }
 
+  function updateBeneficiary(id: string, payload: UpdateBeneficiaryPayload) {
+    return runMutation(
+      async () => {
+        const res = await beneficiariesApi.updateBeneficiary(id, payload);
+        lookupsStore.invalidate("beneficiaries");
+        return res;
+      },
+      "Beneficiary profile updated successfully.",
+      "Failed to update beneficiary."
+    );
+  }
+
   function recordDelivery(payload: RecordDeliveryPayload) {
     return runMutation(
       () => beneficiariesApi.recordDelivery(payload),
@@ -177,6 +190,7 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
     successMessage,
     loadData,
     registerBeneficiary,
+    updateBeneficiary,
     recordDelivery,
     clearMessages,
   };

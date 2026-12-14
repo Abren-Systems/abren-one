@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
+import { parseApiError } from "@/api/client";
+import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
-import type { PurchaseOrder } from "@/types/procurement";
+import type { PurchaseOrder, UpdateDraftPurchaseOrderPayload } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -23,6 +25,7 @@ const {
   fieldErrors,
   successMessage,
   createOrder,
+  updateOrder,
   issueOrder,
   cancelOrder,
   closeOrder,
@@ -30,7 +33,8 @@ const {
   clearMessages,
 } = useProcurement("orders");
 
-const isCreating = ref(false);
+const showOrderModal = ref(false);
+const editingOrder = ref<PurchaseOrder | null>(null);
 const isRecordingReceipt = ref(false);
 const orderForReceipt = ref<PurchaseOrder | null>(null);
 const orderPendingCancelId = ref<string | null>(null);
@@ -39,7 +43,18 @@ const cancelReason = ref("");
 
 function openCreateModal() {
   clearMessages();
-  isCreating.value = true;
+  editingOrder.value = null;
+  showOrderModal.value = true;
+}
+
+async function openEditModal(order: PurchaseOrder) {
+  clearMessages();
+  try {
+    editingOrder.value = await procurementApi.getOrder(order.id);
+    showOrderModal.value = true;
+  } catch (err: unknown) {
+    errorMessage.value = parseApiError(err, "Failed to load purchase order.").message;
+  }
 }
 
 function onReceiveDelivery(order: PurchaseOrder) {
@@ -80,10 +95,15 @@ async function confirmCloseOrder() {
   }
 }
 
-async function handleOrderSubmit(payload: unknown) {
+async function handleOrderSubmit(payload: UpdateDraftPurchaseOrderPayload) {
   try {
-    await createOrder(payload);
-    isCreating.value = false;
+    if (editingOrder.value) {
+      await updateOrder(editingOrder.value.id, payload);
+    } else {
+      await createOrder(payload);
+    }
+    showOrderModal.value = false;
+    editingOrder.value = null;
   } catch {
     // Handled by composable
   }
@@ -122,6 +142,7 @@ async function handleReceiptSubmit(payload: unknown) {
       @filters-change="ordersPagination.setFilters"
       @initial-filters="ordersPagination.initFilters"
       @create-order="openCreateModal"
+      @edit-order="openEditModal"
       @issue-order="issueOrder"
       @receive-delivery="onReceiveDelivery"
       @close-order="openCloseModal"
@@ -129,13 +150,14 @@ async function handleReceiptSubmit(payload: unknown) {
     />
 
     <CreatePurchaseOrderModal
-      :show="isCreating"
+      :show="showOrderModal"
+      :order="editingOrder"
       :vendors="vendors"
       :requisitions="requisitions"
       :is-loading="isLoading"
       :error-message="errorMessage"
       :field-errors="fieldErrors"
-      @close="isCreating = false"
+      @close="showOrderModal = false"
       @submit="handleOrderSubmit"
     />
 

@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { Calendar, FolderKanban } from "@lucide/vue";
+import { Calendar, FolderKanban, Pencil } from "@lucide/vue";
 import { parseApiError } from "@/api/client";
 import { programsApi } from "@/api/modules/programs";
-import type { Activity, Program, Project } from "@/types/program";
+import { usePermissions } from "@/composables/usePermissions";
+import { useToastStore } from "@/stores/toast";
+import type { Activity, Program, Project, UpdateProgramPayload } from "@/types/program";
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
+import EditProgramModal from "@/components/programs/modals/EditProgramModal.vue";
 
 const route = useRoute();
+const toastStore = useToastStore();
+const { can } = usePermissions();
 const programId = computed(() => String(route.params.id || ""));
 
 const program = ref<Program | null>(null);
@@ -19,6 +24,8 @@ const activities = ref<Activity[]>([]);
 const activeTab = ref("overview");
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
+const fieldErrors = ref<Record<string, string>>({});
+const showEditModal = ref(false);
 
 const tabs = computed<DetailTabItem[]>(() => [
   { id: "overview", label: "Overview" },
@@ -52,6 +59,24 @@ async function loadProgramDetail() {
   }
 }
 
+async function handleSaveEdit(id: string, payload: UpdateProgramPayload) {
+  isLoading.value = true;
+  errorMessage.value = null;
+  fieldErrors.value = {};
+  try {
+    await programsApi.updateProgram(id, payload);
+    toastStore.success("Program updated successfully.");
+    showEditModal.value = false;
+    await loadProgramDetail();
+  } catch (err: unknown) {
+    const parsed = parseApiError(err, "Failed to update program.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
+  } finally {
+    isLoading.value = false;
+  }
+}
+
 watch(programId, loadProgramDetail);
 onMounted(loadProgramDetail);
 </script>
@@ -68,6 +93,18 @@ onMounted(loadProgramDetail);
   >
     <template #title-badges>
       <StatusBadge v-if="program" :status="program.status || (program.is_active ? 'active' : 'inactive')" />
+    </template>
+
+    <template #actions>
+      <button
+        v-if="program && can('programs:create')"
+        type="button"
+        class="btn btn-secondary btn-sm"
+        @click="errorMessage = null; fieldErrors = {}; showEditModal = true"
+      >
+        <Pencil :size="14" aria-hidden="true" />
+        <span>Edit Program</span>
+      </button>
     </template>
 
     <div v-if="program" class="flex flex-col gap-5">
@@ -164,5 +201,15 @@ onMounted(loadProgramDetail);
         </div>
       </div>
     </div>
+
+    <EditProgramModal
+      :open="showEditModal"
+      :program="program"
+      :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
+      @close="showEditModal = false"
+      @save="handleSaveEdit"
+    />
   </PageShell>
 </template>

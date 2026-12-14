@@ -12,6 +12,7 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   RequisitionFulfillment,
+  UpdateDraftRequisitionPayload,
 } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
@@ -19,6 +20,7 @@ import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
+import CreateRequisitionModal from "@/components/procurement/modals/CreateRequisitionModal.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -36,11 +38,17 @@ const errorMessage = ref<string | null>(null);
 const fieldErrors = ref<Record<string, string>>({});
 
 const showRejectModal = ref(false);
+const showEditModal = ref(false);
 const rejectReason = ref("");
 
 function clearModalErrors() {
   errorMessage.value = null;
   fieldErrors.value = {};
+}
+
+function openEditModal() {
+  clearModalErrors();
+  showEditModal.value = true;
 }
 
 function openRejectModal() {
@@ -155,6 +163,25 @@ function openOrder(id: string) {
   router?.push(`/procurement/orders/${id}`);
 }
 
+async function handleSaveDraft(payload: UpdateDraftRequisitionPayload) {
+  if (!requisition.value) return;
+  isLoading.value = true;
+  clearModalErrors();
+  try {
+    await procurementApi.updateRequisition(requisition.value.id, payload);
+    lookupsStore.invalidate("requisitions");
+    toastStore.success("Draft requisition updated.");
+    showEditModal.value = false;
+    await loadRequisitionDetail();
+  } catch (err: unknown) {
+    const parsed = parseApiError(err, "Failed to update requisition.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
+  } finally {
+    isLoading.value = false;
+  }
+}
+
 watch(requisitionId, loadRequisitionDetail);
 onMounted(loadRequisitionDetail);
 </script>
@@ -177,6 +204,15 @@ onMounted(loadRequisitionDetail);
     </template>
 
     <template #actions>
+      <button
+        v-if="requisition?.authorization_status === 'draft' && can('procurement:create_requisition')"
+        type="button"
+        class="btn btn-secondary btn-sm"
+        :disabled="isLoading"
+        @click="openEditModal"
+      >
+        Edit Draft
+      </button>
       <button
         v-if="requisition?.authorization_status === 'draft' && can('procurement:submit_requisition')"
         type="button"
@@ -417,5 +453,15 @@ onMounted(loadRequisitionDetail);
         </div>
       </form>
     </ModalDialog>
+
+    <CreateRequisitionModal
+      :show="showEditModal"
+      :requisition="requisition"
+      :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
+      @close="showEditModal = false"
+      @submit="handleSaveDraft"
+    />
   </PageShell>
 </template>

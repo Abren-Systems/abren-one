@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import type { PurchaseRequisition, UpdateDraftRequisitionPayload } from "@/types/procurement";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -12,6 +13,7 @@ interface ReqFormLine {
 
 const props = defineProps<{
   show: boolean;
+  requisition?: PurchaseRequisition | null;
   isLoading?: boolean;
   errorMessage?: string | null;
   fieldErrors?: Record<string, string>;
@@ -19,20 +21,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "close"): void;
-  (
-    e: "submit",
-    payload: {
-      title: string;
-      currency: string;
-      notes: string;
-      items: Array<{
-        description: string;
-        quantity: number;
-        unit: string;
-        estimated_unit_price: number;
-      }>;
-    }
-  ): void;
+  (e: "submit", payload: UpdateDraftRequisitionPayload): void;
 }>();
 
 const title = ref("");
@@ -60,9 +49,23 @@ const estimatedTotal = computed(() => {
 });
 
 watch(
-  () => props.show,
-  (isShown) => {
-    if (isShown) {
+  () => [props.show, props.requisition] as const,
+  ([isShown, req]) => {
+    if (!isShown) return;
+    if (req) {
+      title.value = req.title || "";
+      currency.value = req.currency || "USD";
+      notes.value = req.notes || "";
+      lines.value =
+        req.items && req.items.length > 0
+          ? req.items.map((item) => ({
+              description: item.description,
+              quantity: Number(item.quantity),
+              unit: item.unit || "each",
+              estimated_unit_price: Number(item.estimated_unit_price),
+            }))
+          : [{ description: "", quantity: 1, unit: "each", estimated_unit_price: 0 }];
+    } else {
       title.value = "";
       currency.value = "USD";
       notes.value = "";
@@ -90,7 +93,7 @@ function onSubmit() {
 <template>
   <ModalDialog
     :show="show"
-    title="New Requisition"
+    :title="requisition ? `Edit ${requisition.requisition_number}` : 'New Requisition'"
     max-width="640px"
     :error-message="errorMessage"
     @close="emit('close')"
@@ -226,7 +229,7 @@ function onSubmit() {
         class="btn btn-primary"
         :disabled="isLoading"
       >
-        Create Requisition
+        {{ requisition ? "Save Changes" : "Create Requisition" }}
       </button>
     </template>
   </ModalDialog>

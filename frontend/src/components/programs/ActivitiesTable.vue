@@ -29,6 +29,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: "openCreateActivity"): void;
+  (e: "editActivity", activity: Activity): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
   (e: "filtersChange", filters: ListActivitiesParams): void;
@@ -115,6 +116,7 @@ const { can } = usePermissions();
               <th>Parent Project</th>
               <th>Due Date</th>
               <th>Status</th>
+              <th v-if="can('programs:create')" class="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -124,6 +126,16 @@ const { can } = usePermissions();
               <td>{{ act.due_date || "—" }}</td>
               <td>
                 <StatusBadge :status="act.status" />
+              </td>
+              <td v-if="can('programs:create')" class="text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-xs"
+                  :disabled="isLoading"
+                  @click="emit('editActivity', act)"
+                >
+                  Edit
+                </button>
               </td>
             </tr>
           </tbody>

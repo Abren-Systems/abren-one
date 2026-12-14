@@ -10,6 +10,8 @@ import type {
   GoodsReceiptNote,
   OrderDeliveryPosition,
   PurchaseOrder,
+  UpdateDraftPurchaseOrderPayload,
+  Vendor,
 } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
@@ -17,6 +19,7 @@ import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
+import CreatePurchaseOrderModal from "@/components/procurement/modals/CreatePurchaseOrderModal.vue";
 import RecordGoodsReceiptModal from "@/components/procurement/modals/RecordGoodsReceiptModal.vue";
 import GoodsReceiptDetailModal from "@/components/procurement/modals/GoodsReceiptDetailModal.vue";
 
@@ -35,6 +38,8 @@ const errorMessage = ref<string | null>(null);
 const fieldErrors = ref<Record<string, string>>({});
 
 const showReceiptModal = ref(false);
+const showEditModal = ref(false);
+const vendorOptionsList = ref<Vendor[]>([]);
 const showCancelModal = ref(false);
 const showCloseModal = ref(false);
 const selectedReceiptDetail = ref<GoodsReceiptNote | null>(null);
@@ -168,6 +173,35 @@ async function handleReceiptSubmit(payload: unknown) {
   }
 }
 
+async function openEditModal() {
+  clearModalErrors();
+  try {
+    const res = await procurementApi.getVendors({ limit: 500 });
+    vendorOptionsList.value = res.results;
+  } catch {
+    vendorOptionsList.value = [];
+  }
+  showEditModal.value = true;
+}
+
+async function handleSaveDraft(payload: UpdateDraftPurchaseOrderPayload) {
+  if (!order.value) return;
+  isLoading.value = true;
+  clearModalErrors();
+  try {
+    await procurementApi.updateOrder(order.value.id, payload);
+    toastStore.success("Draft purchase order updated.");
+    showEditModal.value = false;
+    await loadOrderDetail();
+  } catch (err: unknown) {
+    const parsed = parseApiError(err, "Failed to update purchase order.");
+    errorMessage.value = parsed.message;
+    fieldErrors.value = parsed.fieldErrors;
+  } finally {
+    isLoading.value = false;
+  }
+}
+
 watch(orderId, loadOrderDetail);
 onMounted(loadOrderDetail);
 </script>
@@ -190,6 +224,15 @@ onMounted(loadOrderDetail);
     </template>
 
     <template #actions>
+      <button
+        v-if="order?.status === 'draft' && can('procurement:create_order')"
+        type="button"
+        class="btn btn-secondary btn-sm"
+        :disabled="isLoading"
+        @click="openEditModal"
+      >
+        Edit Draft
+      </button>
       <button
         v-if="order?.status === 'draft' && can('procurement:issue_order')"
         type="button"
@@ -440,6 +483,18 @@ onMounted(loadOrderDetail);
       :grn="selectedReceiptDetail"
       :hide-order-link="true"
       @close="showReceiptDetailModal = false"
+    />
+
+    <CreatePurchaseOrderModal
+      :show="showEditModal"
+      :order="order"
+      :vendors="vendorOptionsList"
+      :requisitions="[]"
+      :is-loading="isLoading"
+      :error-message="errorMessage"
+      :field-errors="fieldErrors"
+      @close="showEditModal = false"
+      @submit="handleSaveDraft"
     />
   </PageShell>
 </template>

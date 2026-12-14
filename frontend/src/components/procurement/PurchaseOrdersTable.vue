@@ -30,6 +30,7 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "create-order"): void;
+  (e: "edit-order", order: PurchaseOrder): void;
   (e: "issue-order", id: string): void;
   (e: "receive-delivery", order: PurchaseOrder): void;
   (e: "close-order", id: string): void;
@@ -151,6 +152,14 @@ function openOrderDetail(id: string) {
               <td>
                 <div class="flex gap-1.5 flex-wrap">
                   <button
+                    v-if="o.status === 'draft' && can('procurement:create_order')"
+                    type="button"
+                    class="btn btn-secondary btn-xs"
+                    @click.stop="emit('edit-order', o)"
+                  >
+                    Edit
+                  </button>
+                  <button
                     v-if="o.status === 'draft' && can('procurement:issue_order')"
                     type="button"
                     class="btn btn-soft-success btn-xs"
@@ -184,7 +193,7 @@ function openOrderDetail(id: string) {
                   </button>
                   <span
                     v-if="
-                      !(o.status === 'draft' && can('procurement:issue_order')) &&
+                      !(o.status === 'draft' && (can('procurement:create_order') || can('procurement:issue_order'))) &&
                       !(
                         o.status === 'issued' &&
                         (can('procurement:record_receipt') ||

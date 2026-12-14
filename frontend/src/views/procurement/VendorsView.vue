@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { parseApiError } from "@/api/client";
+import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
-import type { Vendor } from "@/types/procurement";
+import type { UpdateVendorPayload, Vendor } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import VendorsTable from "@/components/procurement/VendorsTable.vue";
@@ -16,16 +18,29 @@ const {
   fieldErrors,
   successMessage,
   createVendor,
+  updateVendor,
   deactivateVendor,
   clearMessages,
 } = useProcurement("vendors");
 
-const isCreating = ref(false);
+const showVendorModal = ref(false);
+const editingVendor = ref<Vendor | null>(null);
 const vendorPendingDeactivate = ref<Vendor | null>(null);
 
 function openCreateModal() {
   clearMessages();
-  isCreating.value = true;
+  editingVendor.value = null;
+  showVendorModal.value = true;
+}
+
+async function openEditModal(vendor: Vendor) {
+  clearMessages();
+  try {
+    editingVendor.value = await procurementApi.getVendor(vendor.id);
+    showVendorModal.value = true;
+  } catch (err: unknown) {
+    errorMessage.value = parseApiError(err, "Failed to load vendor details.").message;
+  }
 }
 
 function openDeactivateModal(vendor: Vendor) {
@@ -43,10 +58,15 @@ async function confirmDeactivate() {
   }
 }
 
-async function handleSubmit(payload: unknown) {
+async function handleSubmit(payload: UpdateVendorPayload) {
   try {
-    await createVendor(payload);
-    isCreating.value = false;
+    if (editingVendor.value) {
+      await updateVendor(editingVendor.value.id, payload);
+    } else {
+      await createVendor(payload);
+    }
+    showVendorModal.value = false;
+    editingVendor.value = null;
   } catch {
     // Handled by composable
   }
@@ -75,15 +95,17 @@ async function handleSubmit(payload: unknown) {
       @filters-change="vendorsPagination.setFilters"
       @initial-filters="vendorsPagination.initFilters"
       @create-vendor="openCreateModal"
+      @edit-vendor="openEditModal"
       @deactivate-vendor="openDeactivateModal"
     />
 
     <CreateVendorModal
-      :show="isCreating"
+      :show="showVendorModal"
+      :vendor="editingVendor"
       :is-loading="isLoading"
       :error-message="errorMessage"
       :field-errors="fieldErrors"
-      @close="isCreating = false"
+      @close="showVendorModal = false"
       @submit="handleSubmit"
     />
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useInventory } from "@/composables/useInventory";
+import type { ItemDetail } from "@/types/inventory";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import ItemsCatalogTable from "@/components/inventory/ItemsCatalogTable.vue";
@@ -21,11 +22,13 @@ const {
   fetchItemDetail,
   createCategory,
   createItem,
+  updateItem,
   createBatch,
   clearMessages,
 } = useInventory("items");
 
-const showCreateItem = ref(false);
+const showItemModal = ref(false);
+const editingItem = ref<ItemDetail | null>(null);
 const showCreateCategory = ref(false);
 const showAddBatch = ref(false);
 const selectedBatchItemId = ref("");
@@ -33,7 +36,17 @@ const showItemDetail = ref(false);
 
 function openCreateItem() {
   clearMessages();
-  showCreateItem.value = true;
+  editingItem.value = null;
+  showItemModal.value = true;
+}
+
+async function openEditItem(id: string) {
+  clearMessages();
+  await fetchItemDetail(id);
+  if (selectedItem.value) {
+    editingItem.value = selectedItem.value;
+    showItemModal.value = true;
+  }
 }
 
 function openCreateCategory() {
@@ -47,10 +60,26 @@ function onAddBatch(itemId: string) {
   showAddBatch.value = true;
 }
 
-async function handleCreateItem(data: Parameters<typeof createItem>[0]) {
+async function handleItemSubmit(data: Parameters<typeof createItem>[0] & { is_active?: boolean }) {
   try {
-    await createItem(data);
-    showCreateItem.value = false;
+    if (editingItem.value) {
+      await updateItem(editingItem.value.id, {
+        category_id: data.category_id,
+        name: data.name,
+        description: data.description,
+        unit_of_measure: data.unit_of_measure,
+        item_type: data.item_type,
+        track_batches: data.track_batches,
+        track_expiry: data.track_expiry,
+        reorder_threshold: data.reorder_threshold,
+        default_unit_cost: data.default_unit_cost,
+        is_active: data.is_active,
+      });
+    } else {
+      await createItem(data);
+    }
+    showItemModal.value = false;
+    editingItem.value = null;
   } catch {
     // Handled by composable
   }
@@ -111,19 +140,21 @@ async function handleViewItem(id: string) {
       @filters-change="itemsPagination.setFilters"
       @initial-filters="itemsPagination.initFilters"
       @create-item="openCreateItem"
+      @edit-item="openEditItem"
       @create-category="openCreateCategory"
       @add-batch="onAddBatch"
       @view-item="handleViewItem"
     />
 
     <CreateItemModal
-      :show="showCreateItem"
+      :show="showItemModal"
+      :item="editingItem"
       :categories="categories"
       :is-loading="isLoading"
       :error-message="errorMessage"
       :field-errors="fieldErrors"
-      @close="showCreateItem = false"
-      @submit="handleCreateItem"
+      @close="showItemModal = false"
+      @submit="handleItemSubmit"
     />
 
     <CreateCategoryModal

@@ -9,6 +9,8 @@ import type {
   StockBalance,
   StockLedgerEntry,
   TransactionDetail,
+  UpdateItemPayload,
+  UpdateWarehousePayload,
   WarehouseDetail,
   WarehouseSummary,
 } from "@/types/inventory";
@@ -64,6 +66,15 @@ export const inventoryApi = {
     return api.post<ApiSchema<"CreateItemResponse">>("/api/v1/inventory/items/", data);
   },
 
+  async updateItem(
+    itemId: string,
+    data: Omit<UpdateItemPayload, "item_type"> & {
+      item_type?: string;
+    }
+  ): Promise<ApiSchema<"UpdateItemResponse">> {
+    return api.put<ApiSchema<"UpdateItemResponse">>(`/api/v1/inventory/items/${itemId}/`, data);
+  },
+
   async createBatch(
     itemId: string,
     data: ApiSchema<"CreateItemBatchRequestRequest">
@@ -91,6 +102,18 @@ export const inventoryApi = {
     }
   ): Promise<ApiSchema<"CreateWarehouseResponse">> {
     return api.post<ApiSchema<"CreateWarehouseResponse">>("/api/v1/inventory/warehouses/", data);
+  },
+
+  async updateWarehouse(
+    warehouseId: string,
+    data: Omit<UpdateWarehousePayload, "warehouse_type"> & {
+      warehouse_type?: string;
+    }
+  ): Promise<ApiSchema<"UpdateWarehouseResponse">> {
+    return api.put<ApiSchema<"UpdateWarehouseResponse">>(
+      `/api/v1/inventory/warehouses/${warehouseId}/`,
+      data
+    );
   },
 
   async createLocation(

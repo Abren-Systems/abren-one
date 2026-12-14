@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { parseApiError } from "@/api/client";
+import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
+import type { PurchaseRequisition, UpdateDraftRequisitionPayload } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -16,6 +19,7 @@ const {
   fieldErrors,
   successMessage,
   createRequisition,
+  updateRequisition,
   submitRequisition,
   approveRequisition,
   rejectRequisition,
@@ -23,13 +27,25 @@ const {
   clearMessages,
 } = useProcurement("requisitions");
 
-const isCreating = ref(false);
+const showRequisitionModal = ref(false);
+const editingRequisition = ref<PurchaseRequisition | null>(null);
 const reqPendingRejectId = ref<string | null>(null);
 const rejectReason = ref("");
 
 function openCreateModal() {
   clearMessages();
-  isCreating.value = true;
+  editingRequisition.value = null;
+  showRequisitionModal.value = true;
+}
+
+async function openEditModal(req: PurchaseRequisition) {
+  clearMessages();
+  try {
+    editingRequisition.value = await procurementApi.getRequisition(req.id);
+    showRequisitionModal.value = true;
+  } catch (err: unknown) {
+    errorMessage.value = parseApiError(err, "Failed to load requisition details.").message;
+  }
 }
 
 function openRejectModal(id: string) {
@@ -49,10 +65,15 @@ async function confirmReject() {
   }
 }
 
-async function handleSubmit(payload: unknown) {
+async function handleSubmit(payload: UpdateDraftRequisitionPayload) {
   try {
-    await createRequisition(payload);
-    isCreating.value = false;
+    if (editingRequisition.value) {
+      await updateRequisition(editingRequisition.value.id, payload);
+    } else {
+      await createRequisition(payload);
+    }
+    showRequisitionModal.value = false;
+    editingRequisition.value = null;
   } catch {
     // Handled by composable
   }
@@ -81,6 +102,7 @@ async function handleSubmit(payload: unknown) {
       @filters-change="requisitionsPagination.setFilters"
       @initial-filters="requisitionsPagination.initFilters"
       @create-requisition="openCreateModal"
+      @edit-requisition="openEditModal"
       @submit-requisition="submitRequisition"
       @approve-requisition="approveRequisition"
       @reject-requisition="openRejectModal"
@@ -88,11 +110,12 @@ async function handleSubmit(payload: unknown) {
     />
 
     <CreateRequisitionModal
-      :show="isCreating"
+      :show="showRequisitionModal"
+      :requisition="editingRequisition"
       :is-loading="isLoading"
       :error-message="errorMessage"
       :field-errors="fieldErrors"
-      @close="isCreating = false"
+      @close="showRequisitionModal = false"
       @submit="handleSubmit"
     />
 

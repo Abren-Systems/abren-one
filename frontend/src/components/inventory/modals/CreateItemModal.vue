@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
-import type { ItemCategory } from "@/types/inventory";
+import type { ItemCategory, ItemDetail, ItemSummary } from "@/types/inventory";
 
-defineProps<{
+const props = defineProps<{
   show: boolean;
   categories: ItemCategory[];
+  item?: (ItemDetail | ItemSummary) | null;
   isLoading?: boolean;
   errorMessage?: string | null;
   fieldErrors?: Record<string, string>;
@@ -27,6 +28,7 @@ const emit = defineEmits<{
       track_expiry: boolean;
       reorder_threshold: string;
       default_unit_cost: string;
+      is_active?: boolean;
     }
   ): void;
 }>();
@@ -42,7 +44,44 @@ const form = ref({
   track_expiry: false,
   reorder_threshold: "0.00",
   default_unit_cost: "0.00",
+  is_active: true,
 });
+
+watch(
+  () => [props.show, props.item] as const,
+  ([isShown, item]) => {
+    if (!isShown) return;
+    if (item) {
+      form.value = {
+        category_id: item.category_id,
+        item_code: item.item_code,
+        name: item.name,
+        description: "description" in item ? item.description || "" : "",
+        unit_of_measure: item.unit_of_measure || "each",
+        item_type: item.item_type || "consumable",
+        track_batches: Boolean(item.track_batches),
+        track_expiry: Boolean(item.track_expiry),
+        reorder_threshold: String(item.reorder_threshold ?? "0.00"),
+        default_unit_cost: String(item.default_unit_cost ?? "0.00"),
+        is_active: Boolean(item.is_active),
+      };
+    } else {
+      form.value = {
+        category_id: "",
+        item_code: "",
+        name: "",
+        description: "",
+        unit_of_measure: "each",
+        item_type: "consumable",
+        track_batches: false,
+        track_expiry: false,
+        reorder_threshold: "0.00",
+        default_unit_cost: "0.00",
+        is_active: true,
+      };
+    }
+  }
+);
 
 function onSubmit() {
   if (!form.value.name.trim() || !form.value.item_code.trim()) return;
@@ -57,7 +96,7 @@ function onSubmit() {
 <template>
   <ModalDialog
     :show="show"
-    title="Create Catalog Item"
+    :title="item ? `Edit Item ${item.item_code}` : 'Create Catalog Item'"
     max-width="640px"
     :error-message="errorMessage"
     @close="emit('close')"
@@ -85,6 +124,7 @@ function onSubmit() {
             v-model="form.item_code"
             type="text"
             required
+            :disabled="Boolean(item)"
             placeholder="e.g. MED-KIT-01"
             class="form-input font-mono"
             :class="{ 'border-error!': fieldErrors?.item_code }"
@@ -183,6 +223,13 @@ function onSubmit() {
             <input v-model="form.track_expiry" type="checkbox" />
             <span>Track Expiration Dates</span>
           </label>
+          <label
+            v-if="item"
+            class="inline-flex items-center gap-2 text-sm text-highlighted cursor-pointer"
+          >
+            <input v-model="form.is_active" type="checkbox" />
+            <span>Active Catalog Item</span>
+          </label>
         </div>
       </div>
     </form>
@@ -201,7 +248,7 @@ function onSubmit() {
         class="btn btn-primary"
         :disabled="isLoading"
       >
-        Create Item
+        {{ item ? "Save Changes" : "Create Item" }}
       </button>
     </template>
   </ModalDialog>

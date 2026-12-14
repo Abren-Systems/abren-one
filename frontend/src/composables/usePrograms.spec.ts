@@ -176,4 +176,33 @@ describe("usePrograms composable", () => {
     await programsPagination.setFilters({ search: "health" });
     expect(spy).toHaveBeenLastCalledWith({ search: "health", limit: 25, offset: 0 });
   });
+
+  it("updates program, project, and activity records", async () => {
+    const progSpy = vi
+      .spyOn(programsApi, "updateProgram")
+      .mockResolvedValue({ program_id: "prog-1", status: "active" });
+    const projSpy = vi
+      .spyOn(programsApi, "updateProject")
+      .mockResolvedValue({ project_id: "proj-1", status: "in_progress" });
+    const actSpy = vi
+      .spyOn(programsApi, "updateActivity")
+      .mockResolvedValue({ activity_id: "act-1", status: "completed" });
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf([]));
+
+    const { updateProgram, updateProject, updateActivity, successMessage } = usePrograms();
+
+    await updateProgram("prog-1", { name: "WASH II", status: "active" });
+    expect(progSpy).toHaveBeenCalledWith("prog-1", { name: "WASH II", status: "active" });
+    expect(successMessage.value).toBe("Program updated successfully.");
+
+    await updateProject("proj-1", { name: "Wells II", status: "in_progress" });
+    expect(projSpy).toHaveBeenCalledWith("proj-1", { name: "Wells II", status: "in_progress" });
+    expect(successMessage.value).toBe("Project updated successfully.");
+
+    await updateActivity("act-1", { status: "completed" });
+    expect(actSpy).toHaveBeenCalledWith("act-1", { status: "completed" });
+    expect(successMessage.value).toBe("Activity updated successfully.");
+  });
 });

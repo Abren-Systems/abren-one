@@ -6,6 +6,7 @@ import type {
   RecordDeliveryPayload,
   RegisterBeneficiaryPayload,
   ServiceDelivery,
+  UpdateBeneficiaryPayload,
 } from "@/types/beneficiary";
 
 export type ListBeneficiariesParams = ApiQuery<"v1_beneficiaries_list">;
@@ -29,6 +30,16 @@ export const beneficiariesApi = {
     data: RegisterBeneficiaryPayload
   ): Promise<ApiSchema<"RegisterBeneficiaryResponse">> {
     return api.post<ApiSchema<"RegisterBeneficiaryResponse">>("/api/v1/beneficiaries/", data);
+  },
+
+  async updateBeneficiary(
+    id: string,
+    data: UpdateBeneficiaryPayload
+  ): Promise<ApiSchema<"UpdateBeneficiaryResponse">> {
+    return api.patch<ApiSchema<"UpdateBeneficiaryResponse">>(
+      `/api/v1/beneficiaries/${id}/`,
+      data
+    );
   },
 
   async getDeliveries(params?: ListDeliveriesParams): Promise<PaginatedResponse<ServiceDelivery>> {

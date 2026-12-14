@@ -31,6 +31,7 @@ withDefaults(
 const emit = defineEmits<{
   (e: "create-category"): void;
   (e: "create-item"): void;
+  (e: "edit-item", itemId: string): void;
   (e: "add-batch", itemId: string): void;
   (e: "view-item", itemId: string): void;
   (e: "update:page", page: number): void;
@@ -166,6 +167,14 @@ const { can } = usePermissions();
             </td>
             <td>
               <div class="flex gap-1.5">
+                <button
+                  v-if="can('inventory:create_item')"
+                  type="button"
+                  class="btn btn-secondary btn-xs"
+                  @click.stop="emit('edit-item', item.id)"
+                >
+                  Edit
+                </button>
                 <button
                   v-if="item.track_batches && can('inventory:add_batch')"
                   type="button"

@@ -8,11 +8,15 @@ export type ItemSummary = ApiSchema<"ItemSummaryResponse">;
 
 export type ItemDetail = ApiSchema<"ItemDetailResponse">;
 
+export type UpdateItemPayload = ApiSchema<"UpdateItemRequestRequest">;
+
 export type StorageLocation = ApiSchema<"LocationResponse">;
 
 export type WarehouseSummary = ApiSchema<"WarehouseSummaryResponse">;
 
 export type WarehouseDetail = ApiSchema<"WarehouseDetailResponse">;
+
+export type UpdateWarehousePayload = ApiSchema<"UpdateWarehouseRequestRequest">;
 
 export type StockBalance = ApiSchema<"StockBalanceResponse">;
 

@@ -85,6 +85,22 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.locator("input[placeholder*='Search programs']").fill("WASH Emergency Response");
     await expect(page.locator("tbody tr")).toHaveCount(1);
     await expect(page.locator("tbody tr").first()).toContainText("WASH Emergency Response");
+
+    // Edit the created program via PATCH /api/v1/programs/{id}/ and verify persistence
+    await page.locator("tbody tr").first().locator("button:has-text('Edit')").click();
+    const editModal = page.locator("dialog[open]");
+    await expect(editModal).toBeVisible();
+    await editModal.locator("select#edit-prog-status").selectOption("active");
+    await editModal.locator("textarea#edit-prog-desc").fill("Updated WASH sanitation operations");
+    await editModal.locator("button:has-text('Save Changes')").click();
+
+    await expect(editModal).not.toBeVisible();
+    await expect(page.locator(".toast--success")).toContainText("Program updated successfully.");
+
+    await page.reload();
+    await page.locator("input[placeholder*='Search programs']").fill("WASH Emergency Response");
+    await expect(page.locator("tbody tr")).toHaveCount(1);
+    await expect(page.locator("tbody tr").first()).toContainText(/active/i);
   });
 
   test("creates a GL account, surfaces real 400 error on duplicate code, and persists", async ({ page }) => {

@@ -6,7 +6,11 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   RequisitionFulfillment,
+  UpdateDraftPurchaseOrderPayload,
+  UpdateDraftRequisitionPayload,
+  UpdateVendorPayload,
   Vendor,
+  VendorDetail,
 } from "@/types/procurement";
 
 // ─── List filter param types ─────────────────────────────────────────────────
@@ -29,8 +33,22 @@ export const procurementApi = {
     );
   },
 
+  async getVendor(vendorId: string): Promise<VendorDetail> {
+    return api.get<VendorDetail>(`/api/v1/procurement/vendors/${vendorId}/`);
+  },
+
   async createVendor(data: unknown): Promise<ApiSchema<"CreateVendorResponse">> {
     return api.post<ApiSchema<"CreateVendorResponse">>("/api/v1/procurement/vendors/", data);
+  },
+
+  async updateVendor(
+    vendorId: string,
+    data: UpdateVendorPayload
+  ): Promise<ApiSchema<"UpdateVendorResponse">> {
+    return api.put<ApiSchema<"UpdateVendorResponse">>(
+      `/api/v1/procurement/vendors/${vendorId}/`,
+      data
+    );
   },
 
   async deactivateVendor(
@@ -60,6 +78,16 @@ export const procurementApi = {
   async createRequisition(data: unknown): Promise<ApiSchema<"CreateRequisitionResponse">> {
     return api.post<ApiSchema<"CreateRequisitionResponse">>(
       "/api/v1/procurement/requisitions/",
+      data
+    );
+  },
+
+  async updateRequisition(
+    id: string,
+    data: UpdateDraftRequisitionPayload
+  ): Promise<ApiSchema<"UpdateDraftRequisitionResponse">> {
+    return api.put<ApiSchema<"UpdateDraftRequisitionResponse">>(
+      `/api/v1/procurement/requisitions/${id}/`,
       data
     );
   },
@@ -117,6 +145,16 @@ export const procurementApi = {
 
   async createOrder(data: unknown): Promise<ApiSchema<"CreatePurchaseOrderResponse">> {
     return api.post<ApiSchema<"CreatePurchaseOrderResponse">>("/api/v1/procurement/orders/", data);
+  },
+
+  async updateOrder(
+    id: string,
+    data: UpdateDraftPurchaseOrderPayload
+  ): Promise<ApiSchema<"UpdateDraftPurchaseOrderResponse">> {
+    return api.put<ApiSchema<"UpdateDraftPurchaseOrderResponse">>(
+      `/api/v1/procurement/orders/${id}/`,
+      data
+    );
   },
 
   async issueOrder(id: string): Promise<ApiSchema<"IssuePurchaseOrderResponse">> {

@@ -6,10 +6,36 @@ export type VendorDetail = ApiSchema<"VendorDetailResponse">;
 
 export type Vendor = VendorSummary & Partial<VendorDetail>;
 
+export type UpdateVendorPayload = ApiSchema<"UpdateVendorRequestRequest">;
+
 export type RequisitionItem = WithNumericFields<
   ApiSchema<"RequisitionItemDetail">,
   "quantity" | "estimated_unit_price" | "line_total" | "allocated_quantity" | "outstanding_quantity"
 >;
+
+export type UpdateDraftRequisitionItemPayload = WithNumericFields<
+  ApiSchema<"CreateRequisitionItemRequest">,
+  "quantity" | "estimated_unit_price"
+>;
+
+export type UpdateDraftRequisitionPayload = Omit<
+  ApiSchema<"UpdateDraftRequisitionRequestRequest">,
+  "items"
+> & {
+  items?: UpdateDraftRequisitionItemPayload[];
+};
+
+export type UpdateDraftPurchaseOrderItemPayload = WithNumericFields<
+  ApiSchema<"CreatePurchaseOrderItemRequest">,
+  "quantity" | "unit_price"
+>;
+
+export type UpdateDraftPurchaseOrderPayload = Omit<
+  ApiSchema<"UpdateDraftPurchaseOrderRequestRequest">,
+  "items"
+> & {
+  items?: UpdateDraftPurchaseOrderItemPayload[];
+};
 
 export type RequisitionSummary = ApiSchema<"RequisitionSummaryResponse">;
 

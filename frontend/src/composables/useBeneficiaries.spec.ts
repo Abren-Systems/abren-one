@@ -122,4 +122,21 @@ describe("useBeneficiaries composable", () => {
       offset: 0,
     });
   });
+
+  it("updates beneficiary profile and refreshes state", async () => {
+    const updateSpy = vi
+      .spyOn(beneficiariesApi, "updateBeneficiary")
+      .mockResolvedValue({ beneficiary_id: "ben-1", status: "graduated" });
+    vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue(pageOf([]));
+    vi.spyOn(beneficiariesApi, "getDeliveries").mockResolvedValue(pageOf([]));
+
+    const bens = useBeneficiaries();
+    await bens.updateBeneficiary("ben-1", { status: "graduated", vulnerability_level: "low" });
+
+    expect(updateSpy).toHaveBeenCalledWith("ben-1", {
+      status: "graduated",
+      vulnerability_level: "low",
+    });
+    expect(bens.successMessage.value).toBe("Beneficiary profile updated successfully.");
+  });
 });

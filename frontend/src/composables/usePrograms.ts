@@ -18,6 +18,9 @@ import type {
   CreateProjectPayload,
   Program,
   Project,
+  UpdateActivityPayload,
+  UpdateProgramPayload,
+  UpdateProjectPayload,
 } from "@/types/program";
 
 export type ProgramsScope = "all" | "programs" | "projects" | "activities";
@@ -151,6 +154,18 @@ export function usePrograms(scope: ProgramsScope = "all") {
     );
   }
 
+  function updateProgram(id: string, payload: UpdateProgramPayload) {
+    return runMutation(
+      async () => {
+        const res = await programsApi.updateProgram(id, payload);
+        lookupsStore.invalidate("programs");
+        return res;
+      },
+      "Program updated successfully.",
+      "Failed to update program."
+    );
+  }
+
   function createProject(payload: CreateProjectPayload) {
     return runMutation(
       async () => {
@@ -163,11 +178,31 @@ export function usePrograms(scope: ProgramsScope = "all") {
     );
   }
 
+  function updateProject(id: string, payload: UpdateProjectPayload) {
+    return runMutation(
+      async () => {
+        const res = await programsApi.updateProject(id, payload);
+        lookupsStore.invalidate("projects");
+        return res;
+      },
+      "Project updated successfully.",
+      "Failed to update project."
+    );
+  }
+
   function createActivity(payload: CreateActivityPayload) {
     return runMutation(
       () => programsApi.createActivity(payload),
       `Activity "${payload.name}" created successfully.`,
       "Failed to create activity."
+    );
+  }
+
+  function updateActivity(id: string, payload: UpdateActivityPayload) {
+    return runMutation(
+      () => programsApi.updateActivity(id, payload),
+      "Activity updated successfully.",
+      "Failed to update activity."
     );
   }
 
@@ -209,8 +244,11 @@ export function usePrograms(scope: ProgramsScope = "all") {
     successMessage,
     loadData,
     createProgram,
+    updateProgram,
     createProject,
+    updateProject,
     createActivity,
+    updateActivity,
     clearMessages,
   };
 }

@@ -4,7 +4,12 @@ import { procurementApi } from "@/api/modules/procurement";
 import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
-import type { PurchaseRequisition, Vendor } from "@/types/procurement";
+import type {
+  PurchaseOrder,
+  PurchaseRequisition,
+  UpdateDraftPurchaseOrderPayload,
+  Vendor,
+} from "@/types/procurement";
 
 interface OrderFormLine {
   description: string;
@@ -18,6 +23,7 @@ const props = defineProps<{
   show: boolean;
   vendors: Vendor[];
   requisitions: PurchaseRequisition[];
+  order?: PurchaseOrder | null;
   isLoading?: boolean;
   errorMessage?: string | null;
   fieldErrors?: Record<string, string>;
@@ -27,19 +33,9 @@ const emit = defineEmits<{
   (e: "close"): void;
   (
     e: "submit",
-    payload: {
+    payload: UpdateDraftPurchaseOrderPayload & {
       vendor_id: string;
       requisition_id?: string | null;
-      currency: string;
-      expected_delivery_date?: string | null;
-      delivery_address?: string;
-      notes?: string;
-      items: Array<{
-        description: string;
-        quantity: number;
-        unit: string;
-        unit_price: number;
-      }>;
     }
   ): void;
 }>();
@@ -65,9 +61,26 @@ function removeLine(idx: number) {
 }
 
 watch(
-  () => props.show,
-  (isShown) => {
-    if (isShown) {
+  () => [props.show, props.order] as const,
+  ([isShown, ord]) => {
+    if (!isShown) return;
+    if (ord) {
+      vendorId.value = ord.vendor_id || props.vendors[0]?.id || "";
+      requisitionId.value = ord.requisition_id || "";
+      currency.value = ord.currency || "USD";
+      deliveryDate.value = ord.expected_delivery_date || "";
+      deliveryAddress.value = ord.delivery_address || "";
+      notes.value = ord.notes || "";
+      lines.value =
+        ord.items && ord.items.length > 0
+          ? ord.items.map((item) => ({
+              description: item.description,
+              quantity: Number(item.quantity),
+              unit: item.unit || "each",
+              unit_price: Number(item.unit_price),
+            }))
+          : [{ description: "", quantity: 1, unit: "each", unit_price: 0 }];
+    } else {
       vendorId.value = props.vendors[0]?.id || "";
       requisitionId.value = "";
       currency.value = "USD";
@@ -83,7 +96,7 @@ function onSubmit() {
   if (!vendorId.value || lines.value.length === 0) return;
   emit("submit", {
     vendor_id: vendorId.value,
-    requisition_id: requisitionId.value || null,
+    ...(props.order ? {} : { requisition_id: requisitionId.value || null }),
     currency: currency.value,
     expected_delivery_date: deliveryDate.value || null,
     delivery_address: deliveryAddress.value.trim() || undefined,
@@ -115,7 +128,7 @@ async function searchVendors(search: string): Promise<LookupOption[]> {
 <template>
   <ModalDialog
     :show="show"
-    title="New Purchase Order"
+    :title="order ? `Edit Draft ${order.order_number}` : 'New Purchase Order'"
     max-width="700px"
     :error-message="errorMessage"
     @close="emit('close')"
@@ -135,7 +148,7 @@ async function searchVendors(search: string): Promise<LookupOption[]> {
           />
           <FormFieldError :error="fieldErrors?.vendor_id" />
         </div>
-        <div class="form-group flex-1 min-w-45">
+        <div v-if="!order" class="form-group flex-1 min-w-45">
           <label class="form-label">Against Requisition (Optional)</label>
           <select
             v-model="requisitionId"
@@ -275,7 +288,7 @@ async function searchVendors(search: string): Promise<LookupOption[]> {
         class="btn btn-primary"
         :disabled="isLoading"
       >
-        Save Draft Order
+        {{ order ? "Save Changes" : "Save Draft Order" }}
       </button>
     </template>
   </ModalDialog>

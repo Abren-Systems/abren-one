@@ -28,6 +28,7 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "create-vendor"): void;
+  (e: "edit-vendor", vendor: Vendor): void;
   (e: "deactivate-vendor", vendor: Vendor): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
@@ -133,15 +134,33 @@ const { can } = usePermissions();
                 <StatusBadge :status="v.is_active ? 'active' : 'deactivated'" />
               </td>
               <td>
-                <button
-                  v-if="v.is_active && can('procurement:deactivate_vendor')"
-                  type="button"
-                  class="btn btn-soft-danger btn-xs"
-                  @click="emit('deactivate-vendor', v)"
-                >
-                  Deactivate
-                </button>
-                <span v-else class="text-xs text-dimmed">—</span>
+                <div class="flex gap-1.5 flex-wrap">
+                  <button
+                    v-if="can('procurement:create_vendor')"
+                    type="button"
+                    class="btn btn-secondary btn-xs"
+                    @click="emit('edit-vendor', v)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    v-if="v.is_active && can('procurement:deactivate_vendor')"
+                    type="button"
+                    class="btn btn-soft-danger btn-xs"
+                    @click="emit('deactivate-vendor', v)"
+                  >
+                    Deactivate
+                  </button>
+                  <span
+                    v-if="
+                      !can('procurement:create_vendor') &&
+                      !(v.is_active && can('procurement:deactivate_vendor'))
+                    "
+                    class="text-xs text-dimmed"
+                  >
+                    —
+                  </span>
+                </div>
               </td>
             </tr>
           </tbody>

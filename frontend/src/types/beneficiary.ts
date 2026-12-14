@@ -10,6 +10,8 @@ export type ServiceDelivery = ApiSchema<"ServiceDeliveryResponse">;
 
 export type RegisterBeneficiaryPayload = ApiSchema<"RegisterBeneficiaryRequestRequest">;
 
+export type UpdateBeneficiaryPayload = ApiSchema<"PatchedUpdateBeneficiaryRequestRequest">;
+
 export type RecordDeliveryPayload = WithNumericFields<
   ApiSchema<"RecordServiceDeliveryRequestRequest">,
   "quantity"

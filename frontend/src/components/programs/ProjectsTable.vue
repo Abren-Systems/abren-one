@@ -29,6 +29,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: "openCreateProject"): void;
+  (e: "editProject", project: Project): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
   (e: "filtersChange", filters: ListProjectsParams): void;
@@ -115,6 +116,7 @@ const { can } = usePermissions();
               <th>Parent Program</th>
               <th>Budget Currency</th>
               <th>Status</th>
+              <th v-if="can('programs:create')" class="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -124,6 +126,16 @@ const { can } = usePermissions();
               <td class="code-cell">{{ prj.budget_currency }}</td>
               <td>
                 <StatusBadge :status="prj.status" />
+              </td>
+              <td v-if="can('programs:create')" class="text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-xs"
+                  :disabled="isLoading"
+                  @click="emit('editProject', prj)"
+                >
+                  Edit
+                </button>
               </td>
             </tr>
           </tbody>

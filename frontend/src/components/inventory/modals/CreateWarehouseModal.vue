@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
+import type { WarehouseDetail, WarehouseSummary } from "@/types/inventory";
 
-defineProps<{
+const props = defineProps<{
   show: boolean;
+  warehouse?: (WarehouseDetail | WarehouseSummary) | null;
   isLoading?: boolean;
   errorMessage?: string | null;
   fieldErrors?: Record<string, string>;
@@ -19,6 +21,7 @@ const emit = defineEmits<{
       code: string;
       warehouse_type: string;
       address?: string;
+      is_active?: boolean;
     }
   ): void;
 }>();
@@ -28,7 +31,32 @@ const form = ref({
   code: "",
   warehouse_type: "regional_depot",
   address: "",
+  is_active: true,
 });
+
+watch(
+  () => [props.show, props.warehouse] as const,
+  ([isShown, wh]) => {
+    if (!isShown) return;
+    if (wh) {
+      form.value = {
+        name: wh.name || "",
+        code: wh.code || "",
+        warehouse_type: wh.warehouse_type || "regional_depot",
+        address: "address" in wh ? wh.address || "" : "",
+        is_active: Boolean(wh.is_active),
+      };
+    } else {
+      form.value = {
+        name: "",
+        code: "",
+        warehouse_type: "regional_depot",
+        address: "",
+        is_active: true,
+      };
+    }
+  }
+);
 
 function onSubmit() {
   if (!form.value.name.trim() || !form.value.code.trim()) return;
@@ -37,6 +65,7 @@ function onSubmit() {
     code: form.value.code.trim().toUpperCase(),
     warehouse_type: form.value.warehouse_type,
     address: form.value.address.trim(),
+    ...(props.warehouse ? { is_active: form.value.is_active } : {}),
   });
 }
 </script>
@@ -44,7 +73,7 @@ function onSubmit() {
 <template>
   <ModalDialog
     :show="show"
-    title="Create Storage Facility / Warehouse"
+    :title="warehouse ? `Edit Warehouse ${warehouse.code}` : 'Create Storage Facility / Warehouse'"
     max-width="500px"
     :error-message="errorMessage"
     @close="emit('close')"
@@ -70,6 +99,7 @@ function onSubmit() {
             v-model="form.code"
             type="text"
             required
+            :disabled="Boolean(warehouse)"
             placeholder="e.g. WH-CENTRAL"
             class="form-input font-mono"
             :class="{ 'border-error!': fieldErrors?.code }"
@@ -103,6 +133,14 @@ function onSubmit() {
         ></textarea>
         <FormFieldError :error="fieldErrors?.address" />
       </div>
+
+      <label
+        v-if="warehouse"
+        class="inline-flex items-center gap-2 text-sm text-highlighted cursor-pointer mt-3"
+      >
+        <input v-model="form.is_active" type="checkbox" />
+        <span>Active Warehouse</span>
+      </label>
     </form>
 
     <template #footer>
@@ -119,7 +157,7 @@ function onSubmit() {
         class="btn btn-primary"
         :disabled="isLoading"
       >
-        Create Warehouse
+        {{ warehouse ? "Save Changes" : "Create Warehouse" }}
       </button>
     </template>
   </ModalDialog>
