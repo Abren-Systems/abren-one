@@ -22,6 +22,10 @@ export const fundraisingApi = {
     );
   },
 
+  async getDonor(id: string): Promise<Donor> {
+    return api.get<Donor>(`/api/v1/fundraising/donors/${id}/`);
+  },
+
   async createDonor(data: CreateDonorPayload): Promise<ApiSchema<"CreateDonorResponse">> {
     return api.post<ApiSchema<"CreateDonorResponse">>("/api/v1/fundraising/donors/", data);
   },

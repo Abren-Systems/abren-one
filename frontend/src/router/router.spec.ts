@@ -90,6 +90,14 @@ describe("Router navigation guards", () => {
     await router.push("/finance/journal");
     expect(router.currentRoute.value.name).toBe("finance-journal");
 
+    await router.push("/finance/journal/je-123");
+    expect(router.currentRoute.value.name).toBe("journal-entry-detail");
+    expect(router.currentRoute.value.meta.activeNavPath).toBe("/finance/journal");
+
+    await router.push("/fundraising/donors/donor-123");
+    expect(router.currentRoute.value.name).toBe("donor-detail");
+    expect(router.currentRoute.value.meta.activeNavPath).toBe("/fundraising");
+
     await router.push("/does/not/exist");
     expect(router.currentRoute.value.name).toBe("not-found");
   });

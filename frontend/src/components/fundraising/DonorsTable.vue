@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { Search } from "@lucide/vue";
+import { computed, inject } from "vue";
+import { routerKey } from "vue-router";
+import { ArrowUpRight, Search } from "@lucide/vue";
 import type { ListDonorsParams } from "@/api/modules/fundraising";
 import type { Donor } from "@/types/fundraising";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -9,6 +10,7 @@ import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 withDefaults(
   defineProps<{
@@ -53,6 +55,11 @@ useServerFilters<ListDonorsParams>({
 });
 
 const { can } = usePermissions();
+const router = inject(routerKey, null);
+
+function openDonor(donorId: string) {
+  router?.push(`/fundraising/donors/${donorId}`);
+}
 </script>
 
 <template>
@@ -111,8 +118,26 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="d in donors" :key="d.id">
-              <td><strong>{{ d.name }}</strong></td>
+            <tr
+              v-for="d in donors"
+              :key="d.id"
+              class="group/row cursor-pointer"
+              @click="handleRowClick($event, () => openDonor(d.id))"
+            >
+              <td>
+                <a
+                  :href="`/fundraising/donors/${d.id}`"
+                  class="inline-flex items-center gap-1.5 font-semibold text-highlighted hover:text-primary no-underline transition-colors"
+                  @click.prevent="openDonor(d.id)"
+                >
+                  <span>{{ d.name }}</span>
+                  <ArrowUpRight
+                    :size="13"
+                    class="opacity-40 group-hover/row:opacity-100 group-hover/row:text-primary transition-all"
+                    aria-hidden="true"
+                  />
+                </a>
+              </td>
               <td>
                 <span class="type-pill inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">
                   {{ d.donor_type }}

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { financeApi } from "@/api/modules/finance";
 import type { Account, CreateJournalEntryPayload } from "@/types/finance";
+import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -33,6 +35,21 @@ const lines = ref<FormLine[]>([
   { account_id: "", debit: 0, credit: 0, memo: "" },
   { account_id: "", debit: 0, credit: 0, memo: "" },
 ]);
+
+const accountOptions = computed<LookupOption[]>(() =>
+  props.accounts.map((acc) => ({
+    value: acc.id,
+    label: `${acc.code} - ${acc.name} (${acc.account_type})`,
+  }))
+);
+
+async function searchAccounts(search: string): Promise<LookupOption[]> {
+  const res = await financeApi.getAccounts({ search, limit: 50 });
+  return res.results.map((acc) => ({
+    value: acc.id,
+    label: `${acc.code} - ${acc.name} (${acc.account_type})`,
+  }));
+}
 
 watch(
   () => props.open,
@@ -178,21 +195,15 @@ function handleSubmit() {
             class="line-row grid grid-cols-[2fr_1fr_1fr_1.5fr_36px] gap-2 items-start"
           >
             <div>
-              <select
+              <AsyncLookupSelect
                 v-model="line.account_id"
-                class="form-select text-[0.8125rem]"
-                :class="{ 'border-error!': fieldErrors?.[`lines[${idx}].account_id`] }"
+                :options="accountOptions"
+                :fetch-options="searchAccounts"
+                placeholder="Select Account"
+                search-placeholder="Search GL accounts..."
+                :invalid="Boolean(fieldErrors?.[`lines[${idx}].account_id`])"
                 required
-              >
-                <option value="" disabled>Select Account</option>
-                <option
-                  v-for="acc in accounts"
-                  :key="acc.id"
-                  :value="acc.id"
-                >
-                  {{ acc.code }} - {{ acc.name }} ({{ acc.account_type }})
-                </option>
-              </select>
+              />
               <FormFieldError :error="fieldErrors?.[`lines[${idx}].account_id`]" />
             </div>
 

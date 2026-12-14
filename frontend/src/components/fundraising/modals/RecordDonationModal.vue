@@ -42,6 +42,21 @@ async function searchDonors(search: string): Promise<LookupOption[]> {
   }));
 }
 
+const grantOptions = computed<LookupOption[]>(() =>
+  (props.grants || []).map((g) => ({
+    value: g.id,
+    label: `${g.title} (${g.reference_code})`,
+  }))
+);
+
+async function searchGrants(search: string): Promise<LookupOption[]> {
+  const res = await fundraisingApi.getGrants({ search, limit: 50 });
+  return res.results.map((g) => ({
+    value: g.id,
+    label: `${g.title} (${g.reference_code})`,
+  }));
+}
+
 watch(
   () => props.open,
   (isOpen) => {
@@ -156,17 +171,16 @@ function handleSubmit() {
 
       <div class="form-group mb-0" v-if="grants && grants.length > 0">
         <label class="form-label" for="don-grant">Linked Grant (Optional)</label>
-        <select
+        <AsyncLookupSelect
           id="don-grant"
           v-model="grantId"
-          class="form-select"
-          :class="{ 'border-error!': fieldErrors?.grant_id }"
-        >
-          <option value="">None (Unrestricted General Contribution)</option>
-          <option v-for="g in grants" :key="g.id" :value="g.id">
-            {{ g.title }} ({{ g.reference_code }})
-          </option>
-        </select>
+          :options="grantOptions"
+          :fetch-options="searchGrants"
+          placeholder="None (Unrestricted General Contribution)"
+          search-placeholder="Search grants..."
+          :allow-empty="true"
+          :invalid="Boolean(fieldErrors?.grant_id)"
+        />
         <FormFieldError :error="fieldErrors?.grant_id" />
       </div>
 

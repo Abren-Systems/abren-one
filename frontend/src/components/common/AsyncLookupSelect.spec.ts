@@ -89,4 +89,23 @@ describe("AsyncLookupSelect.vue", () => {
     expect(optionTexts).toContain("Fatima Ali (individual - high)");
     expect(optionTexts).not.toContain("Mohamed Family (household - critical)");
   });
+
+  it("allows clearing back to empty string when allowEmpty is true", async () => {
+    const wrapper = mount(AsyncLookupSelect, {
+      props: {
+        id: "grant-select",
+        modelValue: "1",
+        options: baseOptions,
+        placeholder: "None (Optional)",
+        allowEmpty: true,
+      },
+    });
+
+    const select = wrapper.find("select#grant-select");
+    const emptyOpt = select.find('option[value=""]');
+    expect(emptyOpt.attributes("disabled")).toBeUndefined();
+
+    await select.setValue("");
+    expect(wrapper.emitted("update:modelValue")).toEqual([[""]]);
+  });
 });

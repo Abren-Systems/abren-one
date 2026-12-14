@@ -5,6 +5,7 @@ import type {
   CreateAccountPayload,
   CreateJournalEntryPayload,
   JournalEntry,
+  JournalEntryDetail,
   ReverseJournalEntryPayload,
   TrialBalance,
 } from "@/types/finance";
@@ -30,6 +31,10 @@ export const financeApi = {
     return api.get<PaginatedResponse<JournalEntry>>(
       `/api/v1/finance/journal-entries/${buildQueryString(params)}`
     );
+  },
+
+  async getJournalEntry(id: string): Promise<JournalEntryDetail> {
+    return api.get<JournalEntryDetail>(`/api/v1/finance/journal-entries/${id}/`);
   },
 
   async createJournalEntry(

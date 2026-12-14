@@ -215,6 +215,13 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     const adminDraftRow = page.locator("tbody tr", { hasText: "Seeded Draft Grant Receipt" });
     await expect(adminDraftRow.locator("button:has-text('Post')")).toHaveCount(1);
 
+    // Open JournalEntryDetailView from row link and inspect balanced GL lines
+    await adminDraftRow.locator("a").click();
+    await expect(page).toHaveURL(/\/finance\/journal\/[0-9a-f-]+$/);
+    await expect(page.locator("tbody")).toContainText("Seeded Operating Bank");
+    await expect(page.locator("tbody")).toContainText("Seeded Grant Revenue");
+    await expect(page.locator("tfoot")).toContainText("2500.00");
+
     await page.goto("/inventory/movements");
     await page.locator("button:has-text('+ Record Movement')").click();
     await expect(page.locator("div[role='menu'] button:has-text('Count Adjust')")).toHaveCount(1);

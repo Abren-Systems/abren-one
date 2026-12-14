@@ -123,6 +123,27 @@ async function searchVendors(search: string): Promise<LookupOption[]> {
     label: `${v.name} (${v.default_currency})`,
   }));
 }
+
+const requisitionOptions = computed<LookupOption[]>(() =>
+  props.requisitions
+    .filter((r) => r.authorization_status === "approved")
+    .map((r) => ({
+      value: r.id,
+      label: `${r.requisition_number} - ${r.title}`,
+    }))
+);
+
+async function searchApprovedRequisitions(search: string): Promise<LookupOption[]> {
+  const res = await procurementApi.getRequisitions({
+    authorization_status: "approved",
+    search,
+    limit: 50,
+  });
+  return res.results.map((r) => ({
+    value: r.id,
+    label: `${r.requisition_number} - ${r.title}`,
+  }));
+}
 </script>
 
 <template>
@@ -150,20 +171,15 @@ async function searchVendors(search: string): Promise<LookupOption[]> {
         </div>
         <div v-if="!order" class="form-group flex-1 min-w-45">
           <label class="form-label">Against Requisition (Optional)</label>
-          <select
+          <AsyncLookupSelect
             v-model="requisitionId"
-            class="form-select"
-            :class="{ 'border-error!': fieldErrors?.requisition_id }"
-          >
-            <option value="">None (Direct Order)</option>
-            <option
-              v-for="r in requisitions.filter((r) => r.authorization_status === 'approved')"
-              :key="r.id"
-              :value="r.id"
-            >
-              {{ r.requisition_number }} - {{ r.title }}
-            </option>
-          </select>
+            :options="requisitionOptions"
+            :fetch-options="searchApprovedRequisitions"
+            placeholder="None (Direct Order)"
+            search-placeholder="Search approved requisitions..."
+            :allow-empty="true"
+            :invalid="Boolean(fieldErrors?.requisition_id)"
+          />
           <FormFieldError :error="fieldErrors?.requisition_id" />
         </div>
       </div>

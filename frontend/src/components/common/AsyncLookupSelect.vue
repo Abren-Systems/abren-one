@@ -16,6 +16,7 @@ const props = withDefaults(
     placeholder?: string;
     searchPlaceholder?: string;
     required?: boolean;
+    allowEmpty?: boolean;
     disabled?: boolean;
     invalid?: boolean;
     ariaLabel?: string;
@@ -26,6 +27,7 @@ const props = withDefaults(
     placeholder: "Select option",
     searchPlaceholder: "Type to search...",
     required: false,
+    allowEmpty: false,
     disabled: false,
     invalid: false,
     ariaLabel: undefined,
@@ -126,7 +128,7 @@ function onSelectChange(event: Event) {
       :class="{ 'border-error!': invalid }"
       @change="onSelectChange"
     >
-      <option value="" disabled>{{ placeholder }}</option>
+      <option value="" :disabled="!allowEmpty">{{ placeholder }}</option>
       <option v-for="opt in visibleOptions" :key="opt.value" :value="opt.value">
         {{ opt.label }}
       </option>

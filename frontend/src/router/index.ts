@@ -84,6 +84,18 @@ const router = createRouter({
       meta: { requiresAuth: true, moduleLabel: "Fundraising", modulePath: "/fundraising", registerLabel: "Donors" },
     },
     {
+      path: "/fundraising/donors/:id",
+      name: "donor-detail",
+      component: () => import("@/views/fundraising/DonorDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Fundraising",
+        modulePath: "/fundraising",
+        registerLabel: "Donor Profile",
+        activeNavPath: "/fundraising",
+      },
+    },
+    {
       path: "/fundraising/grants",
       name: "fundraising-grants",
       component: () => import("@/views/fundraising/GrantsView.vue"),
@@ -120,6 +132,18 @@ const router = createRouter({
       name: "finance-journal",
       component: () => import("@/views/finance/JournalEntriesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Journal" },
+    },
+    {
+      path: "/finance/journal/:id",
+      name: "journal-entry-detail",
+      component: () => import("@/views/finance/JournalEntryDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Finance",
+        modulePath: "/finance/journal",
+        registerLabel: "Journal Entry",
+        activeNavPath: "/finance/journal",
+      },
     },
     {
       path: "/finance/trial-balance",

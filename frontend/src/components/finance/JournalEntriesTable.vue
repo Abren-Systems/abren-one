@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { Search } from "@lucide/vue";
+import { computed, inject } from "vue";
+import { routerKey } from "vue-router";
+import { ArrowUpRight, Search } from "@lucide/vue";
 import type { ListJournalEntriesParams } from "@/api/modules/finance";
 import type { JournalEntry } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -9,6 +10,7 @@ import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+import { handleRowClick } from "@/composables/useRowNavigation";
 
 withDefaults(
   defineProps<{
@@ -55,6 +57,11 @@ useServerFilters<ListJournalEntriesParams>({
 });
 
 const { can } = usePermissions();
+const router = inject(routerKey, null);
+
+function openEntry(entryId: string) {
+  router?.push(`/finance/journal/${entryId}`);
+}
 </script>
 
 <template>
@@ -113,8 +120,26 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in journalEntries" :key="entry.id">
-            <td class="code-cell text-primary">{{ entry.entry_number }}</td>
+            <tr
+              v-for="entry in journalEntries"
+              :key="entry.id"
+              class="group/row cursor-pointer"
+              @click="handleRowClick($event, () => openEntry(entry.id))"
+            >
+            <td class="code-cell text-primary">
+              <a
+                :href="`/finance/journal/${entry.id}`"
+                class="inline-flex items-center gap-1 font-semibold text-primary hover:underline no-underline"
+                @click.prevent="openEntry(entry.id)"
+              >
+                <span>{{ entry.entry_number }}</span>
+                <ArrowUpRight
+                  :size="12"
+                  class="opacity-40 group-hover/row:opacity-100 transition-opacity"
+                  aria-hidden="true"
+                />
+              </a>
+            </td>
             <td class="whitespace-nowrap text-muted text-[0.8rem]">{{ entry.entry_date }}</td>
             <td class="max-w-100">
               <span class="block truncate">{{ entry.memo }}</span>
@@ -137,7 +162,7 @@ const { can } = usePermissions();
                 type="button"
                 class="btn-post btn btn-primary btn-xs"
                 :disabled="isLoading"
-                @click="emit('postEntry', entry.id)"
+                @click.stop="emit('postEntry', entry.id)"
               >
                 Post
               </button>
@@ -146,7 +171,7 @@ const { can } = usePermissions();
                 type="button"
                 class="btn-reverse btn btn-soft-danger btn-xs"
                 :disabled="isLoading"
-                @click="emit('reverseEntry', entry)"
+                @click.stop="emit('reverseEntry', entry)"
               >
                 Reverse
               </button>
