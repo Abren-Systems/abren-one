@@ -73,7 +73,10 @@ const menuContainerRef = ref<HTMLElement | null>(null);
 
 const { can } = usePermissions();
 const hasAnyMovementPermission = computed(
-  () => can("inventory:receive_purchase") || can("inventory:stock_movement")
+  () =>
+    can("inventory:receive_purchase") ||
+    can("inventory:stock_movement") ||
+    can("inventory:adjust_stock")
 );
 
 function selectAction(action: () => void) {
@@ -207,28 +210,30 @@ onBeforeUnmount(() => {
               <span>Transfer Stock</span>
             </button>
 
-            <div class="my-1 border-t border-default" />
-            <div class="px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed">
-              Audit
-            </div>
-            <button
-              type="button"
-              role="menuitem"
-              class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-highlighted hover:bg-muted bg-transparent border-0 text-left cursor-pointer"
-              @click="selectAction(() => emit('open-adjust'))"
-            >
-              <SlidersHorizontal :size="15" class="text-muted shrink-0" aria-hidden="true" />
-              <span>Count Adjust</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-error-800 hover:bg-error-50 bg-transparent border-0 text-left cursor-pointer"
-              @click="selectAction(() => emit('open-write-off'))"
-            >
-              <Trash2 :size="15" class="text-error shrink-0" aria-hidden="true" />
-              <span>Write-Off</span>
-            </button>
+            <template v-if="can('inventory:adjust_stock')">
+              <div class="my-1 border-t border-default" />
+              <div class="px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-dimmed">
+                Audit
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-highlighted hover:bg-muted bg-transparent border-0 text-left cursor-pointer"
+                @click="selectAction(() => emit('open-adjust'))"
+              >
+                <SlidersHorizontal :size="15" class="text-muted shrink-0" aria-hidden="true" />
+                <span>Count Adjust</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-error-800 hover:bg-error-50 bg-transparent border-0 text-left cursor-pointer"
+                @click="selectAction(() => emit('open-write-off'))"
+              >
+                <Trash2 :size="15" class="text-error shrink-0" aria-hidden="true" />
+                <span>Write-Off</span>
+              </button>
+            </template>
           </template>
         </div>
       </div>

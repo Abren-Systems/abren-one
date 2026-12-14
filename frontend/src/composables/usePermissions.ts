@@ -19,65 +19,71 @@ function hasMinRole(current: TenantRole | null | undefined, minimum: TenantRole)
   return ROLE_RANK[current] >= ROLE_RANK[minimum];
 }
 
-// ─── Permission action keys ─────────────────────────────────────────────────
+// ─── Canonical backend permission mapping (§8.1, synced with roles.py) ──────
 
-export type PermissionAction =
+export const ACTION_BACKEND_PERMISSION = {
   // Organisation-level
-  | "org:manage_settings"
-  | "org:manage_members"
-  | "org:view_audit"
-  | "org:create_branch"
-  | "org:create_department"
+  "org:manage_members": "members:manage",
+  "org:view_audit": "audit:view",
+  "org:create_branch": "organizations:manage",
+  "org:create_department": "organizations:manage",
+
   // Programs
-  | "programs:create"
-  | "programs:approve"
+  "programs:create": "programs:manage",
+
   // Beneficiaries
-  | "beneficiaries:register"
-  | "beneficiaries:record_delivery"
+  "beneficiaries:register": "beneficiaries:manage",
+  "beneficiaries:record_delivery": "service_deliveries:record",
+
   // Fundraising
-  | "fundraising:create_donor"
-  | "fundraising:create_grant"
-  | "fundraising:record_donation"
+  "fundraising:create_donor": "donors:manage",
+  "fundraising:create_grant": "grants:manage",
+  "fundraising:record_donation": "donations:record",
+
   // Finance
-  | "finance:create_account"
-  | "finance:create_journal_entry"
-  | "finance:reverse_entry"
+  "finance:create_account": "finance:accounts:manage",
+  "finance:create_journal_entry": "finance:journal_entries:create",
+  "finance:post_entry": "finance:journal_entries:post",
+  "finance:reverse_entry": "finance:journal_entries:reverse",
+
   // Procurement
-  | "procurement:create_vendor"
-  | "procurement:deactivate_vendor"
-  | "procurement:create_requisition"
-  | "procurement:submit_requisition"
-  | "procurement:approve_requisition"
-  | "procurement:create_order"
-  | "procurement:issue_order"
-  | "procurement:cancel_order"
-  | "procurement:close_order"
-  | "procurement:record_receipt"
-  | "procurement:inspect_receipt"
+  "procurement:create_vendor": "procurement:vendors:manage",
+  "procurement:deactivate_vendor": "procurement:vendors:manage",
+  "procurement:create_requisition": "procurement:requisitions:create",
+  "procurement:submit_requisition": "procurement:requisitions:create",
+  "procurement:approve_requisition": "procurement:requisitions:approve",
+  "procurement:create_order": "procurement:orders:manage",
+  "procurement:issue_order": "procurement:orders:manage",
+  "procurement:cancel_order": "procurement:orders:manage",
+  "procurement:close_order": "procurement:orders:manage",
+  "procurement:record_receipt": "procurement:receipts:record",
+  "procurement:inspect_receipt": "procurement:receipts:inspect",
+
   // Inventory
-  | "inventory:create_category"
-  | "inventory:create_item"
-  | "inventory:create_warehouse"
-  | "inventory:add_location"
-  | "inventory:add_batch"
-  | "inventory:stock_movement"
-  | "inventory:receive_purchase";
+  "inventory:create_category": "inventory:items:manage",
+  "inventory:create_item": "inventory:items:manage",
+  "inventory:create_warehouse": "inventory:warehouses:manage",
+  "inventory:add_location": "inventory:warehouses:manage",
+  "inventory:add_batch": "inventory:items:manage",
+  "inventory:stock_movement": "inventory:stock:transfer",
+  "inventory:receive_purchase": "inventory:stock:receive",
+  "inventory:adjust_stock": "inventory:stock:adjust",
+} as const;
 
-// Minimum role required for each action.
-// Actions not listed here default to "member" (read-only operations need no gating).
-const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
-  // Org management — owner / admin
-  "org:manage_settings": "owner",
-  "org:manage_members": "owner",
+export type PermissionAction = keyof typeof ACTION_BACKEND_PERMISSION;
+export type BackendPermission = (typeof ACTION_BACKEND_PERMISSION)[PermissionAction];
+
+// Fallback role hierarchy matching backend `ROLE_PERMISSIONS` when `org.permissions`
+// is omitted (e.g. legacy callers or isolated unit tests constructing mock orgs).
+export const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
+  // Organization
+  "org:manage_members": "admin",
   "org:view_audit": "admin",
-
-  // Structural changes — admin+
   "org:create_branch": "admin",
   "org:create_department": "admin",
 
   // Programs
   "programs:create": "staff",
-  "programs:approve": "admin",
 
   // Beneficiaries
   "beneficiaries:register": "staff",
@@ -85,17 +91,18 @@ const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
 
   // Fundraising
   "fundraising:create_donor": "staff",
-  "fundraising:create_grant": "admin",
+  "fundraising:create_grant": "staff",
   "fundraising:record_donation": "staff",
 
-  // Finance — elevated privileges
+  // Finance
   "finance:create_account": "admin",
   "finance:create_journal_entry": "staff",
+  "finance:post_entry": "admin",
   "finance:reverse_entry": "admin",
 
   // Procurement
   "procurement:create_vendor": "staff",
-  "procurement:deactivate_vendor": "admin",
+  "procurement:deactivate_vendor": "staff",
   "procurement:create_requisition": "staff",
   "procurement:submit_requisition": "staff",
   "procurement:approve_requisition": "admin",
@@ -107,13 +114,14 @@ const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
   "procurement:inspect_receipt": "staff",
 
   // Inventory
-  "inventory:create_category": "admin",
+  "inventory:create_category": "staff",
   "inventory:create_item": "staff",
   "inventory:create_warehouse": "admin",
   "inventory:add_location": "admin",
   "inventory:add_batch": "staff",
   "inventory:stock_movement": "staff",
   "inventory:receive_purchase": "staff",
+  "inventory:adjust_stock": "admin",
 };
 
 // ─── Composable ─────────────────────────────────────────────────────────────
@@ -132,6 +140,8 @@ export function usePermissions() {
   /**
    * Check if the current user has permission to perform the given action
    * in the currently-selected tenant organization.
+   * Prefers the server-returned `permissions` list from `/api/v1/organizations/`
+   * and falls back to the synced `ACTION_MIN_ROLE` matrix.
    */
   function can(action: PermissionAction): boolean {
     if (!pinia) {
@@ -139,8 +149,13 @@ export function usePermissions() {
       // default to permissive so non-auth unit tests pass.
       return true;
     }
-    const minRole = ACTION_MIN_ROLE[action];
-    return hasMinRole(role.value, minRole);
+    const org = tenantStore?.currentOrganization;
+    if (!org) return false;
+    const backendPerm = ACTION_BACKEND_PERMISSION[action];
+    if (Array.isArray(org.permissions)) {
+      return org.permissions.includes(backendPerm);
+    }
+    return hasMinRole(role.value, ACTION_MIN_ROLE[action]);
   }
 
   /**

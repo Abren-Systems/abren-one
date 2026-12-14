@@ -44,6 +44,7 @@ class UserOrganizationResponseSerializer(serializers.Serializer):
     role = serializers.CharField()
     status = serializers.CharField()
     is_active = serializers.BooleanField()
+    permissions = serializers.ListField(child=serializers.CharField(), required=False)
 
 
 class CreateBranchRequestSerializer(serializers.Serializer):

@@ -133,7 +133,7 @@ const { can } = usePermissions();
             </td>
             <td class="text-right whitespace-nowrap">
               <button
-                v-if="entry.status === 'draft' && can('finance:create_journal_entry')"
+                v-if="entry.status === 'draft' && can('finance:post_entry')"
                 type="button"
                 class="btn-post btn btn-primary btn-xs"
                 :disabled="isLoading"
@@ -151,7 +151,7 @@ const { can } = usePermissions();
                 Reverse
               </button>
               <span
-                v-if="entry.status === 'reversed' || (!can('finance:create_journal_entry') && !can('finance:reverse_entry'))"
+                v-if="entry.status === 'reversed' || (entry.status === 'draft' && !can('finance:post_entry')) || (entry.status === 'posted' && !can('finance:reverse_entry'))"
                 class="text-dimmed text-[0.8rem]"
               >
                 —

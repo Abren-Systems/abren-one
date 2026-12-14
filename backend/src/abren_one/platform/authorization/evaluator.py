@@ -25,6 +25,13 @@ def has_permission(actor_role: str | None, permission: str) -> bool:
     return actor_role.lower() in {r.lower() for r in allowed_roles}
 
 
+def get_permissions_for_role(actor_role: str | None) -> list[str]:
+    """Return all canonical permission keys granted to *actor_role*."""
+    if not actor_role:
+        return []
+    return sorted(perm for perm in ROLE_PERMISSIONS if has_permission(actor_role, perm))
+
+
 def check_permission(context: ExecutionContext, permission: str) -> None:
     """Enforce permission at the application layer (§8.1, §8.4).
 

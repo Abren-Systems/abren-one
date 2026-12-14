@@ -4,6 +4,7 @@ from uuid import UUID
 from django.db.models import Q
 
 from abren_one.modules.organizations.models import Membership
+from abren_one.platform.authorization import get_permissions_for_role
 from abren_one.platform.common.pagination import PaginatedResult, paginate_queryset
 
 
@@ -15,6 +16,7 @@ class UserOrganizationResult:
     role: str
     status: str
     is_active: bool
+    permissions: list[str]
 
 
 def execute_paginated(
@@ -46,6 +48,7 @@ def execute_paginated(
                 role=m.role,
                 status=m.status,
                 is_active=m.organization.is_active,
+                permissions=get_permissions_for_role(m.role),
             )
             for m in memberships
         ],

@@ -3512,6 +3512,7 @@ export interface components {
             role: string;
             status: string;
             is_active: boolean;
+            permissions?: string[];
         };
         UserResponse: {
             /** Format: uuid */
