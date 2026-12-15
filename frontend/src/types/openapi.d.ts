@@ -2271,6 +2271,8 @@ export interface components {
             entry_number: string;
             /** Format: date */
             entry_date: string;
+            fiscal_year: string;
+            fiscal_period: number;
             memo: string;
             currency: string;
             status: string;
@@ -2299,6 +2301,8 @@ export interface components {
             entry_number: string;
             /** Format: date */
             entry_date: string;
+            fiscal_year: string;
+            fiscal_period: number;
             memo: string;
             currency: string;
             status: string;

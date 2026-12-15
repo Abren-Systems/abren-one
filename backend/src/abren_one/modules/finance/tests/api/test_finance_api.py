@@ -147,6 +147,65 @@ class TestFinanceAPI:
         assert isinstance(rev_resp.data, dict)
         assert rev_resp.data["reversal_entry_number"].startswith("REV-")
 
+    def test_journal_entry_reports_fiscal_period(self) -> None:
+        """Journal entries are labelled with the organization's fiscal year/period.
+
+        The default organization fiscal year starts on 8 July (Ethiopian
+        calendar), so an entry dated 2026-11-22 falls in fiscal year 2026/27,
+        period 5 (8 Nov - 7 Dec).
+        """
+        cash_resp = self.client.post(
+            "/api/v1/finance/accounts/",
+            {"code": "1010", "name": "Cash", "account_type": "asset", "currency": "ETB"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        rev_resp = self.client.post(
+            "/api/v1/finance/accounts/",
+            {"code": "4010", "name": "Grant Revenue", "account_type": "revenue", "currency": "ETB"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert isinstance(cash_resp.data, dict)
+        assert isinstance(rev_resp.data, dict)
+
+        je_resp = self.client.post(
+            "/api/v1/finance/journal-entries/",
+            {
+                "entry_date": "2026-11-22",
+                "memo": "Fiscal labelling check",
+                "currency": "ETB",
+                "lines": [
+                    {"account_id": cash_resp.data["account_id"], "debit": "100.00", "credit": "0.00"},
+                    {"account_id": rev_resp.data["account_id"], "debit": "0.00", "credit": "100.00"},
+                ],
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert je_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(je_resp.data, dict)
+        entry_id = je_resp.data["journal_entry_id"]
+
+        detail = self.client.get(
+            f"/api/v1/finance/journal-entries/{entry_id}/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert detail.status_code == status.HTTP_200_OK
+        assert isinstance(detail.data, dict)
+        assert detail.data["fiscal_year"] == "2026/27"
+        assert detail.data["fiscal_period"] == 5
+
+        listing = self.client.get(
+            "/api/v1/finance/journal-entries/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert listing.status_code == status.HTTP_200_OK
+        assert isinstance(listing.data, dict)
+        row = listing.data["results"][0]
+        assert row["fiscal_year"] == "2026/27"
+        assert row["fiscal_period"] == 5
+
     def test_unauthorized_without_organization_context(self) -> None:
         resp = self.client.get("/api/v1/finance/accounts/")
         assert resp.status_code == status.HTTP_403_FORBIDDEN

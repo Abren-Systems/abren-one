@@ -46,6 +46,8 @@ describe("useFinance composable", () => {
         id: "entry-1",
         entry_number: "JE-2026-0001",
         entry_date: "2026-01-01",
+        fiscal_year: "2025/26",
+        fiscal_period: 6,
         memo: "Initial Capital Contribution",
         currency: "USD",
         status: "draft",

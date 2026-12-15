@@ -7,6 +7,8 @@ const mockEntry: JournalEntry = {
   id: "je-100",
   entry_number: "JE-2026-0099",
   entry_date: "2026-02-01",
+  fiscal_year: "2025/26",
+  fiscal_period: 8,
   memo: "Erroneous Expense Entry",
   status: "posted",
   currency: "USD",

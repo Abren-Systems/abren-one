@@ -53,5 +53,7 @@ domain resolves fiscal years and monthly fiscal periods from that configuration
 in `finance/domain/fiscal_calendar.py`.
 
 - Fiscal years and periods are the basis for period-based reporting.
+- Journal entry queries label each entry with its resolved fiscal year and
+  period.
 - Period-close enforcement (blocking postings into closed periods) is a
   future increment.

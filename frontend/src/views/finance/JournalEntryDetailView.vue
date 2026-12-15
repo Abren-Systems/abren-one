@@ -134,6 +134,12 @@ onMounted(loadEntry);
               <dd class="font-medium text-highlighted tabular-nums">{{ entry.entry_date }}</dd>
             </div>
             <div class="flex justify-between gap-2">
+              <dt class="text-muted">Fiscal Period</dt>
+              <dd class="font-medium text-highlighted tabular-nums">
+                FY {{ entry.fiscal_year }} · P{{ entry.fiscal_period }}
+              </dd>
+            </div>
+            <div class="flex justify-between gap-2">
               <dt class="text-muted">Posted At</dt>
               <dd class="font-medium text-highlighted tabular-nums">
                 {{ entry.posted_at ? new Date(entry.posted_at).toLocaleString() : "Unposted Draft" }}

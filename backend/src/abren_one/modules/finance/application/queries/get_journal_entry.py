@@ -7,7 +7,9 @@ from abren_one.modules.finance.domain.exceptions import (
     FinanceDomainError,
     JournalEntryNotFoundError,
 )
+from abren_one.modules.finance.domain.fiscal_calendar import resolve_fiscal_period
 from abren_one.modules.finance.models import JournalEntry
+from abren_one.modules.organizations.public import get_organization
 from abren_one.platform.common.context import ExecutionContext
 
 
@@ -28,6 +30,8 @@ class JournalEntryDetailResult:
     organization_id: UUID
     entry_number: str
     entry_date: date
+    fiscal_year: str
+    fiscal_period: int
     memo: str
     currency: str
     status: str
@@ -57,6 +61,15 @@ def execute(journal_entry_id: UUID, context: ExecutionContext) -> JournalEntryDe
     except JournalEntry.DoesNotExist as exc:
         raise JournalEntryNotFoundError("Journal entry not found in this organization.") from exc
 
+    # Label the entry with its fiscal year/period from the organization's
+    # configured fiscal calendar (see finance/domain/fiscal_calendar.py).
+    org = get_organization(organization_id=context.organization_id)
+    period = resolve_fiscal_period(
+        entry.entry_date,
+        start_month=org.fiscal_year_start_month,
+        start_day=org.fiscal_year_start_day,
+    )
+
     line_results = [
         JournalLineDetailResult(
             id=line.id,
@@ -78,6 +91,8 @@ def execute(journal_entry_id: UUID, context: ExecutionContext) -> JournalEntryDe
         organization_id=entry.organization_id,
         entry_number=entry.entry_number,
         entry_date=entry.entry_date,
+        fiscal_year=period.fiscal_year_label,
+        fiscal_period=period.number,
         memo=entry.memo,
         currency=entry.currency,
         status=entry.status,

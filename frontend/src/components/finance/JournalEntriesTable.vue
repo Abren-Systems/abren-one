@@ -113,6 +113,7 @@ function openEntry(entryId: string) {
             <tr>
               <th>Entry #</th>
               <th>Date</th>
+              <th>Period</th>
               <th>Memo / Description</th>
               <th class="num-col">Total Amount</th>
               <th>Status</th>
@@ -141,6 +142,9 @@ function openEntry(entryId: string) {
               </a>
             </td>
             <td class="whitespace-nowrap text-muted text-[0.8rem]">{{ entry.entry_date }}</td>
+            <td class="whitespace-nowrap text-muted text-[0.8rem]">
+              FY {{ entry.fiscal_year }} · P{{ entry.fiscal_period }}
+            </td>
             <td class="max-w-100">
               <span class="block truncate">{{ entry.memo }}</span>
               <span

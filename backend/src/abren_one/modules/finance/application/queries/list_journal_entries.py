@@ -6,7 +6,9 @@ from uuid import UUID
 from django.db.models import Q, Sum
 
 from abren_one.modules.finance.domain.exceptions import FinanceDomainError
+from abren_one.modules.finance.domain.fiscal_calendar import resolve_fiscal_period
 from abren_one.modules.finance.models import JournalEntry
+from abren_one.modules.organizations.public import get_organization
 from abren_one.platform.common.context import ExecutionContext
 from abren_one.platform.common.pagination import PaginatedResult
 
@@ -16,6 +18,8 @@ class JournalEntrySummaryResult:
     id: UUID
     entry_number: str
     entry_date: date
+    fiscal_year: str
+    fiscal_period: int
     memo: str
     currency: str
     status: str
@@ -46,23 +50,37 @@ def execute_paginated(
         offset : offset + limit
     ]
 
-    return PaginatedResult(
-        count=total,
-        limit=limit,
-        offset=offset,
-        results=[
+    # Label each entry with its fiscal year/period from the organization's
+    # configured fiscal calendar (see finance/domain/fiscal_calendar.py).
+    org = get_organization(organization_id=context.organization_id)
+
+    results: list[JournalEntrySummaryResult] = []
+    for entry in entries:
+        period = resolve_fiscal_period(
+            entry.entry_date,
+            start_month=org.fiscal_year_start_month,
+            start_day=org.fiscal_year_start_day,
+        )
+        results.append(
             JournalEntrySummaryResult(
                 id=entry.id,
                 entry_number=entry.entry_number,
                 entry_date=entry.entry_date,
+                fiscal_year=period.fiscal_year_label,
+                fiscal_period=period.number,
                 memo=entry.memo,
                 currency=entry.currency,
                 status=entry.status,
                 total_amount=entry.total_debits or Decimal("0.00"),  # type: ignore
                 reversal_of_id=entry.reversal_of_id,
             )
-            for entry in entries
-        ],
+        )
+
+    return PaginatedResult(
+        count=total,
+        limit=limit,
+        offset=offset,
+        results=results,
     )
 
 
