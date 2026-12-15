@@ -173,13 +173,13 @@ export function useFinance(scope: FinanceScope = "all") {
     () => {
       accountList.resetPage();
       entryList.resetPage();
-      loadData();
+      void loadData();
     }
   );
 
   if (getCurrentInstance()) {
     onMounted(() => {
-      loadData();
+      void loadData();
     });
   }
 

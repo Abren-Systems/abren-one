@@ -184,7 +184,7 @@ describe("usePermissions", () => {
   });
 
   it("permits actions in isolated environments when Pinia is inactive", () => {
-    setActivePinia(undefined as any);
+    setActivePinia(undefined as unknown as Parameters<typeof setActivePinia>[0]);
     const { can, isOwner, isAdmin, isStaff, isMember } = usePermissions();
     expect(isOwner.value).toBe(true);
     expect(isAdmin.value).toBe(true);

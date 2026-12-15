@@ -96,14 +96,11 @@ describe("API Client", () => {
 
     await expect(api.get("/api/v1/test/")).rejects.toThrow(ApiError);
 
-    try {
-      await api.get("/api/v1/test/");
-    } catch (err) {
-      expect(err).toBeInstanceOf(ApiError);
-      const apiErr = err as ApiError;
-      expect(apiErr.status).toBe(400);
-      expect(apiErr.message).toBe("Insufficient stock available");
-    }
+    const caught = await api.get("/api/v1/test/").catch((err: unknown) => err);
+    expect(caught).toBeInstanceOf(ApiError);
+    const apiErr = caught as ApiError;
+    expect(apiErr.status).toBe(400);
+    expect(apiErr.message).toBe("Insufficient stock available");
   });
 
   it("handles 204 No Content gracefully", async () => {

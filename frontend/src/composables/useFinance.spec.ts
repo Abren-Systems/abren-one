@@ -172,7 +172,7 @@ describe("useFinance composable", () => {
         account_type: "asset",
         currency: "USD",
       })
-    ).rejects.toThrow();
+    ).rejects.toThrow("Account validation failed.");
 
     expect(finance.errorMessage.value).toBe("Account validation failed.");
     expect(finance.fieldErrors.value).toEqual({ code: "Duplicate account code." });

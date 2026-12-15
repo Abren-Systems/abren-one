@@ -10,6 +10,8 @@ import { procurementApi } from "@/api/modules/procurement";
 import { inventoryApi } from "@/api/modules/inventory";
 import type { PaginatedResponse } from "@/types/api";
 
+const mockItem = <T>(partial: Record<string, unknown>): T => partial as unknown as T;
+
 const pageOf = <T>(results: T[], count = results.length): PaginatedResponse<T> => ({
   count,
   limit: 1,
@@ -39,16 +41,16 @@ describe("DashboardView.vue", () => {
     const tenantStore = useTenantStore();
     tenantStore.selectOrganization("org-test");
 
-    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([{ id: "p1" } as any], 1));
+    vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([mockItem({ id: "p1" })], 1));
     vi.spyOn(beneficiariesApi, "getBeneficiaries").mockResolvedValue(
-      pageOf([{ id: "b1" } as any], 2)
+      pageOf([mockItem({ id: "b1" })], 2)
     );
-    vi.spyOn(fundraisingApi, "getDonors").mockResolvedValue(pageOf([{ id: "d1" } as any], 1));
-    vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue(pageOf([{ id: "g1" } as any], 1));
+    vi.spyOn(fundraisingApi, "getDonors").mockResolvedValue(pageOf([mockItem({ id: "d1" })], 1));
+    vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue(pageOf([mockItem({ id: "g1" })], 1));
     vi.spyOn(procurementApi, "getRequisitions").mockResolvedValue(
-      pageOf([{ id: "r1" } as any], 3)
+      pageOf([mockItem({ id: "r1" })], 3)
     );
-    vi.spyOn(inventoryApi, "getItems").mockResolvedValue(pageOf([{ id: "i1" } as any], 2));
+    vi.spyOn(inventoryApi, "getItems").mockResolvedValue(pageOf([mockItem({ id: "i1" })], 2));
     vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(pageOf([], 0));
     vi.spyOn(inventoryApi, "getAlerts").mockResolvedValue({
       reorder_alerts: [],
@@ -91,15 +93,15 @@ describe("DashboardView.vue", () => {
     vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue(pageOf([], 0));
     vi.spyOn(procurementApi, "getRequisitions").mockImplementation(async (params) =>
       params?.authorization_status === "submitted"
-        ? pageOf([{ id: "r1", authorization_status: "submitted" } as any], 1)
+        ? pageOf([mockItem({ id: "r1", authorization_status: "submitted" })], 1)
         : pageOf([], 2)
     );
     vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue(
-      pageOf([{ id: "g1", is_fully_inspected: false } as any], 1)
+      pageOf([mockItem({ id: "g1", is_fully_inspected: false })], 1)
     );
     vi.spyOn(inventoryApi, "getItems").mockResolvedValue(pageOf([], 0));
     vi.spyOn(inventoryApi, "getAlerts").mockResolvedValue({
-      reorder_alerts: [{ item_id: "i1" } as any, { item_id: "i2" } as any],
+      reorder_alerts: [mockItem({ item_id: "i1" }), mockItem({ item_id: "i2" })],
       expiring_batches: [],
     });
 

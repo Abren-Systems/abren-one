@@ -218,13 +218,13 @@ export function usePrograms(scope: ProgramsScope = "all") {
       programList.resetPage();
       projectList.resetPage();
       activityList.resetPage();
-      loadData();
+      void loadData();
     }
   );
 
   if (getCurrentInstance()) {
     onMounted(() => {
-      loadData();
+      void loadData();
     });
   }
 

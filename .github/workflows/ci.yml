@@ -73,6 +73,9 @@ jobs:
       - name: OpenAPI TypeScript types sync check
         run: ./scripts/generate_api_types.sh --check
 
+      - name: Frontend lint (Oxlint + ESLint Vue SFC)
+        run: cd frontend && pnpm run lint
+
       - name: Frontend unit tests
         run: cd frontend && pnpm test
 

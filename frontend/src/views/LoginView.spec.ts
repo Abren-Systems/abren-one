@@ -5,7 +5,7 @@ import LoginView from "./LoginView.vue";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
 
-const mockPush = vi.fn();
+const mockPush = vi.fn<(to: unknown) => void>();
 vi.mock("vue-router", () => ({
   useRouter: () => ({
     push: mockPush,

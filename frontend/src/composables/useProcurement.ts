@@ -334,13 +334,13 @@ export function useProcurement(scope: ProcurementScope = "all") {
       requisitionList.resetPage();
       orderList.resetPage();
       receiptList.resetPage();
-      loadData();
+      void loadData();
     }
   );
 
   if (getCurrentInstance()) {
     onMounted(() => {
-      loadData();
+      void loadData();
     });
   }
 

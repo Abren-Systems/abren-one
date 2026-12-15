@@ -13,7 +13,9 @@ describe("useLookupsStore", () => {
     tenantStore.selectOrganization("org-1");
 
     const lookups = useLookupsStore();
-    const fetcher = vi.fn().mockResolvedValue([{ id: "p1", name: "Health" }]);
+    const fetcher = vi.fn<() => Promise<Array<{ id: string; name: string }>>>().mockResolvedValue([
+      { id: "p1", name: "Health" },
+    ]);
 
     const first = await lookups.resolve("programs", fetcher);
     const second = await lookups.resolve("programs", fetcher);
@@ -28,7 +30,7 @@ describe("useLookupsStore", () => {
     tenantStore.selectOrganization("org-1");
 
     const lookups = useLookupsStore();
-    const fetcher = vi.fn().mockResolvedValue([{ id: "p1" }]);
+    const fetcher = vi.fn<() => Promise<Array<{ id: string }>>>().mockResolvedValue([{ id: "p1" }]);
 
     await lookups.resolve("programs", fetcher);
     expect(lookups.getFresh("programs")).not.toBeNull();

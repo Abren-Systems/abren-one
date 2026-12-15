@@ -48,7 +48,7 @@ export function usePaginatedList<
 
   async function runFetch(): Promise<void> {
     const res = await fetcher({
-      ...(pagination.filters as F),
+      ...pagination.filters,
       limit: pagination.pageSize,
       offset: (pagination.page - 1) * pagination.pageSize,
     });
@@ -60,7 +60,7 @@ export function usePaginatedList<
     if (pagination.page > maxPage) {
       pagination.page = maxPage;
       const clampedRes = await fetcher({
-        ...(pagination.filters as F),
+        ...pagination.filters,
         limit: pagination.pageSize,
         offset: (pagination.page - 1) * pagination.pageSize,
       });

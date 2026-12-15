@@ -129,7 +129,7 @@ export const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
 export function usePermissions() {
   const instance = getCurrentInstance();
   const pinia: Pinia | null = instance
-    ? ((instance.appContext.config.globalProperties.$pinia as Pinia | undefined) ?? null)
+    ? (instance.appContext.config.globalProperties.$pinia ?? null)
     : (getActivePinia() ?? null);
   const tenantStore = pinia ? useTenantStore(pinia) : null;
 

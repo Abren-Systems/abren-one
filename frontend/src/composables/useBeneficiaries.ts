@@ -167,13 +167,13 @@ export function useBeneficiaries(scope: BeneficiariesScope = "all") {
     () => {
       beneficiaryList.resetPage();
       deliveryList.resetPage();
-      loadData();
+      void loadData();
     }
   );
 
   if (getCurrentInstance()) {
     onMounted(() => {
-      loadData();
+      void loadData();
     });
   }
 

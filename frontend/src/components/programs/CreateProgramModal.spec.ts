@@ -40,7 +40,12 @@ describe("CreateProgramModal.vue", () => {
     await wrapper.find("form").trigger("submit");
 
     expect(wrapper.emitted("create")).toBeTruthy();
-    const payload = wrapper.emitted("create")![0][0] as any;
+    const payload = wrapper.emitted("create")![0][0] as {
+      name: string;
+      description: string;
+      start_date: string;
+      end_date: string;
+    };
     expect(payload.name).toBe("Health Response");
     expect(payload.description).toBe("Multi-year health program");
     expect(payload.start_date).toBe("2026-01-01");

@@ -45,7 +45,11 @@ describe("CreateVendorModal", () => {
     await wrapper.find("form#create-vendor-form").trigger("submit.prevent");
 
     expect(wrapper.emitted("submit")).toHaveLength(1);
-    const emittedPayload = wrapper.emitted("submit")![0][0] as any;
+    const emittedPayload = wrapper.emitted("submit")![0][0] as {
+      name: string;
+      vendor_type: string;
+      default_payment_terms: string;
+    };
     expect(emittedPayload.name).toBe("Acme Relief Supplies");
     expect(emittedPayload.vendor_type).toBe("goods");
     expect(emittedPayload.default_payment_terms).toBe("Net 30");

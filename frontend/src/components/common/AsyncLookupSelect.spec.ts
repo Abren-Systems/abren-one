@@ -45,9 +45,9 @@ describe("AsyncLookupSelect.vue", () => {
 
   it("debounces remote fetchOptions and preserves currently selected option", async () => {
     vi.useFakeTimers();
-    const fetchOptions = vi.fn().mockResolvedValue([
-      { value: "99", label: "Remote Match (household - medium)" },
-    ]);
+    const fetchOptions = vi
+      .fn<(q: string) => Promise<Array<{ value: string; label: string }>>>()
+      .mockResolvedValue([{ value: "99", label: "Remote Match (household - medium)" }]);
 
     const wrapper = mount(AsyncLookupSelect, {
       props: {
@@ -71,7 +71,9 @@ describe("AsyncLookupSelect.vue", () => {
 
   it("falls back to local options if remote search rejects", async () => {
     vi.useFakeTimers();
-    const fetchOptions = vi.fn().mockRejectedValue(new Error("Network failure"));
+    const fetchOptions = vi
+      .fn<(q: string) => Promise<Array<{ value: string; label: string }>>>()
+      .mockRejectedValue(new Error("Network failure"));
 
     const wrapper = mount(AsyncLookupSelect, {
       props: {

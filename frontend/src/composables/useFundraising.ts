@@ -219,13 +219,13 @@ export function useFundraising(scope: FundraisingScope = "all") {
       donorList.resetPage();
       grantList.resetPage();
       donationList.resetPage();
-      loadData();
+      void loadData();
     }
   );
 
   if (getCurrentInstance()) {
     onMounted(() => {
-      loadData();
+      void loadData();
     });
   }
 

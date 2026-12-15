@@ -33,18 +33,21 @@ uv run pytest
 echo "==> 9. OpenAPI TypeScript types sync check"
 ./scripts/generate_api_types.sh --check
 
-echo "==> 10. Frontend unit tests"
+echo "==> 10. Frontend lint (Oxlint + ESLint Vue SFC)"
+(cd frontend && pnpm run lint)
+
+echo "==> 11. Frontend unit tests"
 (cd frontend && pnpm test)
 
-echo "==> 11. Frontend build"
+echo "==> 12. Frontend build"
 (cd frontend && pnpm run build)
 
-echo "==> 12. Frontend E2E tests"
+echo "==> 13. Frontend E2E tests"
 (cd frontend && PLAYWRIGHT_PORT="${PLAYWRIGHT_PORT:-15174}" pnpm run test:e2e)
 
-echo "==> 13. Live-backend E2E smoke tests"
+echo "==> 14. Live-backend E2E smoke tests"
 ./scripts/run_live_e2e.sh
 
 echo "=============================================================================="
-echo " All 13 validation gates passed successfully! "
+echo " All 14 validation gates passed successfully! "
 echo "=============================================================================="

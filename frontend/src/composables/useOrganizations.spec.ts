@@ -159,7 +159,9 @@ describe("useOrganizations composable", () => {
 
     const { createBranch, errorMessage, fieldErrors, clearMessages } = useOrganizations();
 
-    await expect(createBranch({ name: "North", code: "HQ" })).rejects.toThrow();
+    await expect(createBranch({ name: "North", code: "HQ" })).rejects.toThrow(
+      "Branch validation failed."
+    );
     expect(errorMessage.value).toBe("Branch validation failed.");
     expect(fieldErrors.value).toEqual({ code: "Branch code already exists." });
 

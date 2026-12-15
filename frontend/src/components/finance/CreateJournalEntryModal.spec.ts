@@ -94,7 +94,10 @@ describe("CreateJournalEntryModal", () => {
     await form.trigger("submit.prevent");
 
     expect(wrapper.emitted("create")).toHaveLength(1);
-    const payload = wrapper.emitted("create")![0][0] as any;
+    const payload = wrapper.emitted("create")![0][0] as {
+      memo: string;
+      lines: Array<{ debit: number; credit: number }>;
+    };
     expect(payload.memo).toBe("Field Aid Purchase");
     expect(payload.lines).toHaveLength(2);
     expect(payload.lines[0].debit).toBe(250);

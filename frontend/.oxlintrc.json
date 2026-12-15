@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "browser": true,
+    "es2022": true,
+    "node": true
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "node_modules/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "src/auto-imports.d.ts",
+    "src/components.d.ts",
+    "src/types/openapi.d.ts"
+  ],
+  "rules": {
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-var": "error",
+    "prefer-const": "error",
+    "typescript/consistent-return": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-unnecessary-type-assertion": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.spec.ts", "src/**/*.test.ts", "src/test/**/*.ts"],
+      "plugins": ["vitest"],
+      "rules": {
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-focused-tests": "error"
+      }
+    }
+  ]
+}

@@ -395,13 +395,13 @@ export function useInventory(scope: InventoryScope = "all") {
       itemList.resetPage();
       balanceList.resetPage();
       ledgerList.resetPage();
-      loadData();
+      void loadData();
     }
   );
 
   if (getCurrentInstance()) {
     onMounted(() => {
-      loadData();
+      void loadData();
     });
   }
 

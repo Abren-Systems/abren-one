@@ -3,7 +3,7 @@ import { handleRowClick } from "./useRowNavigation";
 
 describe("handleRowClick", () => {
   it("invokes callback when a plain table cell is clicked", () => {
-    const cb = vi.fn();
+    const cb = vi.fn<() => void>();
     const td = document.createElement("td");
     const event = { button: 0, target: td } as unknown as MouseEvent;
 
@@ -12,7 +12,7 @@ describe("handleRowClick", () => {
   });
 
   it("ignores clicks originating inside buttons or links", () => {
-    const cb = vi.fn();
+    const cb = vi.fn<() => void>();
     const td = document.createElement("td");
     const btn = document.createElement("button");
     td.appendChild(btn);
@@ -23,7 +23,7 @@ describe("handleRowClick", () => {
   });
 
   it("ignores modifier-key clicks", () => {
-    const cb = vi.fn();
+    const cb = vi.fn<() => void>();
     const td = document.createElement("td");
     const event = { button: 0, metaKey: true, target: td } as unknown as MouseEvent;
 

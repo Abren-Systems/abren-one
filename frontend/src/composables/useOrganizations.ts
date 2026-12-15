@@ -170,13 +170,13 @@ export function useOrganizations(scope: OrganizationsScope = "all") {
       branchList.resetPage();
       departmentList.resetPage();
       memberList.resetPage();
-      loadData();
+      void loadData();
     }
   );
 
   if (getCurrentInstance()) {
     onMounted(() => {
-      loadData();
+      void loadData();
     });
   }
 

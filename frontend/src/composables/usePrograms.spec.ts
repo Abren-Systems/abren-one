@@ -154,7 +154,7 @@ describe("usePrograms composable", () => {
 
     await expect(
       createProgram({ name: "Bad", description: undefined, start_date: null, end_date: null })
-    ).rejects.toThrow();
+    ).rejects.toThrow("Validation failed.");
     expect(errorMessage.value).toBe("Validation failed.");
     expect(fieldErrors.value).toEqual({ name: "Invalid program name" });
 

@@ -283,6 +283,8 @@ router.beforeEach(async (to) => {
   if (authStore.isAuthenticated && tenantStore.organizations.length === 0) {
     await tenantStore.loadOrganizations();
   }
+
+  return undefined;
 });
 
 export default router;

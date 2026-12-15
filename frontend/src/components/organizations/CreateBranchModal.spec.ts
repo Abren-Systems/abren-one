@@ -36,7 +36,7 @@ describe("CreateBranchModal.vue", () => {
     await wrapper.find("form").trigger("submit");
 
     expect(wrapper.emitted("create")).toBeTruthy();
-    const payload = wrapper.emitted("create")![0][0] as any;
+    const payload = wrapper.emitted("create")![0][0] as { name: string; code: string };
     expect(payload.name).toBe("Field Office South");
     expect(payload.code).toBe("FO-S"); // toUpperCase applied
   });

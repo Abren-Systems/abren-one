@@ -62,6 +62,8 @@ const modalTitle = computed(() => {
       return "Reconcile Physical Inventory Count";
     case "write_off":
       return "Record Stock Write-Off / Loss";
+    default:
+      return "Record Stock Movement";
   }
 });
 
