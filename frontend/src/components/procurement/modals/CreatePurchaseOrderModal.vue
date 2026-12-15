@@ -89,7 +89,8 @@ watch(
       notes.value = "";
       lines.value = [{ description: "", quantity: 1, unit: "each", unit_price: 0 }];
     }
-  }
+  },
+  { immediate: true }
 );
 
 function onSubmit() {
@@ -97,7 +98,7 @@ function onSubmit() {
   emit("submit", {
     vendor_id: vendorId.value,
     ...(props.order ? {} : { requisition_id: requisitionId.value || null }),
-    currency: currency.value,
+    currency: currency.value.trim().toUpperCase() || "USD",
     expected_delivery_date: deliveryDate.value || null,
     delivery_address: deliveryAddress.value.trim() || undefined,
     notes: notes.value.trim() || undefined,
@@ -287,6 +288,16 @@ async function searchApprovedRequisitions(search: string): Promise<LookupOption[
           :class="{ 'border-error!': fieldErrors?.delivery_address }"
         />
         <FormFieldError :error="fieldErrors?.delivery_address" />
+      </div>
+      <div class="form-group mb-0">
+        <label class="form-label">Order Notes</label>
+        <textarea
+          v-model="notes"
+          rows="3"
+          class="form-textarea"
+          :class="{ 'border-error!': fieldErrors?.notes }"
+        ></textarea>
+        <FormFieldError :error="fieldErrors?.notes" />
       </div>
     </form>
 

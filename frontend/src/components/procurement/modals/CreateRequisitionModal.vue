@@ -47,6 +47,7 @@ const estimatedTotal = computed(() => {
     0
   );
 });
+const normalizedCurrency = computed(() => currency.value.trim().toUpperCase() || "USD");
 
 watch(
   () => [props.show, props.requisition] as const,
@@ -71,14 +72,15 @@ watch(
       notes.value = "";
       lines.value = [{ description: "", quantity: 1, unit: "each", estimated_unit_price: 0 }];
     }
-  }
+  },
+  { immediate: true }
 );
 
 function onSubmit() {
   if (!title.value.trim() || lines.value.length === 0) return;
   emit("submit", {
     title: title.value.trim(),
-    currency: currency.value.trim().toUpperCase(),
+    currency: normalizedCurrency.value,
     notes: notes.value.trim(),
     items: lines.value.map((l) => ({
       description: l.description.trim(),
@@ -129,7 +131,7 @@ function onSubmit() {
           <div
             class="px-3 py-2 bg-muted border border-default rounded-md text-[0.9375rem] text-primary font-mono font-bold"
           >
-            {{ currency }} {{ estimatedTotal.toFixed(2) }}
+            {{ normalizedCurrency }} {{ estimatedTotal.toFixed(2) }}
           </div>
         </div>
       </div>
