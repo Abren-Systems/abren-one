@@ -354,9 +354,11 @@ def execute(data: SomeInput) -> SomeResult:
 
 ---
 
-## Financial Transactions (Future — When Finance Module Is Implemented)
+## Financial Transactions (Implemented)
 
-These conventions are documented now and enforced when the Finance module is the active workstream:
+These conventions are enforced by the implemented Finance module (see the
+[Finance module doc](../modules/finance/module.md)); the core general ledger
+(chart of accounts, journal entries, posting, reversal, trial balance) is live.
 
 | Convention | Rule |
 |------------|------|
@@ -369,21 +371,27 @@ These conventions are documented now and enforced when the Finance module is the
 | Traceability | Every financial transaction links to its originating business event |
 
 ```python
-# Future pattern — DO NOT implement until Finance module begins
+# Implemented pattern — see finance/application/commands/post_journal_entry.py
 @transaction.atomic
 def execute(data: PostJournalEntryInput) -> PostJournalEntryResult:
-    # Lock the accounts involved
-    accounts = Account.objects.select_for_update().filter(
-        id__in=[data.debit_account_id, data.credit_account_id],
-        organization_id=data.context.organization_id,
+    # Lock the entry and its lines (balances are not stored on accounts —
+    # they are derived from posted lines via the trial balance query)
+    entry = (
+        JournalEntry.objects.select_for_update()
+        .prefetch_related("lines")
+        .get(id=data.journal_entry_id, organization_id=org.id)
     )
     
     # Validate the entry balances (debits == credits)
-    # Create immutable journal entry
-    # Update account balances
-    # Record audit event
+    validate_can_post_entry(current_status=entry.status, total_debits=..., total_credits=...)
+    # Flip status to POSTED — immutable afterwards; corrections are reversals
+    # Record audit event (committed in the same atomic block)
     ...
 ```
+
+Reversal mirrors this: it locks the original entry, creates a new offsetting
+entry with inverted lines, marks the original `REVERSED`, and records audit
+events for both — all within one `@transaction.atomic`.
 
 ---
 
@@ -403,4 +411,4 @@ def execute(data: PostJournalEntryInput) -> PostJournalEntryResult:
 | Post-commit side effects | `transaction.on_commit` for notifications only |
 | Global `ATOMIC_REQUESTS` | **Not used** — transactions are explicit per command |
 | Long-running transactions | Avoided — keep external calls outside the atomic block |
-| Financial records (future) | Immutable journal entries, reversal corrections, `select_for_update()` mandatory |
+| Financial records | Immutable journal entries, reversal corrections, `select_for_update()` mandatory |
