@@ -109,3 +109,125 @@ class TestIdentityAuthApi:
             assert throttled_resp.status_code == status.HTTP_429_TOO_MANY_REQUESTS
             assert isinstance(throttled_resp.data, dict)
             assert throttled_resp.data["code"] == "throttled"
+
+    def test_update_profile_success(self) -> None:
+        self.client.force_authenticate(user=self.user)
+        response = self.client.patch(
+            "/api/v1/auth/me/",
+            {
+                "first_name": "Yuma",
+                "last_name": "Hassan",
+                "email": "yuma.hassan@example.org",
+                "username": "attempted_override",
+            },
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert isinstance(response.data, dict)
+        assert response.data["first_name"] == "Yuma"
+        assert response.data["last_name"] == "Hassan"
+        assert response.data["email"] == "yuma.hassan@example.org"
+        assert response.data["username"] == self.user.username
+
+        self.user.refresh_from_db()
+        assert self.user.first_name == "Yuma"
+        assert self.user.last_name == "Hassan"
+        assert self.user.email == "yuma.hassan@example.org"
+
+    def test_update_profile_invalid_email_and_unauthenticated(self) -> None:
+        unauth_resp = self.client.patch("/api/v1/auth/me/", {"first_name": "No"}, format="json")
+        assert unauth_resp.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.user)
+        bad_email_resp = self.client.patch("/api/v1/auth/me/", {"email": "not-an-email"}, format="json")
+        assert bad_email_resp.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_change_password_success_keeps_session_active(self) -> None:
+        # Use real session login rather than force_authenticate to verify session hash preservation.
+        login_resp = self.client.post(
+            "/api/v1/auth/login/",
+            {"username": self.user.username, "password": self.password},
+            format="json",
+        )
+        assert login_resp.status_code == status.HTTP_200_OK
+
+        new_pw = "UpdatedStrongPass987!"
+        change_resp = self.client.post(
+            "/api/v1/auth/password/change/",
+            {
+                "current_password": self.password,
+                "new_password": new_pw,
+                "confirm_password": new_pw,
+            },
+            format="json",
+        )
+        assert change_resp.status_code == status.HTTP_200_OK
+        assert isinstance(change_resp.data, dict)
+        assert change_resp.data["detail"] == "Password updated successfully."
+
+        # Session must remain authenticated after password change
+        me_resp = self.client.get("/api/v1/auth/me/")
+        assert me_resp.status_code == status.HTTP_200_OK
+
+        # Old password fails, new password succeeds on fresh client
+        fresh_client = APIClient()
+        old_login = fresh_client.post(
+            "/api/v1/auth/login/",
+            {"username": self.user.username, "password": self.password},
+            format="json",
+        )
+        assert old_login.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+
+        new_login = fresh_client.post(
+            "/api/v1/auth/login/",
+            {"username": self.user.username, "password": new_pw},
+            format="json",
+        )
+        assert new_login.status_code == status.HTTP_200_OK
+
+    def test_change_password_validation_failures(self) -> None:
+        unauth_resp = self.client.post(
+            "/api/v1/auth/password/change/",
+            {
+                "current_password": self.password,
+                "new_password": "UpdatedStrongPass987!",
+                "confirm_password": "UpdatedStrongPass987!",
+            },
+            format="json",
+        )
+        assert unauth_resp.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(user=self.user)
+
+        wrong_curr = self.client.post(
+            "/api/v1/auth/password/change/",
+            {
+                "current_password": "WrongPassword123!",
+                "new_password": "UpdatedStrongPass987!",
+                "confirm_password": "UpdatedStrongPass987!",
+            },
+            format="json",
+        )
+        assert wrong_curr.status_code == status.HTTP_400_BAD_REQUEST
+
+        mismatch = self.client.post(
+            "/api/v1/auth/password/change/",
+            {
+                "current_password": self.password,
+                "new_password": "UpdatedStrongPass987!",
+                "confirm_password": "DifferentPassword987!",
+            },
+            format="json",
+        )
+        assert mismatch.status_code == status.HTTP_400_BAD_REQUEST
+
+        common_pw = self.client.post(
+            "/api/v1/auth/password/change/",
+            {
+                "current_password": self.password,
+                "new_password": "password",
+                "confirm_password": "password",
+            },
+            format="json",
+        )
+        assert common_pw.status_code == status.HTTP_400_BAD_REQUEST

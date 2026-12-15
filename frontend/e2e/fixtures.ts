@@ -314,6 +314,16 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     },
   ];
 
+  const userProfile = {
+    id: "user-1",
+    username: "admin",
+    email: "admin@abren.org",
+    first_name: "Yuma",
+    last_name: "Admin",
+    is_staff: true,
+    is_superuser: false,
+  };
+
   // Intercept and route all API calls
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
@@ -329,31 +339,51 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       });
     }
 
-    // Auth me
+    // Auth me (GET & PATCH)
     if (path.includes("/auth/me/")) {
-      if (isCurrentlyAuthenticated) {
+      if (!isCurrentlyAuthenticated) {
         return route.fulfill({
-          status: 200,
+          status: 401,
           contentType: "application/json",
           body: JSON.stringify({
-            id: "user-1",
-            username: "admin",
-            email: "admin@abren.org",
-            first_name: "Yuma",
-            last_name: "Admin",
-            is_staff: true,
-            is_superuser: false,
+            code: "not_authenticated",
+            message: "Authentication credentials were not provided.",
+            details: [],
+          }),
+        });
+      }
+      if (method === "PATCH") {
+        const body = route.request().postDataJSON() || {};
+        Object.assign(userProfile, {
+          email: body.email ?? userProfile.email,
+          first_name: body.first_name ?? userProfile.first_name,
+          last_name: body.last_name ?? userProfile.last_name,
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(userProfile),
+      });
+    }
+
+    // Auth password change
+    if (path.includes("/auth/password/change/")) {
+      if (!isCurrentlyAuthenticated) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({
+            code: "not_authenticated",
+            message: "Authentication credentials were not provided.",
+            details: [],
           }),
         });
       }
       return route.fulfill({
-        status: 401,
+        status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          code: "not_authenticated",
-          message: "Authentication credentials were not provided.",
-          details: [],
-        }),
+        body: JSON.stringify({ detail: "Password updated successfully." }),
       });
     }
 

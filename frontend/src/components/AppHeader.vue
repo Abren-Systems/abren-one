@@ -205,19 +205,26 @@ async function createOrg() {
 
       <!-- User Profile -->
       <div class="flex items-center gap-2.5 pl-2.5 border-l border-default">
-        <div
-          class="hidden sm:flex size-7 rounded-full bg-elevated border border-default text-toned text-[0.6875rem] font-bold items-center justify-center tracking-wide shrink-0"
+        <router-link
+          to="/account"
+          class="flex items-center gap-2.5 px-1.5 py-1 rounded-sm hover:bg-muted/80 no-underline transition-colors"
+          title="Manage profile and password"
+          aria-label="Account settings"
         >
-          {{ userInitials }}
-        </div>
-        <div class="hidden xl:flex flex-col gap-0.5">
-          <span class="text-[0.8125rem] font-semibold text-highlighted leading-none">
-            {{ authStore.user?.first_name || authStore.user?.username }}
-          </span>
-          <span class="text-[0.625rem] font-semibold uppercase tracking-wider text-muted leading-none">
-            {{ currentRole }}
-          </span>
-        </div>
+          <div
+            class="hidden sm:flex size-7 rounded-full bg-elevated border border-default text-toned text-[0.6875rem] font-bold items-center justify-center tracking-wide shrink-0"
+          >
+            {{ userInitials }}
+          </div>
+          <div class="hidden xl:flex flex-col gap-0.5 text-left">
+            <span class="text-[0.8125rem] font-semibold text-highlighted leading-none">
+              {{ authStore.user?.first_name || authStore.user?.username }}
+            </span>
+            <span class="text-[0.625rem] font-semibold uppercase tracking-wider text-muted leading-none">
+              {{ currentRole }}
+            </span>
+          </div>
+        </router-link>
         <button
           type="button"
           class="btn btn-ghost btn-sm whitespace-nowrap text-toned hover:text-highlighted"

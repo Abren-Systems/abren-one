@@ -1,7 +1,13 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { api, ApiError, ensureCsrfToken } from "@/api/client";
-import type { LoginCredentials, User } from "@/types/auth";
+import type {
+  ChangePasswordPayload,
+  ChangePasswordResponse,
+  LoginCredentials,
+  UpdateProfilePayload,
+  User,
+} from "@/types/auth";
 
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<User | null>(null);
@@ -44,6 +50,16 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
+  async function updateProfile(payload: UpdateProfilePayload): Promise<User> {
+    const updated = await api.patch<User>("/api/v1/auth/me/", payload);
+    user.value = updated;
+    return updated;
+  }
+
+  async function changePassword(payload: ChangePasswordPayload): Promise<ChangePasswordResponse> {
+    return api.post<ChangePasswordResponse>("/api/v1/auth/password/change/", payload);
+  }
+
   async function logout(): Promise<void> {
     try {
       isLoading.value = true;
@@ -62,6 +78,8 @@ export const useAuthStore = defineStore("auth", () => {
     init,
     fetchCurrentUser,
     login,
+    updateProfile,
+    changePassword,
     logout,
   };
 });

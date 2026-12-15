@@ -786,4 +786,56 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await modal.locator("button:has-text('Close')").click();
     await expect(modal).not.toBeVisible();
   });
+
+  test("updates account profile and changes password while keeping live session active", async ({
+    page,
+  }) => {
+    await loginAs(page, "e2e_staff", "E2ePass123!");
+
+    await page.locator("a[aria-label='Account settings']").click();
+    await expect(page).toHaveURL(/\/account/);
+    await expect(page.locator("h1.page-title")).toHaveText("Account Settings");
+
+    // 1. Update profile details and confirm reload persistence + header sync
+    await page.locator("input#profile-first-name").fill("Halima");
+    await page.locator("input#profile-last-name").fill("Farah");
+    await page.locator("input#profile-email").fill("halima.farah@abren.org");
+    await page.locator("button:has-text('Save Profile')").click();
+    await expect(page.locator(".toast--success")).toContainText("Profile updated successfully.");
+    await expect(page.locator("a[aria-label='Account settings']")).toContainText("Halima");
+
+    await page.reload();
+    await expect(page.locator("input#profile-first-name")).toHaveValue("Halima");
+    await expect(page.locator("input#profile-email")).toHaveValue("halima.farah@abren.org");
+
+    // 2. Wrong current password surfaces real backend field validation error
+    await page.locator("input#current-password").fill("WrongPass999!");
+    await page.locator("input#new-password").fill("NewStaffPass987!");
+    await page.locator("input#confirm-password").fill("NewStaffPass987!");
+    await page.locator("button:has-text('Update Password')").click();
+    await expect(page.locator("form#password-form")).toContainText("Current password is incorrect.");
+
+    // 3. Valid password change succeeds, keeps current session valid, and allows fresh re-login
+    await page.locator("input#current-password").fill("E2ePass123!");
+    await page.locator("input#new-password").fill("NewStaffPass987!");
+    await page.locator("input#confirm-password").fill("NewStaffPass987!");
+    await page.locator("button:has-text('Update Password')").click();
+    await expect(page.locator(".toast--success")).toContainText("Password updated successfully.");
+
+    // Session stays authenticated on reload
+    await page.reload();
+    await expect(page).toHaveURL(/\/account/);
+
+    // Log out and sign back in with the new password, then restore original password
+    await page.locator("button:has-text('Log Out')").click();
+    await expect(page).toHaveURL(/.*\/login/);
+    await loginAs(page, "e2e_staff", "NewStaffPass987!");
+
+    await page.goto("/account");
+    await page.locator("input#current-password").fill("NewStaffPass987!");
+    await page.locator("input#new-password").fill("E2ePass123!");
+    await page.locator("input#confirm-password").fill("E2ePass123!");
+    await page.locator("button:has-text('Update Password')").click();
+    await expect(page.locator(".toast--success")).toContainText("Password updated successfully.");
+  });
 });

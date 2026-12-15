@@ -86,6 +86,24 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /** @description Update profile fields for the currently authenticated user. */
+        patch: operations["v1_auth_me_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/auth/password/change/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Change password for the currently authenticated user. */
+        post: operations["v1_auth_password_change_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -1586,6 +1604,14 @@ export interface components {
             /** Format: date-time */
             cancelled_at: string | null;
         };
+        ChangePasswordRequestRequest: {
+            current_password: string;
+            new_password: string;
+            confirm_password: string;
+        };
+        ChangePasswordResponse: {
+            detail: string;
+        };
         CloseGrantRequestRequest: {
             /** @default  */
             reason?: string;
@@ -2567,6 +2593,12 @@ export interface components {
             contact_address?: string;
             notes?: string;
         };
+        PatchedUpdateProfileRequestRequest: {
+            /** Format: email */
+            email?: string;
+            first_name?: string;
+            last_name?: string;
+        };
         PatchedUpdateProgramRequestRequest: {
             name?: string;
             description?: string;
@@ -3518,7 +3550,6 @@ export interface components {
             /** Format: uuid */
             id: string;
             username: string;
-            /** Format: email */
             email: string;
             first_name: string;
             last_name: string;
@@ -3763,6 +3794,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    v1_auth_me_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedUpdateProfileRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdateProfileRequestRequest"];
+                "multipart/form-data": components["schemas"]["PatchedUpdateProfileRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    v1_auth_password_change_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ChangePasswordRequestRequest"];
+                "multipart/form-data": components["schemas"]["ChangePasswordRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePasswordResponse"];
                 };
             };
         };

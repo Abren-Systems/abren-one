@@ -254,6 +254,12 @@ const router = createRouter({
       meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Audit Log" },
     },
     {
+      path: "/account",
+      name: "account",
+      component: () => import("@/views/AccountView.vue"),
+      meta: { requiresAuth: true, moduleLabel: "Account", registerLabel: "Profile & Security" },
+    },
+    {
       path: "/:pathMatch(.*)*",
       name: "not-found",
       component: () => import("@/views/NotFoundView.vue"),
