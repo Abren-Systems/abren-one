@@ -29,8 +29,8 @@ from abren_one.modules.inventory.domain.policies import (
     validate_warehouse_active,
 )
 from abren_one.modules.inventory.domain.value_objects import (
-    TransactionStatus,
-    TransactionType,
+    StockTransactionStatus,
+    StockTransactionType,
 )
 from abren_one.modules.inventory.models import (
     Item,
@@ -99,8 +99,8 @@ def execute(input_data: ReceiveOpeningStockInput) -> StockReceiptResult:
     txn = StockTransaction.objects.create(
         organization_id=ctx.organization_id,
         transaction_number=txn_number,
-        transaction_type=TransactionType.RECEIPT_OPENING.value,
-        status=TransactionStatus.POSTED.value,
+        transaction_type=StockTransactionType.RECEIPT_OPENING.value,
+        status=StockTransactionStatus.POSTED.value,
         destination_warehouse=warehouse,
         transaction_date=input_data.transaction_date,
         executed_by=ctx.actor_id,

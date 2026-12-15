@@ -43,7 +43,7 @@ from abren_one.modules.inventory.application.queries.list_pending_grns import (
     execute as list_pending_grns,
 )
 from abren_one.modules.inventory.domain.exceptions import InventoryError
-from abren_one.modules.inventory.domain.value_objects import TransactionType
+from abren_one.modules.inventory.domain.value_objects import StockTransactionType
 from abren_one.modules.inventory.models import StockTransaction
 from abren_one.modules.organizations.public import (
     AddMemberInput,
@@ -287,7 +287,7 @@ class TestProcurementToInventoryIntake:
 
         # Verify transaction document
         txn = StockTransaction.objects.get(id=res1.transaction_id)
-        assert txn.transaction_type == TransactionType.RECEIPT_PURCHASE.value
+        assert txn.transaction_type == StockTransactionType.RECEIPT_PURCHASE.value
         assert txn.goods_receipt_id == self.grn_id
         assert txn.purchase_order_id == self.po_id
 

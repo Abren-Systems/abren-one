@@ -7,8 +7,9 @@ Proposed
 > This ADR establishes the convention and the canonical names. The canonical
 > names are agreed here first; renames then land as bounded slices. The
 > **finance** renames (`Account` → `GLAccount`, `AccountType` → `GLAccountType`)
-> are **applied** (code, migration, API URLs, frontend, regenerated API types).
-> The remaining map entries (`inventory`, `programs`) are not yet applied.
+> and the **inventory** enum renames (`TransactionType` → `StockTransactionType`,
+> `TransactionStatus` → `StockTransactionStatus`) are **applied**. The remaining
+> map entries (`programs`) are not yet applied.
 
 ## Context
 
@@ -104,8 +105,8 @@ Entities renamed to (or slated for) a domain-qualified term:
 |--------|--------------|-----------------|--------|-----------|
 | finance | `Account` | `GLAccount` | Applied | It is a general-ledger (chart-of-accounts) account; disambiguates from a future bank/cash account (rule 2). |
 | finance | `AccountType` | `GLAccountType` | Applied | Qualifies like its subject (rule 6). |
-| inventory | `TransactionType` | `StockTransactionType` | Pending | Its subject `StockTransaction` is already qualified, so the enum inherits the qualifier (rules 5–6); "Transaction" alone clashes with financial transactions. |
-| inventory | `TransactionStatus` | `StockTransactionStatus` | Pending | Inherits the qualifier from `StockTransaction` (rules 5–6). |
+| inventory | `TransactionType` | `StockTransactionType` | Applied | Its subject `StockTransaction` is already qualified, so the enum inherits the qualifier (rules 5–6); "Transaction" alone clashes with financial transactions. |
+| inventory | `TransactionStatus` | `StockTransactionStatus` | Applied | Inherits the qualifier from `StockTransaction` (rules 5–6). |
 | programs | `Activity` | `ProjectActivity` | Pending | It is a task *within a project*; disambiguates from activity logs (rule 2). |
 | programs | `ActivityStatus` | `ProjectActivityStatus` | Pending | Qualifies like its subject (rule 6). |
 
@@ -154,8 +155,8 @@ it leaves the actual ambiguity in the code — the thing this ADR exists to fix.
 
 ### Negative / Deferred
 
-- The **finance** renames are applied. The remaining map entries (`inventory`,
-  `programs`) are **not yet applied**; until they are, code and this ADR
+- The **finance** and **inventory** renames are applied. The remaining map
+  entry (`programs`) is **not yet applied**; until it is, code and this ADR
   deliberately disagree, and the map is the source of truth for the target
   state.
 - Renaming touches API contracts (URLs, serialized fields, `openapi.d.ts`) and

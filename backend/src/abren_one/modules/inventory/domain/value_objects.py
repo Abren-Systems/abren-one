@@ -20,7 +20,7 @@ class WarehouseType(StrEnum):
     TRANSIT = "transit"
 
 
-class TransactionType(StrEnum):
+class StockTransactionType(StrEnum):
     """Types of inventory movement transactions."""
 
     RECEIPT_OPENING = "receipt_opening"
@@ -33,7 +33,7 @@ class TransactionType(StrEnum):
     WRITE_OFF_DISPOSAL = "write_off_disposal"
 
 
-class TransactionStatus(StrEnum):
+class StockTransactionStatus(StrEnum):
     """Lifecycle status of a stock movement transaction."""
 
     DRAFT = "draft"

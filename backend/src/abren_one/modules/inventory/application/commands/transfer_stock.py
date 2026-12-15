@@ -31,8 +31,8 @@ from abren_one.modules.inventory.domain.policies import (
     validate_warehouse_active,
 )
 from abren_one.modules.inventory.domain.value_objects import (
-    TransactionStatus,
-    TransactionType,
+    StockTransactionStatus,
+    StockTransactionType,
 )
 from abren_one.modules.inventory.models import (
     Item,
@@ -118,8 +118,8 @@ def execute(input_data: TransferStockInput) -> TransferStockResult:
     txn = StockTransaction.objects.create(
         organization_id=ctx.organization_id,
         transaction_number=txn_number,
-        transaction_type=TransactionType.TRANSFER.value,
-        status=TransactionStatus.POSTED.value,
+        transaction_type=StockTransactionType.TRANSFER.value,
+        status=StockTransactionStatus.POSTED.value,
         source_warehouse=source_wh,
         destination_warehouse=dest_wh,
         transaction_date=input_data.transaction_date,

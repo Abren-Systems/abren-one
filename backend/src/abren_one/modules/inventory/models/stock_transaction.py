@@ -7,8 +7,8 @@ from abren_one.modules.inventory.domain.exceptions import (
     ImmutableStockTransactionError,
 )
 from abren_one.modules.inventory.domain.value_objects import (
-    TransactionStatus,
-    TransactionType,
+    StockTransactionStatus,
+    StockTransactionType,
 )
 from abren_one.modules.inventory.models.warehouse import Warehouse
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
@@ -28,12 +28,12 @@ class StockTransaction(OrgOwnedMixin, TimestampMixin, models.Model):
     transaction_number = models.CharField(max_length=50, db_index=True)
     transaction_type = models.CharField(
         max_length=30,
-        choices=[(t.value, t.value) for t in TransactionType],
+        choices=[(t.value, t.value) for t in StockTransactionType],
     )
     status = models.CharField(
         max_length=20,
-        choices=[(s.value, s.value) for s in TransactionStatus],
-        default=TransactionStatus.POSTED.value,
+        choices=[(s.value, s.value) for s in StockTransactionStatus],
+        default=StockTransactionStatus.POSTED.value,
     )
     source_warehouse = models.ForeignKey(
         Warehouse,
@@ -78,11 +78,11 @@ class StockTransaction(OrgOwnedMixin, TimestampMixin, models.Model):
     def save(self, *args, **kwargs) -> None:
         if not self._state.adding:
             orig = StockTransaction.objects.filter(pk=self.pk).values("status").first()
-            if orig and orig["status"] == TransactionStatus.POSTED.value:
+            if orig and orig["status"] == StockTransactionStatus.POSTED.value:
                 raise ImmutableStockTransactionError("Posted stock transactions cannot be modified.")
         super().save(*args, **kwargs)
 
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
-        if self.status == TransactionStatus.POSTED.value:
+        if self.status == StockTransactionStatus.POSTED.value:
             raise ImmutableStockTransactionError("Posted stock transactions cannot be deleted.")
         return super().delete(*args, **kwargs)

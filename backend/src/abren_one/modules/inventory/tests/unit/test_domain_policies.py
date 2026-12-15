@@ -27,8 +27,8 @@ from abren_one.modules.inventory.domain.policies import (
 )
 from abren_one.modules.inventory.domain.value_objects import (
     ItemType,
-    TransactionStatus,
-    TransactionType,
+    StockTransactionStatus,
+    StockTransactionType,
     WarehouseType,
 )
 
@@ -46,18 +46,18 @@ class TestValueObjects:
         assert WarehouseType.TRANSIT == "transit"
 
     def test_transaction_types(self):
-        assert TransactionType.RECEIPT_OPENING == "receipt_opening"
-        assert TransactionType.RECEIPT_DONATION == "receipt_donation"
-        assert TransactionType.TRANSFER == "transfer"
-        assert TransactionType.ISSUE_GENERAL == "issue_general"
-        assert TransactionType.ISSUE_PROGRAM == "issue_program"
-        assert TransactionType.ADJUSTMENT_COUNT == "adjustment_count"
-        assert TransactionType.WRITE_OFF_DISPOSAL == "write_off_disposal"
+        assert StockTransactionType.RECEIPT_OPENING == "receipt_opening"
+        assert StockTransactionType.RECEIPT_DONATION == "receipt_donation"
+        assert StockTransactionType.TRANSFER == "transfer"
+        assert StockTransactionType.ISSUE_GENERAL == "issue_general"
+        assert StockTransactionType.ISSUE_PROGRAM == "issue_program"
+        assert StockTransactionType.ADJUSTMENT_COUNT == "adjustment_count"
+        assert StockTransactionType.WRITE_OFF_DISPOSAL == "write_off_disposal"
 
     def test_transaction_statuses(self):
-        assert TransactionStatus.DRAFT == "draft"
-        assert TransactionStatus.POSTED == "posted"
-        assert TransactionStatus.CANCELLED == "cancelled"
+        assert StockTransactionStatus.DRAFT == "draft"
+        assert StockTransactionStatus.POSTED == "posted"
+        assert StockTransactionStatus.CANCELLED == "cancelled"
 
 
 class TestDomainPolicies:

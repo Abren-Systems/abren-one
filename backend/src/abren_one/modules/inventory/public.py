@@ -165,16 +165,16 @@ from abren_one.modules.inventory.domain.exceptions import (
 )
 from abren_one.modules.inventory.domain.value_objects import (
     ItemType,
-    TransactionStatus,
-    TransactionType,
+    StockTransactionStatus,
+    StockTransactionType,
     WarehouseType,
 )
 
 __all__ = [
     # Domain Value Objects & Enums
     "ItemType",
-    "TransactionStatus",
-    "TransactionType",
+    "StockTransactionStatus",
+    "StockTransactionType",
     "WarehouseType",
     # Domain Exceptions
     "BatchNotFoundError",

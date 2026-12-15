@@ -33,8 +33,8 @@ from abren_one.modules.inventory.domain.policies import (
     validate_warehouse_active,
 )
 from abren_one.modules.inventory.domain.value_objects import (
-    TransactionStatus,
-    TransactionType,
+    StockTransactionStatus,
+    StockTransactionType,
 )
 from abren_one.modules.inventory.models import (
     Item,
@@ -106,7 +106,9 @@ def execute(input_data: IssueStockInput) -> IssueStockResult:
     validate_warehouse_active(warehouse.is_active)
 
     txn_type = (
-        TransactionType.ISSUE_PROGRAM.value if input_data.is_program_issue else TransactionType.ISSUE_GENERAL.value
+        StockTransactionType.ISSUE_PROGRAM.value
+        if input_data.is_program_issue
+        else StockTransactionType.ISSUE_GENERAL.value
     )
     txn_number = generate_document_number(ctx.organization_id, "TXN", StockTransaction)
 
@@ -114,7 +116,7 @@ def execute(input_data: IssueStockInput) -> IssueStockResult:
         organization_id=ctx.organization_id,
         transaction_number=txn_number,
         transaction_type=txn_type,
-        status=TransactionStatus.POSTED.value,
+        status=StockTransactionStatus.POSTED.value,
         source_warehouse=warehouse,
         transaction_date=input_data.transaction_date,
         executed_by=ctx.actor_id,
