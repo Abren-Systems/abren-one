@@ -1,6 +1,6 @@
 # Financial Architecture
 
-> **Status:** Finance module implemented. The principles below are locked; changes require an ADR.
+> **Status:** Finance core ledger implemented (chart of accounts, journal entries, posting, reversal, trial balance). Budgeting, funding-restriction controls, FX, and fiscal-period reporting are not yet implemented. The principles below are locked; changes require an ADR.
 
 ## Non-Negotiable Principles
 
