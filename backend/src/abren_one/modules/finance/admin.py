@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from abren_one.modules.finance.models.account import Account
+from abren_one.modules.finance.models.gl_account import GLAccount
 from abren_one.modules.finance.models.journal_entry import JournalEntry
 from abren_one.modules.finance.models.journal_line import JournalLine
 
@@ -11,8 +11,8 @@ class JournalLineInline(admin.TabularInline):
     fields = ("account", "debit", "credit", "memo")
 
 
-@admin.register(Account)
-class AccountAdmin(admin.ModelAdmin):
+@admin.register(GLAccount)
+class GLAccountAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "account_type", "currency", "is_active", "organization")
     list_filter = ("account_type", "is_active", "currency")
     search_fields = ("code", "name")

@@ -7,11 +7,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from abren_one.modules.finance.application.commands.create_account import (
-    CreateAccountInput,
+from abren_one.modules.finance.application.commands.create_gl_account import (
+    CreateGLAccountInput,
 )
-from abren_one.modules.finance.application.commands.create_account import (
-    execute as create_account,
+from abren_one.modules.finance.application.commands.create_gl_account import (
+    execute as create_gl_account,
 )
 from abren_one.modules.finance.application.commands.create_journal_entry import (
     CreateJournalEntryInput,
@@ -32,8 +32,8 @@ from abren_one.modules.finance.application.commands.reverse_journal_entry import
 from abren_one.modules.finance.application.commands.reverse_journal_entry import (
     execute as reverse_journal_entry,
 )
-from abren_one.modules.finance.application.queries.get_account import (
-    execute as get_account,
+from abren_one.modules.finance.application.queries.get_gl_account import (
+    execute as get_gl_account,
 )
 from abren_one.modules.finance.application.queries.get_journal_entry import (
     execute as get_journal_entry,
@@ -41,20 +41,20 @@ from abren_one.modules.finance.application.queries.get_journal_entry import (
 from abren_one.modules.finance.application.queries.get_trial_balance import (
     execute as get_trial_balance,
 )
-from abren_one.modules.finance.application.queries.list_accounts import (
-    execute_paginated as list_accounts,
+from abren_one.modules.finance.application.queries.list_gl_accounts import (
+    execute_paginated as list_gl_accounts,
 )
 from abren_one.modules.finance.application.queries.list_journal_entries import (
     execute_paginated as list_journal_entries,
 )
 from abren_one.modules.finance.interfaces.api.v1.serializers import (
-    AccountDetailResponseSerializer,
-    AccountListQuerySerializer,
-    CreateAccountRequestSerializer,
+    CreateGLAccountRequestSerializer,
     CreateJournalEntryRequestSerializer,
+    GLAccountDetailResponseSerializer,
+    GLAccountListQuerySerializer,
     JournalEntryDetailResponseSerializer,
     JournalEntryListQuerySerializer,
-    PaginatedAccountSummaryResponseSerializer,
+    PaginatedGLAccountSummaryResponseSerializer,
     PaginatedJournalEntrySummaryResponseSerializer,
     ReverseJournalEntryRequestSerializer,
     TrialBalanceQuerySerializer,
@@ -66,7 +66,7 @@ from abren_one.platform.common.query_params import parse_query_params
 from abren_one.platform.tenancy.permissions import HasOrganizationContext
 
 
-class AccountListCreateView(APIView):
+class GLAccountListCreateView(APIView):
     """List and create Chart of Accounts (§7.2)."""
 
     def get_permissions(self):
@@ -84,13 +84,13 @@ class AccountListCreateView(APIView):
 
     @extend_schema(
         tags=["Finance"],
-        parameters=[AccountListQuerySerializer],
-        responses={200: PaginatedAccountSummaryResponseSerializer},
+        parameters=[GLAccountListQuerySerializer],
+        responses={200: PaginatedGLAccountSummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
-        query = parse_query_params(AccountListQuerySerializer, request)
-        accounts = list_accounts(
+        query = parse_query_params(GLAccountListQuerySerializer, request)
+        accounts = list_gl_accounts(
             context=ctx,
             account_type=query["account_type"],
             is_active=query["is_active"],
@@ -98,15 +98,15 @@ class AccountListCreateView(APIView):
             limit=query["limit"],
             offset=query["offset"],
         )
-        serializer = PaginatedAccountSummaryResponseSerializer(accounts)
+        serializer = PaginatedGLAccountSummaryResponseSerializer(accounts)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
         tags=["Finance"],
-        request=CreateAccountRequestSerializer,
+        request=CreateGLAccountRequestSerializer,
         responses={
             201: inline_serializer(
-                "CreateAccountResponse",
+                "CreateGLAccountResponse",
                 fields={
                     "account_id": serializers.UUIDField(),
                     "code": serializers.CharField(),
@@ -118,13 +118,13 @@ class AccountListCreateView(APIView):
         },
     )
     def post(self, request: Request) -> Response:
-        serializer = CreateAccountRequestSerializer(data=request.data)
+        serializer = CreateGLAccountRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         validated = serializer.validated_data
 
         ctx = build_execution_context(request)
-        result = create_account(
-            CreateAccountInput(
+        result = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code=validated["code"],
                 name=validated["name"],
@@ -146,7 +146,7 @@ class AccountListCreateView(APIView):
         )
 
 
-class AccountDetailView(APIView):
+class GLAccountDetailView(APIView):
     """Retrieve an account by ID (§7.2)."""
 
     permission_classes = [
@@ -157,12 +157,12 @@ class AccountDetailView(APIView):
 
     @extend_schema(
         tags=["Finance"],
-        responses={200: AccountDetailResponseSerializer},
+        responses={200: GLAccountDetailResponseSerializer},
     )
     def get(self, request: Request, account_id: uuid.UUID) -> Response:
         ctx = build_execution_context(request)
-        account = get_account(account_id=account_id, context=ctx)
-        serializer = AccountDetailResponseSerializer(account)
+        account = get_gl_account(account_id=account_id, context=ctx)
+        serializer = GLAccountDetailResponseSerializer(account)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

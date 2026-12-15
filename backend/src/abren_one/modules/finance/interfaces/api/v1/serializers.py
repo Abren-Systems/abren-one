@@ -8,7 +8,7 @@ from abren_one.platform.common.query_params import (
 )
 
 
-class AccountListQuerySerializer(SearchPaginationQuerySerializer):
+class GLAccountListQuerySerializer(SearchPaginationQuerySerializer):
     account_type = serializers.CharField(required=False, allow_blank=False, default=None)
     is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
 
@@ -21,7 +21,7 @@ class TrialBalanceQuerySerializer(serializers.Serializer):
     currency = serializers.CharField(required=False, max_length=3)
 
 
-class CreateAccountRequestSerializer(serializers.Serializer):
+class CreateGLAccountRequestSerializer(serializers.Serializer):
     code = serializers.CharField(max_length=50)
     name = serializers.CharField(max_length=255)
     account_type = serializers.ChoiceField(
@@ -33,7 +33,7 @@ class CreateAccountRequestSerializer(serializers.Serializer):
     parent_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
 
-class AccountSummaryResponseSerializer(serializers.Serializer):
+class GLAccountSummaryResponseSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     code = serializers.CharField()
     name = serializers.CharField()
@@ -42,7 +42,7 @@ class AccountSummaryResponseSerializer(serializers.Serializer):
     is_active = serializers.BooleanField()
 
 
-class AccountDetailResponseSerializer(serializers.Serializer):
+class GLAccountDetailResponseSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     organization_id = serializers.UUIDField()
     code = serializers.CharField()
@@ -143,5 +143,5 @@ class TrialBalanceResponseSerializer(serializers.Serializer):
     currency = serializers.CharField()
 
 
-PaginatedAccountSummaryResponseSerializer = make_paginated_serializer(AccountSummaryResponseSerializer)
+PaginatedGLAccountSummaryResponseSerializer = make_paginated_serializer(GLAccountSummaryResponseSerializer)
 PaginatedJournalEntrySummaryResponseSerializer = make_paginated_serializer(JournalEntrySummaryResponseSerializer)

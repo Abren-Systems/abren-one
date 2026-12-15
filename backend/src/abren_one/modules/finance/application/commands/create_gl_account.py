@@ -5,10 +5,10 @@ from django.db import transaction
 
 from abren_one.modules.finance.domain.exceptions import (
     FinanceDomainError,
-    InvalidAccountTypeError,
+    InvalidGLAccountTypeError,
 )
-from abren_one.modules.finance.domain.value_objects import AccountType
-from abren_one.modules.finance.models import Account
+from abren_one.modules.finance.domain.value_objects import GLAccountType
+from abren_one.modules.finance.models import GLAccount
 from abren_one.modules.organizations.public import get_organization
 from abren_one.platform.audit.service import record_audit_event
 from abren_one.platform.authorization import check_permission
@@ -16,18 +16,18 @@ from abren_one.platform.common.context import ExecutionContext
 
 
 @dataclass(frozen=True)
-class CreateAccountInput:
+class CreateGLAccountInput:
     context: ExecutionContext
     code: str
     name: str
-    account_type: str = AccountType.ASSET.value
+    account_type: str = GLAccountType.ASSET.value
     currency: str = ""
     description: str = ""
     parent_id: UUID | None = None
 
 
 @dataclass(frozen=True)
-class CreateAccountResult:
+class CreateGLAccountResult:
     account_id: UUID
     code: str
     name: str
@@ -36,7 +36,7 @@ class CreateAccountResult:
 
 
 @transaction.atomic
-def execute(data: CreateAccountInput) -> CreateAccountResult:
+def execute(data: CreateGLAccountInput) -> CreateGLAccountResult:
     """Create a new account in the Chart of Accounts (§6.2)."""
     check_permission(data.context, "finance:accounts:manage")
 
@@ -47,9 +47,9 @@ def execute(data: CreateAccountInput) -> CreateAccountResult:
     if not org.is_active:
         raise FinanceDomainError("Cannot create account for an inactive or suspended organization.")
 
-    valid_types = {t.value for t in AccountType}
+    valid_types = {t.value for t in GLAccountType}
     if data.account_type not in valid_types:
-        raise InvalidAccountTypeError(
+        raise InvalidGLAccountTypeError(
             f"Invalid account type '{data.account_type}'. Must be one of {sorted(valid_types)}."
         )
 
@@ -61,17 +61,17 @@ def execute(data: CreateAccountInput) -> CreateAccountResult:
     if not name:
         raise FinanceDomainError("Account name cannot be empty.")
 
-    if Account.objects.filter(organization_id=org.id, code=code).exists():
+    if GLAccount.objects.filter(organization_id=org.id, code=code).exists():
         raise FinanceDomainError(f"Account with code '{code}' already exists in this organization.")
 
     parent = None
     if data.parent_id:
         try:
-            parent = Account.objects.get(id=data.parent_id, organization_id=org.id)
-        except Account.DoesNotExist as exc:
+            parent = GLAccount.objects.get(id=data.parent_id, organization_id=org.id)
+        except GLAccount.DoesNotExist as exc:
             raise FinanceDomainError("Parent account not found in this organization.") from exc
 
-    account = Account.objects.create(
+    account = GLAccount.objects.create(
         organization_id=org.id,
         code=code,
         name=name,
@@ -86,14 +86,14 @@ def execute(data: CreateAccountInput) -> CreateAccountResult:
         actor_id=data.context.actor_id,
         actor_role=data.context.actor_role,
         organization_id=org.id,
-        action="finance.account.created",
-        target_type="finance.Account",
+        action="finance.gl_account.created",
+        target_type="finance.GLAccount",
         target_id=account.id,
         correlation_id=data.context.correlation_id,
         metadata={"code": account.code, "name": account.name, "account_type": account.account_type},
     )
 
-    return CreateAccountResult(
+    return CreateGLAccountResult(
         account_id=account.id,
         code=account.code,
         name=account.name,

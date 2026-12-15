@@ -2,7 +2,7 @@ import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { parseApiError } from "@/api/client";
 import {
   financeApi,
-  type ListAccountsParams,
+  type ListGLAccountsParams,
   type ListJournalEntriesParams,
 } from "@/api/modules/finance";
 import { usePaginatedList } from "@/composables/useServerPagination";
@@ -11,21 +11,21 @@ import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
 import { emptyPage } from "@/types/api";
 import type {
-  Account,
-  CreateAccountPayload,
+  GLAccount,
+  CreateGLAccountPayload,
   CreateJournalEntryPayload,
   JournalEntry,
   TrialBalance,
 } from "@/types/finance";
 
-export type FinanceScope = "all" | "accounts" | "entries" | "trial_balance";
+export type FinanceScope = "all" | "gl_accounts" | "entries" | "trial_balance";
 
 export function useFinance(scope: FinanceScope = "all") {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
   const lookupsStore = useLookupsStore();
 
-  const accountLookups = ref<Account[]>([]);
+  const glAccountLookups = ref<GLAccount[]>([]);
   const trialBalance = ref<TrialBalance | null>(null);
   const selectedEntry = ref<JournalEntry | null>(null);
 
@@ -52,8 +52,8 @@ export function useFinance(scope: FinanceScope = "all") {
     },
   };
 
-  const accountList = usePaginatedList<Account, ListAccountsParams>(
-    (params) => financeApi.getAccounts(params).catch(() => emptyPage()),
+  const glAccountList = usePaginatedList<GLAccount, ListGLAccountsParams>(
+    (params) => financeApi.getGLAccounts(params).catch(() => emptyPage()),
     pageHooks
   );
   const entryList = usePaginatedList<JournalEntry, ListJournalEntriesParams>(
@@ -67,7 +67,7 @@ export function useFinance(scope: FinanceScope = "all") {
     errorMessage.value = null;
     fieldErrors.value = {};
 
-    const needAccountTable = scope === "all" || scope === "accounts";
+    const needAccountTable = scope === "all" || scope === "gl_accounts";
     const needAccountLookups = scope === "entries";
     const needEntries = scope === "all" || scope === "entries";
     const needTrialBalance = scope === "all" || scope === "trial_balance";
@@ -75,19 +75,19 @@ export function useFinance(scope: FinanceScope = "all") {
     try {
       const [accLookupRes, , , tbRes] = await Promise.all([
         needAccountLookups
-          ? lookupsStore.resolve("accounts", () =>
+          ? lookupsStore.resolve("gl_accounts", () =>
               financeApi
-                .getAccounts({ limit: 500 })
+                .getGLAccounts({ limit: 500 })
                 .then((r) => r.results)
                 .catch(() => [])
             )
           : Promise.resolve(null),
-        needAccountTable ? accountList.load(true) : Promise.resolve(),
+        needAccountTable ? glAccountList.load(true) : Promise.resolve(),
         needEntries ? entryList.load(true) : Promise.resolve(),
         needTrialBalance ? financeApi.getTrialBalance().catch(() => null) : Promise.resolve(undefined),
       ]);
 
-      if (accLookupRes !== null) accountLookups.value = accLookupRes;
+      if (accLookupRes !== null) glAccountLookups.value = accLookupRes;
       if (tbRes !== undefined) trialBalance.value = tbRes;
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load financial records.");
@@ -126,11 +126,11 @@ export function useFinance(scope: FinanceScope = "all") {
     }
   }
 
-  function createAccount(data: CreateAccountPayload) {
+  function createGLAccount(data: CreateGLAccountPayload) {
     return runMutation(
       async () => {
-        const res = await financeApi.createAccount(data);
-        lookupsStore.invalidate("accounts");
+        const res = await financeApi.createGLAccount(data);
+        lookupsStore.invalidate("gl_accounts");
         return res;
       },
       `Account ${data.code} created successfully.`,
@@ -171,7 +171,7 @@ export function useFinance(scope: FinanceScope = "all") {
   watch(
     () => tenantStore.currentOrganizationId,
     () => {
-      accountList.resetPage();
+      glAccountList.resetPage();
       entryList.resetPage();
       void loadData();
     }
@@ -184,9 +184,9 @@ export function useFinance(scope: FinanceScope = "all") {
   }
 
   return {
-    accounts: scope === "entries" ? accountLookups : accountList.items,
-    accountsLoaded: accountList.hasLoaded,
-    accountsPagination: accountList.pagination,
+    glAccounts: scope === "entries" ? glAccountLookups : glAccountList.items,
+    glAccountsLoaded: glAccountList.hasLoaded,
+    glAccountsPagination: glAccountList.pagination,
     journalEntries: entryList.items,
     journalEntriesLoaded: entryList.hasLoaded,
     journalEntriesPagination: entryList.pagination,
@@ -197,7 +197,7 @@ export function useFinance(scope: FinanceScope = "all") {
     fieldErrors,
     successMessage,
     loadData,
-    createAccount,
+    createGLAccount,
     createJournalEntry,
     postJournalEntry,
     reverseJournalEntry,

@@ -792,7 +792,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     }
 
     // Finance Accounts
-    if (path.includes("/finance/accounts/")) {
+    if (path.includes("/finance/gl-accounts/")) {
       if (method === "POST") {
         const a = route.request().postDataJSON();
         const newAcc = {

@@ -16,21 +16,21 @@ from abren_one.modules.finance.domain.policies import (
     validate_journal_lines,
 )
 from abren_one.modules.finance.domain.value_objects import (
-    AccountType,
+    GLAccountType,
     JournalEntryStatus,
     NormalBalance,
 )
 
 
-class TestAccountTypeNormals:
+class TestGLAccountTypeNormals:
     def test_asset_and_expense_are_normal_debit(self):
-        assert AccountType.ASSET.normal_balance == NormalBalance.DEBIT
-        assert AccountType.EXPENSE.normal_balance == NormalBalance.DEBIT
+        assert GLAccountType.ASSET.normal_balance == NormalBalance.DEBIT
+        assert GLAccountType.EXPENSE.normal_balance == NormalBalance.DEBIT
 
     def test_liability_equity_revenue_are_normal_credit(self):
-        assert AccountType.LIABILITY.normal_balance == NormalBalance.CREDIT
-        assert AccountType.EQUITY.normal_balance == NormalBalance.CREDIT
-        assert AccountType.REVENUE.normal_balance == NormalBalance.CREDIT
+        assert GLAccountType.LIABILITY.normal_balance == NormalBalance.CREDIT
+        assert GLAccountType.EQUITY.normal_balance == NormalBalance.CREDIT
+        assert GLAccountType.REVENUE.normal_balance == NormalBalance.CREDIT
 
 
 class TestJournalLineValidation:

@@ -8,7 +8,7 @@ export type LookupKey =
   | "beneficiaries"
   | "donors"
   | "grants"
-  | "accounts"
+  | "gl_accounts"
   | "vendors"
   | "requisitions"
   | "categories"

@@ -6,24 +6,24 @@ import pytest
 from django.db import IntegrityError
 
 from abren_one.modules.finance.domain.exceptions import (
-    AccountNotFoundError,
     FinanceDomainError,
+    GLAccountNotFoundError,
     ImmutableJournalEntryError,
     UnbalancedJournalEntryError,
 )
 from abren_one.modules.finance.models import JournalEntry, JournalLine
 from abren_one.modules.finance.public import (
-    AccountType,
-    CreateAccountInput,
+    CreateGLAccountInput,
     CreateJournalEntryInput,
+    GLAccountType,
     JournalEntryStatus,
     JournalLineInput,
     PostJournalEntryInput,
     ReverseJournalEntryInput,
-    create_account,
+    create_gl_account,
     create_journal_entry,
-    get_account,
-    get_account_by_code,
+    get_gl_account,
+    get_gl_account_by_code,
     get_journal_entry,
     get_trial_balance,
     post_journal_entry,
@@ -66,14 +66,14 @@ def org_context() -> tuple[uuid.UUID, ExecutionContext]:
 
 @pytest.mark.django_db
 class TestAccountCommands:
-    def test_create_account_success(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+    def test_create_gl_account_success(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         _, ctx = org_context
-        res = create_account(
-            CreateAccountInput(
+        res = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="1010",
                 name="Operating Cash",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
                 currency="USD",
             )
         )
@@ -81,30 +81,30 @@ class TestAccountCommands:
         assert res.account_type == "asset"
 
         # Verify query
-        acc = get_account(res.account_id, ctx)
+        acc = get_gl_account(res.account_id, ctx)
         assert acc.code == "1010"
         assert acc.name == "Operating Cash"
 
         # Verify audit event
-        assert AuditEvent.objects.filter(action="finance.account.created", target_id=res.account_id).exists()
+        assert AuditEvent.objects.filter(action="finance.gl_account.created", target_id=res.account_id).exists()
 
     def test_reject_duplicate_account_code(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         _, ctx = org_context
-        create_account(
-            CreateAccountInput(
+        create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="1010",
                 name="Cash Account",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
             )
         )
         with pytest.raises(FinanceDomainError, match="already exists"):
-            create_account(
-                CreateAccountInput(
+            create_gl_account(
+                CreateGLAccountInput(
                     context=ctx,
                     code="1010",
                     name="Duplicate Cash",
-                    account_type=AccountType.ASSET.value,
+                    account_type=GLAccountType.ASSET.value,
                 )
             )
 
@@ -115,20 +115,20 @@ class TestJournalEntryLifecycle:
         _, ctx = org_context
 
         # 1. Create accounts
-        cash = create_account(
-            CreateAccountInput(
+        cash = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="1010",
                 name="Operating Cash",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
             )
         )
-        donations = create_account(
-            CreateAccountInput(
+        donations = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="4010",
                 name="Donation Revenue",
-                account_type=AccountType.REVENUE.value,
+                account_type=GLAccountType.REVENUE.value,
             )
         )
 
@@ -191,20 +191,20 @@ class TestJournalEntryLifecycle:
 
     def test_reject_unbalanced_journal_entry(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         _, ctx = org_context
-        cash = create_account(
-            CreateAccountInput(
+        cash = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="1010",
                 name="Cash",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
             )
         )
-        donations = create_account(
-            CreateAccountInput(
+        donations = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="4010",
                 name="Donations",
-                account_type=AccountType.REVENUE.value,
+                account_type=GLAccountType.REVENUE.value,
             )
         )
 
@@ -231,20 +231,20 @@ class TestJournalEntryLifecycle:
 
     def test_reverse_journal_entry(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         _, ctx = org_context
-        cash = create_account(
-            CreateAccountInput(
+        cash = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="1010",
                 name="Cash",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
             )
         )
-        expense = create_account(
-            CreateAccountInput(
+        expense = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="5010",
                 name="Supplies Expense",
-                account_type=AccountType.EXPENSE.value,
+                account_type=GLAccountType.EXPENSE.value,
             )
         )
 
@@ -289,8 +289,10 @@ class TestJournalEntryLifecycle:
 
     def test_cannot_reverse_already_reversed_entry(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         _, ctx = org_context
-        cash = create_account(CreateAccountInput(context=ctx, code="1010", name="Cash"))
-        rev_acc = create_account(CreateAccountInput(context=ctx, code="4010", name="Donations", account_type="revenue"))
+        cash = create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash"))
+        rev_acc = create_gl_account(
+            CreateGLAccountInput(context=ctx, code="4010", name="Donations", account_type="revenue")
+        )
 
         je_res = create_journal_entry(
             CreateJournalEntryInput(
@@ -330,7 +332,7 @@ class TestDatabaseConstraints:
         org_context: tuple[uuid.UUID, ExecutionContext],
     ):
         org_id, ctx = org_context
-        acc = create_account(CreateAccountInput(context=ctx, code="1010", name="Cash"))
+        acc = create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash"))
         entry_res = create_journal_entry(
             CreateJournalEntryInput(
                 context=ctx,
@@ -356,8 +358,8 @@ class TestDatabaseConstraints:
         org_context: tuple[uuid.UUID, ExecutionContext],
     ):
         org_id, ctx = org_context
-        cash = create_account(CreateAccountInput(context=ctx, code="1010", name="Cash"))
-        rev = create_account(CreateAccountInput(context=ctx, code="4010", name="Revenue", account_type="revenue"))
+        cash = create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash"))
+        rev = create_gl_account(CreateGLAccountInput(context=ctx, code="4010", name="Revenue", account_type="revenue"))
 
         entry_res = create_journal_entry(
             CreateJournalEntryInput(
@@ -397,8 +399,8 @@ class TestDatabaseConstraints:
         org_context: tuple[uuid.UUID, ExecutionContext],
     ):
         org_id, ctx = org_context
-        cash = create_account(CreateAccountInput(context=ctx, code="1010", name="Cash"))
-        rev = create_account(CreateAccountInput(context=ctx, code="4010", name="Revenue", account_type="revenue"))
+        cash = create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash"))
+        rev = create_gl_account(CreateGLAccountInput(context=ctx, code="4010", name="Revenue", account_type="revenue"))
 
         fake_program_id = uuid.uuid4()
         with pytest.raises(FinanceDomainError, match=f"Program {fake_program_id} not found"):
@@ -431,8 +433,8 @@ class TestDatabaseConstraints:
         )
 
         with pytest.raises(PermissionDenied, match="Permission 'finance:accounts:manage' denied"):
-            create_account(
-                CreateAccountInput(
+            create_gl_account(
+                CreateGLAccountInput(
                     context=member_ctx,
                     code="9999",
                     name="Unauthorized Account",
@@ -442,18 +444,18 @@ class TestDatabaseConstraints:
 
 @pytest.mark.django_db
 class TestGetAccountByCode:
-    def test_get_account_by_code_success(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+    def test_get_gl_account_by_code_success(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         org_id, ctx = org_context
-        created = create_account(
-            CreateAccountInput(
+        created = create_gl_account(
+            CreateGLAccountInput(
                 context=ctx,
                 code="1200",
                 name="Inventory Asset",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
                 currency="USD",
             )
         )
-        res = get_account_by_code(org_id, "1200")
+        res = get_gl_account_by_code(org_id, "1200")
         assert res.id == created.account_id
         assert res.code == "1200"
         assert res.name == "Inventory Asset"
@@ -461,19 +463,19 @@ class TestGetAccountByCode:
         assert res.currency == "USD"
         assert res.is_active is True
 
-    def test_get_account_by_code_not_found(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+    def test_get_gl_account_by_code_not_found(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         org_id, _ = org_context
-        with pytest.raises(AccountNotFoundError, match="Account with code '9999' not found"):
-            get_account_by_code(org_id, "9999")
+        with pytest.raises(GLAccountNotFoundError, match="Account with code '9999' not found"):
+            get_gl_account_by_code(org_id, "9999")
 
-    def test_get_account_by_code_tenant_isolated(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+    def test_get_gl_account_by_code_tenant_isolated(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         org_a_id, ctx_a = org_context
-        create_account(
-            CreateAccountInput(
+        create_gl_account(
+            CreateGLAccountInput(
                 context=ctx_a,
                 code="1200",
                 name="Org A Inventory",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
             )
         )
         # Create Org B
@@ -492,6 +494,6 @@ class TestGetAccountByCode:
         )
         org_b_id = org_b_res.organization_id
 
-        # Querying Org B for code '1200' must raise AccountNotFoundError
-        with pytest.raises(AccountNotFoundError):
-            get_account_by_code(org_b_id, "1200")
+        # Querying Org B for code '1200' must raise GLAccountNotFoundError
+        with pytest.raises(GLAccountNotFoundError):
+            get_gl_account_by_code(org_b_id, "1200")

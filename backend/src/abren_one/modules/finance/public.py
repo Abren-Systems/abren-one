@@ -3,12 +3,12 @@
 Other modules must import ONLY from this file.
 """
 
-from abren_one.modules.finance.application.commands.create_account import (
-    CreateAccountInput,
-    CreateAccountResult,
+from abren_one.modules.finance.application.commands.create_gl_account import (
+    CreateGLAccountInput,
+    CreateGLAccountResult,
 )
-from abren_one.modules.finance.application.commands.create_account import (
-    execute as create_account,
+from abren_one.modules.finance.application.commands.create_gl_account import (
+    execute as create_gl_account,
 )
 from abren_one.modules.finance.application.commands.create_journal_entry import (
     CreateJournalEntryInput,
@@ -33,26 +33,26 @@ from abren_one.modules.finance.application.commands.reverse_journal_entry import
     execute as reverse_journal_entry,
 )
 from abren_one.modules.finance.application.exceptions import (
-    AccountNotFoundError,
     CurrencyMismatchError,
     FinanceDomainError,
+    GLAccountNotFoundError,
     ImmutableJournalEntryError,
-    InvalidAccountTypeError,
+    InvalidGLAccountTypeError,
     InvalidJournalLineError,
     JournalEntryNotFoundError,
     UnbalancedJournalEntryError,
 )
-from abren_one.modules.finance.application.queries.get_account import (
-    AccountDetailResult,
+from abren_one.modules.finance.application.queries.get_gl_account import (
+    GLAccountDetailResult,
 )
-from abren_one.modules.finance.application.queries.get_account import (
-    execute as get_account,
+from abren_one.modules.finance.application.queries.get_gl_account import (
+    execute as get_gl_account,
 )
-from abren_one.modules.finance.application.queries.get_account_by_code import (
-    AccountByCodeResult,
+from abren_one.modules.finance.application.queries.get_gl_account_by_code import (
+    GLAccountByCodeResult,
 )
-from abren_one.modules.finance.application.queries.get_account_by_code import (
-    execute as get_account_by_code,
+from abren_one.modules.finance.application.queries.get_gl_account_by_code import (
+    execute as get_gl_account_by_code,
 )
 from abren_one.modules.finance.application.queries.get_journal_entry import (
     JournalEntryDetailResult,
@@ -68,11 +68,11 @@ from abren_one.modules.finance.application.queries.get_trial_balance import (
 from abren_one.modules.finance.application.queries.get_trial_balance import (
     execute as get_trial_balance,
 )
-from abren_one.modules.finance.application.queries.list_accounts import (
-    AccountSummaryResult,
+from abren_one.modules.finance.application.queries.list_gl_accounts import (
+    GLAccountSummaryResult,
 )
-from abren_one.modules.finance.application.queries.list_accounts import (
-    execute as list_accounts,
+from abren_one.modules.finance.application.queries.list_gl_accounts import (
+    execute as list_gl_accounts,
 )
 from abren_one.modules.finance.application.queries.list_journal_entries import (
     JournalEntrySummaryResult,
@@ -81,7 +81,7 @@ from abren_one.modules.finance.application.queries.list_journal_entries import (
     execute as list_journal_entries,
 )
 from abren_one.modules.finance.domain.value_objects import (
-    AccountType,
+    GLAccountType,
     JournalEntryStatus,
     Money,
     NormalBalance,
@@ -89,14 +89,14 @@ from abren_one.modules.finance.domain.value_objects import (
 
 __all__ = [
     # Enums & Value Objects
-    "AccountType",
+    "GLAccountType",
     "JournalEntryStatus",
     "Money",
     "NormalBalance",
     # DTOs
-    "AccountByCodeResult",
-    "CreateAccountInput",
-    "CreateAccountResult",
+    "GLAccountByCodeResult",
+    "CreateGLAccountInput",
+    "CreateGLAccountResult",
     "JournalLineInput",
     "CreateJournalEntryInput",
     "CreateJournalEntryResult",
@@ -104,32 +104,32 @@ __all__ = [
     "PostJournalEntryResult",
     "ReverseJournalEntryInput",
     "ReverseJournalEntryResult",
-    "AccountDetailResult",
-    "AccountSummaryResult",
+    "GLAccountDetailResult",
+    "GLAccountSummaryResult",
     "JournalEntryDetailResult",
     "JournalLineDetailResult",
     "JournalEntrySummaryResult",
     "TrialBalanceItem",
     "TrialBalanceResult",
     # Commands
-    "create_account",
+    "create_gl_account",
     "create_journal_entry",
     "post_journal_entry",
     "reverse_journal_entry",
     # Queries
-    "get_account",
-    "get_account_by_code",
-    "list_accounts",
+    "get_gl_account",
+    "get_gl_account_by_code",
+    "list_gl_accounts",
     "get_journal_entry",
     "list_journal_entries",
     "get_trial_balance",
     # Exceptions
     "FinanceDomainError",
-    "AccountNotFoundError",
+    "GLAccountNotFoundError",
     "JournalEntryNotFoundError",
     "UnbalancedJournalEntryError",
     "ImmutableJournalEntryError",
     "InvalidJournalLineError",
-    "InvalidAccountTypeError",
+    "InvalidGLAccountTypeError",
     "CurrencyMismatchError",
 ]

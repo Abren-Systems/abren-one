@@ -26,9 +26,9 @@ from abren_one.modules.beneficiaries.public import (
     register_beneficiary,
 )
 from abren_one.modules.finance.public import (
-    AccountType,
-    CreateAccountInput,
-    create_account,
+    CreateGLAccountInput,
+    GLAccountType,
+    create_gl_account,
     get_journal_entry,
     get_trial_balance,
     list_journal_entries,
@@ -119,57 +119,57 @@ class TestHumanitarianOperationalLoop:
         )
 
         # ── 2. Chart of Accounts Setup (§4.1, ADR-006) ─────────────────
-        create_account(
-            CreateAccountInput(
+        create_gl_account(
+            CreateGLAccountInput(
                 context=admin_ctx,
                 code="1010",
                 name="Cash and Operating Bank",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
                 currency="ETB",
             )
         )
-        create_account(
-            CreateAccountInput(
+        create_gl_account(
+            CreateGLAccountInput(
                 context=admin_ctx,
                 code="1200",
                 name="Inventory Asset",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
                 currency="ETB",
             )
         )
-        create_account(
-            CreateAccountInput(
+        create_gl_account(
+            CreateGLAccountInput(
                 context=admin_ctx,
                 code="2010",
                 name="Accounts Payable - Goods Clearing",
-                account_type=AccountType.LIABILITY.value,
+                account_type=GLAccountType.LIABILITY.value,
                 currency="ETB",
             )
         )
-        create_account(
-            CreateAccountInput(
+        create_gl_account(
+            CreateGLAccountInput(
                 context=admin_ctx,
                 code="3100",
                 name="Temporarily Restricted Grant Revenue",
-                account_type=AccountType.REVENUE.value,
+                account_type=GLAccountType.REVENUE.value,
                 currency="ETB",
             )
         )
-        create_account(
-            CreateAccountInput(
+        create_gl_account(
+            CreateGLAccountInput(
                 context=admin_ctx,
                 code="5100",
                 name="Program Relief Expenditure",
-                account_type=AccountType.EXPENSE.value,
+                account_type=GLAccountType.EXPENSE.value,
                 currency="ETB",
             )
         )
-        create_account(
-            CreateAccountInput(
+        create_gl_account(
+            CreateGLAccountInput(
                 context=admin_ctx,
                 code="5800",
                 name="Inventory Shrinkage and Spoilage",
-                account_type=AccountType.EXPENSE.value,
+                account_type=GLAccountType.EXPENSE.value,
                 currency="ETB",
             )
         )

@@ -6,10 +6,10 @@ from django.db.models import Sum
 
 from abren_one.modules.finance.domain.exceptions import FinanceDomainError
 from abren_one.modules.finance.domain.value_objects import (
-    AccountType,
+    GLAccountType,
     JournalEntryStatus,
 )
-from abren_one.modules.finance.models import Account, JournalLine
+from abren_one.modules.finance.models import GLAccount, JournalLine
 from abren_one.modules.organizations.public import get_organization
 from abren_one.platform.common.context import ExecutionContext
 
@@ -42,7 +42,7 @@ def execute(context: ExecutionContext, currency: str | None = None) -> TrialBala
         raise FinanceDomainError("Organization context is required.")
 
     curr = (currency or get_organization(organization_id=context.organization_id).base_currency).upper()
-    accounts = Account.objects.filter(
+    accounts = GLAccount.objects.filter(
         organization_id=context.organization_id,
         currency=curr,
     ).order_by("code")
@@ -72,7 +72,7 @@ def execute(context: ExecutionContext, currency: str | None = None) -> TrialBala
         if sum_debit == 0 and sum_credit == 0:
             continue
 
-        acc_type = AccountType(acc.account_type)
+        acc_type = GLAccountType(acc.account_type)
         normal = acc_type.normal_balance
 
         net = sum_debit - sum_credit

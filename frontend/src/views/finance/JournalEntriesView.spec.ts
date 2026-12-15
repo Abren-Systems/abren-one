@@ -59,7 +59,7 @@ describe("JournalEntriesView.vue", () => {
   }
 
   function mockJournalLists() {
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue({
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue({
       count: 2,
       limit: 500,
       offset: 0,
@@ -117,7 +117,7 @@ describe("JournalEntriesView.vue", () => {
     }];
     tenant.selectOrganization("org-1");
 
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue({
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue({
       count: 1,
       limit: 500,
       offset: 0,

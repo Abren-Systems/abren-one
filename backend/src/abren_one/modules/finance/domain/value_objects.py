@@ -7,7 +7,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 
-class AccountType(StrEnum):
+class GLAccountType(StrEnum):
     """Primary account classifications per standard double-entry bookkeeping."""
 
     ASSET = "asset"
@@ -18,7 +18,7 @@ class AccountType(StrEnum):
 
     @property
     def normal_balance(self) -> NormalBalance:
-        if self in (AccountType.ASSET, AccountType.EXPENSE):
+        if self in (GLAccountType.ASSET, GLAccountType.EXPENSE):
             return NormalBalance.DEBIT
         return NormalBalance.CREDIT
 

@@ -13,10 +13,10 @@ from uuid import uuid4
 import pytest
 
 from abren_one.modules.finance.public import (
-    AccountType,
-    CreateAccountInput,
+    CreateGLAccountInput,
+    GLAccountType,
     JournalEntryStatus,
-    create_account,
+    create_gl_account,
     get_journal_entry,
     list_journal_entries,
 )
@@ -126,57 +126,57 @@ class TestInventoryToFinanceGLBridges:
         )
 
         # 1. Setup Standard Chart of Accounts (§4.1, ADR-006)
-        self.acc_inventory = create_account(
-            CreateAccountInput(
+        self.acc_inventory = create_gl_account(
+            CreateGLAccountInput(
                 context=self.admin_ctx,
                 code="1200",
                 name="Inventory Asset",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
                 currency="ETB",
             )
         )
-        self.acc_ap_clearing = create_account(
-            CreateAccountInput(
+        self.acc_ap_clearing = create_gl_account(
+            CreateGLAccountInput(
                 context=self.admin_ctx,
                 code="2010",
                 name="Accounts Payable - Goods Clearing",
-                account_type=AccountType.LIABILITY.value,
+                account_type=GLAccountType.LIABILITY.value,
                 currency="ETB",
             )
         )
-        self.acc_inkind_revenue = create_account(
-            CreateAccountInput(
+        self.acc_inkind_revenue = create_gl_account(
+            CreateGLAccountInput(
                 context=self.admin_ctx,
                 code="3200",
                 name="In-Kind Donation Revenue",
-                account_type=AccountType.REVENUE.value,
+                account_type=GLAccountType.REVENUE.value,
                 currency="ETB",
             )
         )
-        self.acc_general_exp = create_account(
-            CreateAccountInput(
+        self.acc_general_exp = create_gl_account(
+            CreateGLAccountInput(
                 context=self.admin_ctx,
                 code="5000",
                 name="General Operations Expenditure",
-                account_type=AccountType.EXPENSE.value,
+                account_type=GLAccountType.EXPENSE.value,
                 currency="ETB",
             )
         )
-        self.acc_relief_exp = create_account(
-            CreateAccountInput(
+        self.acc_relief_exp = create_gl_account(
+            CreateGLAccountInput(
                 context=self.admin_ctx,
                 code="5100",
                 name="Program Relief Expenditure",
-                account_type=AccountType.EXPENSE.value,
+                account_type=GLAccountType.EXPENSE.value,
                 currency="ETB",
             )
         )
-        self.acc_shrinkage = create_account(
-            CreateAccountInput(
+        self.acc_shrinkage = create_gl_account(
+            CreateGLAccountInput(
                 context=self.admin_ctx,
                 code="5800",
                 name="Inventory Shrinkage and Loss",
-                account_type=AccountType.EXPENSE.value,
+                account_type=GLAccountType.EXPENSE.value,
                 currency="ETB",
             )
         )

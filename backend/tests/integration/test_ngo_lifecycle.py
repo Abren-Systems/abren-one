@@ -28,12 +28,12 @@ from abren_one.modules.beneficiaries.public import (
     register_beneficiary,
 )
 from abren_one.modules.finance.public import (
-    AccountType,
-    CreateAccountInput,
+    CreateGLAccountInput,
     CreateJournalEntryInput,
+    GLAccountType,
     JournalLineInput,
     PostJournalEntryInput,
-    create_account,
+    create_gl_account,
     create_journal_entry,
     get_trial_balance,
     post_journal_entry,
@@ -286,30 +286,30 @@ class TestNgoLifecycleWorkflow:
         # -------------------------------------------------------------------
         # 5. Finance — Double-Entry General Ledger & Trial Balance (§6.2)
         # -------------------------------------------------------------------
-        cash_acc = create_account(
-            CreateAccountInput(
+        cash_acc = create_gl_account(
+            CreateGLAccountInput(
                 context=tenant_ctx,
                 code="1010",
                 name="Operating Cash",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
                 currency="USD",
             )
         )
-        rev_acc = create_account(
-            CreateAccountInput(
+        rev_acc = create_gl_account(
+            CreateGLAccountInput(
                 context=tenant_ctx,
                 code="4010",
                 name="Grant Funding Revenue",
-                account_type=AccountType.REVENUE.value,
+                account_type=GLAccountType.REVENUE.value,
                 currency="USD",
             )
         )
-        exp_acc = create_account(
-            CreateAccountInput(
+        exp_acc = create_gl_account(
+            CreateGLAccountInput(
                 context=tenant_ctx,
                 code="5010",
                 name="Direct Relief Supplies Expense",
-                account_type=AccountType.EXPENSE.value,
+                account_type=GLAccountType.EXPENSE.value,
                 currency="USD",
             )
         )
@@ -380,7 +380,7 @@ class TestNgoLifecycleWorkflow:
         assert "fundraising.donation.recorded" in actions
         assert "beneficiary.registered" in actions
         assert "service_delivery.recorded" in actions
-        assert "finance.account.created" in actions
+        assert "finance.gl_account.created" in actions
         assert "finance.journal_entry.created" in actions
         assert "finance.journal_entry.posted" in actions
 

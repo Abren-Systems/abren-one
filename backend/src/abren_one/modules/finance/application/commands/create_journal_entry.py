@@ -11,12 +11,12 @@ from abren_one.modules.finance.application.number_generation import (
     generate_journal_entry_number,
 )
 from abren_one.modules.finance.domain.exceptions import (
-    AccountNotFoundError,
     FinanceDomainError,
+    GLAccountNotFoundError,
 )
 from abren_one.modules.finance.domain.policies import validate_journal_lines
 from abren_one.modules.finance.domain.value_objects import JournalEntryStatus
-from abren_one.modules.finance.models import Account, JournalEntry, JournalLine
+from abren_one.modules.finance.models import GLAccount, JournalEntry, JournalLine
 from abren_one.modules.organizations.public import get_organization
 from abren_one.modules.programs.public import ProgramNotFoundError, get_program
 from abren_one.platform.audit.service import record_audit_event
@@ -83,14 +83,14 @@ def execute(data: CreateJournalEntryInput) -> CreateJournalEntryResult:
     account_ids = {line.account_id for line in data.lines}
     accounts_by_id = {
         acc.id: acc
-        for acc in Account.objects.select_for_update()
+        for acc in GLAccount.objects.select_for_update()
         .filter(id__in=sorted(account_ids), organization_id=org.id)
         .order_by("id")
     }
 
     if len(accounts_by_id) != len(account_ids):
         missing = account_ids - set(accounts_by_id.keys())
-        raise AccountNotFoundError(f"Accounts not found in this organization: {missing}")
+        raise GLAccountNotFoundError(f"Accounts not found in this organization: {missing}")
 
     # Validate lines according to domain policy
     line_tuples = [

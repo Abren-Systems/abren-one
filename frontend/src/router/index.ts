@@ -124,7 +124,7 @@ const router = createRouter({
     {
       path: "/finance",
       name: "finance",
-      component: () => import("@/views/finance/AccountsView.vue"),
+      component: () => import("@/views/finance/GLAccountsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Accounts" },
     },
     {

@@ -31,7 +31,7 @@ describe("useFinance composable", () => {
   });
 
   it("loads accounts, journal entries, and trial balance successfully", async () => {
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([
       {
         id: "acc-1",
         code: "1010",
@@ -60,8 +60,8 @@ describe("useFinance composable", () => {
     const finance = useFinance();
     await finance.loadData();
 
-    expect(finance.accounts.value.length).toBe(1);
-    expect(finance.accounts.value[0].code).toBe("1010");
+    expect(finance.glAccounts.value.length).toBe(1);
+    expect(finance.glAccounts.value[0].code).toBe("1010");
     expect(finance.journalEntries.value.length).toBe(1);
     expect(finance.journalEntries.value[0].entry_number).toBe("JE-2026-0001");
     expect(finance.trialBalance.value?.is_balanced).toBe(true);
@@ -70,19 +70,19 @@ describe("useFinance composable", () => {
   });
 
   it("creates account and refreshes state", async () => {
-    const createSpy = vi.spyOn(financeApi, "createAccount").mockResolvedValue({
+    const createSpy = vi.spyOn(financeApi, "createGLAccount").mockResolvedValue({
       account_id: "acc-new",
       code: "1200",
       name: "Accounts Receivable",
       account_type: "asset",
       currency: "USD",
     });
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([]));
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
     const finance = useFinance();
-    await finance.createAccount({
+    await finance.createGLAccount({
       code: "1200",
       name: "Accounts Receivable",
       account_type: "asset",
@@ -107,7 +107,7 @@ describe("useFinance composable", () => {
       total_debits: "100.00",
       total_credits: "100.00",
     });
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([]));
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
@@ -127,7 +127,7 @@ describe("useFinance composable", () => {
 
   it("posts journal entry to general ledger", async () => {
     const postSpy = vi.spyOn(financeApi, "postJournalEntry").mockResolvedValue(undefined);
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([]));
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
@@ -146,7 +146,7 @@ describe("useFinance composable", () => {
       reversal_entry_number: "JE-2026-0002",
       reversed_at: "2026-01-03T10:00:00Z",
     });
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue(pageOf([]));
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
 
@@ -158,7 +158,7 @@ describe("useFinance composable", () => {
   });
 
   it("populates fieldErrors on ApiError and clears messages on call", async () => {
-    vi.spyOn(financeApi, "createAccount").mockRejectedValue(
+    vi.spyOn(financeApi, "createGLAccount").mockRejectedValue(
       new ApiError(400, {
         code: "validation_error",
         message: "Account validation failed.",
@@ -168,7 +168,7 @@ describe("useFinance composable", () => {
 
     const finance = useFinance();
     await expect(
-      finance.createAccount({
+      finance.createGLAccount({
         code: "1010",
         name: "Cash",
         account_type: "asset",
@@ -189,15 +189,15 @@ describe("useFinance composable", () => {
 
   it("supports server pagination and filters for accounts", async () => {
     const spy = vi
-      .spyOn(financeApi, "getAccounts")
+      .spyOn(financeApi, "getGLAccounts")
       .mockResolvedValue({ count: 40, limit: 25, offset: 25, results: [] });
 
-    const { accountsPagination } = useFinance("accounts");
-    await accountsPagination.setPage(2);
+    const { glAccountsPagination } = useFinance("gl_accounts");
+    await glAccountsPagination.setPage(2);
     expect(spy).toHaveBeenLastCalledWith({ limit: 25, offset: 25 });
-    expect(accountsPagination.totalItems).toBe(40);
+    expect(glAccountsPagination.totalItems).toBe(40);
 
-    await accountsPagination.setFilters({ account_type: "asset" });
+    await glAccountsPagination.setFilters({ account_type: "asset" });
     expect(spy).toHaveBeenLastCalledWith({ account_type: "asset", limit: 25, offset: 0 });
   });
 });

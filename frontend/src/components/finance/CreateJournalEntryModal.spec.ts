@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { mount } from "@vue/test-utils";
 import CreateJournalEntryModal from "./modals/CreateJournalEntryModal.vue";
-import type { Account } from "@/types/finance";
+import type { GLAccount } from "@/types/finance";
 
-const mockAccounts: Account[] = [
+const mockAccounts: GLAccount[] = [
   {
     id: "acc-1",
     code: "1010",

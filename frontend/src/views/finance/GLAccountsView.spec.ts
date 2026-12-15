@@ -2,14 +2,14 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createRouter, createMemoryHistory } from "vue-router";
-import AccountsView from "./AccountsView.vue";
-import CreateAccountModal from "@/components/finance/modals/CreateAccountModal.vue";
+import GLAccountsView from "./GLAccountsView.vue";
+import CreateGLAccountModal from "@/components/finance/modals/CreateGLAccountModal.vue";
 import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { financeApi } from "@/api/modules/finance";
 
-describe("AccountsView.vue", () => {
+describe("GLAccountsView.vue", () => {
   beforeAll(() => {
     if (!HTMLDialogElement.prototype.showModal) {
       HTMLDialogElement.prototype.showModal = function () {
@@ -45,7 +45,7 @@ describe("AccountsView.vue", () => {
   }
 
   function mockAccounts() {
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue({
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue({
       count: 1,
       limit: 25,
       offset: 0,
@@ -66,11 +66,11 @@ describe("AccountsView.vue", () => {
   async function mountView() {
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: "/finance", component: AccountsView }],
+      routes: [{ path: "/finance", component: GLAccountsView }],
     });
     await router.push("/finance");
     await router.isReady();
-    const wrapper = mount(AccountsView, { global: { plugins: [router] } });
+    const wrapper = mount(GLAccountsView, { global: { plugins: [router] } });
     await flushPromises();
     return wrapper;
   }
@@ -100,13 +100,13 @@ describe("AccountsView.vue", () => {
       is_active: true,
     };
 
-    vi.spyOn(financeApi, "getAccounts").mockResolvedValue({
+    vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue({
       count: 1,
       limit: 25,
       offset: 0,
       results: [accountSummary],
     });
-    const getAccountSpy = vi.spyOn(financeApi, "getAccount").mockResolvedValue({
+    const getAccountSpy = vi.spyOn(financeApi, "getGLAccount").mockResolvedValue({
       ...accountSummary,
       parent_id: null,
       description: "Primary USD cash operating account",
@@ -114,12 +114,12 @@ describe("AccountsView.vue", () => {
 
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: "/finance", component: AccountsView }],
+      routes: [{ path: "/finance", component: GLAccountsView }],
     });
     await router.push("/finance");
     await router.isReady();
 
-    const wrapper = mount(AccountsView, {
+    const wrapper = mount(GLAccountsView, {
       global: { plugins: [router] },
     });
     await flushPromises();
@@ -135,7 +135,7 @@ describe("AccountsView.vue", () => {
   it("creates an account and closes the form after success", async () => {
     setOwnerTenant();
     mockAccounts();
-    const createSpy = vi.spyOn(financeApi, "createAccount").mockResolvedValue({
+    const createSpy = vi.spyOn(financeApi, "createGLAccount").mockResolvedValue({
       account_id: "acc-2",
       code: "5100",
       name: "Program Expenses",
@@ -146,7 +146,7 @@ describe("AccountsView.vue", () => {
     const wrapper = await mountView();
 
     await wrapper.findAll("button").find((button) => button.text().includes("New Account"))!.trigger("click");
-    const modal = wrapper.getComponent(CreateAccountModal);
+    const modal = wrapper.getComponent(CreateGLAccountModal);
     await modal.find("#acc-code").setValue(" 5100 ");
     await modal.find("#acc-name").setValue(" Program Expenses ");
     await modal.find("#acc-type").setValue("expense");
@@ -161,14 +161,14 @@ describe("AccountsView.vue", () => {
       currency: "ETB",
       description: "Program delivery costs",
     });
-    expect(wrapper.getComponent(CreateAccountModal).props("open")).toBe(false);
+    expect(wrapper.getComponent(CreateGLAccountModal).props("open")).toBe(false);
     expect(toastStore.toasts.some((toast) => toast.message === "Account 5100 created successfully.")).toBe(true);
   });
 
   it("keeps account creation open and displays API field errors", async () => {
     setOwnerTenant();
     mockAccounts();
-    vi.spyOn(financeApi, "createAccount").mockRejectedValue(
+    vi.spyOn(financeApi, "createGLAccount").mockRejectedValue(
       new ApiError(400, {
         code: "validation_error",
         message: "Account could not be created.",
@@ -178,7 +178,7 @@ describe("AccountsView.vue", () => {
     const wrapper = await mountView();
 
     await wrapper.findAll("button").find((button) => button.text().includes("New Account"))!.trigger("click");
-    const modal = wrapper.getComponent(CreateAccountModal);
+    const modal = wrapper.getComponent(CreateGLAccountModal);
     await modal.find("#acc-code").setValue("1010");
     await modal.find("#acc-name").setValue("Duplicate account");
     await modal.find("form").trigger("submit");
@@ -186,13 +186,13 @@ describe("AccountsView.vue", () => {
 
     expect(wrapper.text()).toContain("Account could not be created.");
     expect(wrapper.text()).toContain("This account code already exists.");
-    expect(wrapper.getComponent(CreateAccountModal).props("open")).toBe(true);
+    expect(wrapper.getComponent(CreateGLAccountModal).props("open")).toBe(true);
   });
 
   it("shows a clear error when account inspection fails", async () => {
     setOwnerTenant();
     mockAccounts();
-    vi.spyOn(financeApi, "getAccount").mockRejectedValue(
+    vi.spyOn(financeApi, "getGLAccount").mockRejectedValue(
       new ApiError(503, { detail: "Account details are temporarily unavailable." })
     );
     const wrapper = await mountView();

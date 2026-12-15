@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Search } from "@lucide/vue";
-import type { ListAccountsParams } from "@/api/modules/finance";
-import type { Account } from "@/types/finance";
+import type { ListGLAccountsParams } from "@/api/modules/finance";
+import type { GLAccount } from "@/types/finance";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
@@ -12,7 +12,7 @@ import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 withDefaults(
   defineProps<{
-    accounts: Account[];
+    glAccounts: GLAccount[];
     page?: number;
     pageSize?: number;
     totalItems?: number;
@@ -28,11 +28,11 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "openCreateAccount"): void;
-  (e: "inspectAccount", account: Account): void;
+  (e: "inspectAccount", account: GLAccount): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
-  (e: "filtersChange", filters: ListAccountsParams): void;
-  (e: "initialFilters", filters: ListAccountsParams): void;
+  (e: "filtersChange", filters: ListGLAccountsParams): void;
+  (e: "initialFilters", filters: ListGLAccountsParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
@@ -42,7 +42,7 @@ const hasActiveFilters = computed(
   () => Boolean(searchQuery.value.trim()) || selectedType.value !== "all"
 );
 
-useServerFilters<ListAccountsParams>({
+useServerFilters<ListGLAccountsParams>({
   getFilters: () => ({
     search: searchQuery.value.trim() || undefined,
     account_type: selectedType.value !== "all" ? selectedType.value : undefined,
@@ -97,7 +97,7 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="accounts.length === 0" class="empty-container py-4">
+    <div v-if="glAccounts.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Accounts Found"
         :message="
@@ -122,7 +122,7 @@ const { can } = usePermissions();
           </thead>
           <tbody>
             <tr
-              v-for="acc in accounts"
+              v-for="acc in glAccounts"
               :key="acc.id"
               class="cursor-pointer"
               @click="emit('inspectAccount', acc)"
@@ -148,7 +148,7 @@ const { can } = usePermissions();
       <PaginationBar
         :page="page"
         :page-size="pageSize"
-        :total-items="totalItems ?? accounts.length"
+        :total-items="totalItems ?? glAccounts.length"
         @update:page="emit('update:page', $event)"
         @update:page-size="emit('update:pageSize', $event)"
       />

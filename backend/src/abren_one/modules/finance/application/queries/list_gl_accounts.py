@@ -4,13 +4,13 @@ from uuid import UUID
 from django.db.models import Q
 
 from abren_one.modules.finance.domain.exceptions import FinanceDomainError
-from abren_one.modules.finance.models import Account
+from abren_one.modules.finance.models import GLAccount
 from abren_one.platform.common.context import ExecutionContext
 from abren_one.platform.common.pagination import PaginatedResult, paginate_queryset
 
 
 @dataclass(frozen=True)
-class AccountSummaryResult:
+class GLAccountSummaryResult:
     id: UUID
     code: str
     name: str
@@ -26,12 +26,12 @@ def execute_paginated(
     search: str | None = None,
     limit: int = 100,
     offset: int = 0,
-) -> PaginatedResult[AccountSummaryResult]:
+) -> PaginatedResult[GLAccountSummaryResult]:
     """List accounts for the active organization with offset pagination."""
     if context.organization_id is None:
         raise FinanceDomainError("Organization context is required.")
 
-    qs = Account.objects.filter(organization_id=context.organization_id)
+    qs = GLAccount.objects.filter(organization_id=context.organization_id)
     if account_type:
         qs = qs.filter(account_type=account_type)
     if is_active is not None:
@@ -46,7 +46,7 @@ def execute_paginated(
         limit=limit,
         offset=offset,
         results=[
-            AccountSummaryResult(
+            GLAccountSummaryResult(
                 id=acc.id,
                 code=acc.code,
                 name=acc.name,
@@ -66,7 +66,7 @@ def execute(
     search: str | None = None,
     limit: int = 100,
     offset: int = 0,
-) -> list[AccountSummaryResult]:
+) -> list[GLAccountSummaryResult]:
     """List all accounts for the active organization (§6.2)."""
     return execute_paginated(
         context=context,

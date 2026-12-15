@@ -25,12 +25,12 @@ import pytest
 from django.utils import timezone
 
 from abren_one.modules.finance.public import (
-    AccountType,
-    CreateAccountInput,
+    CreateGLAccountInput,
     CreateJournalEntryInput,
+    GLAccountType,
     JournalLineInput,
     PostJournalEntryInput,
-    create_account,
+    create_gl_account,
     create_journal_entry,
     get_trial_balance,
     post_journal_entry,
@@ -289,22 +289,22 @@ class TestSupplyChainLifecycleWorkflow:
         # ===================================================================
         # 4. Chart of Accounts & Finance Funding Journal
         # ===================================================================
-        acc_bank = create_account(
-            CreateAccountInput(
+        acc_bank = create_gl_account(
+            CreateGLAccountInput(
                 context=director_ctx,
                 code="1010",
                 name="Main Operational Bank Account",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
                 currency="ETB",
             )
         ).account_id
 
-        acc_rev = create_account(
-            CreateAccountInput(
+        acc_rev = create_gl_account(
+            CreateGLAccountInput(
                 context=director_ctx,
                 code="4010",
                 name="Institutional Grant Revenue",
-                account_type=AccountType.REVENUE.value,
+                account_type=GLAccountType.REVENUE.value,
                 currency="ETB",
             )
         ).account_id
@@ -716,7 +716,7 @@ class TestSupplyChainLifecycleWorkflow:
         assert "fundraising.grant.activated" in action_names
         assert "fundraising.donation.recorded" in action_names
         # Finance
-        assert "finance.account.created" in action_names
+        assert "finance.gl_account.created" in action_names
         assert "finance.journal_entry.posted" in action_names
         # Procurement
         assert "procurement.requisition.approved" in action_names

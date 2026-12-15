@@ -18,7 +18,7 @@ Key domain terms used throughout Abren One.
 | ------ | ----------- |
 | **Program** | A long-running initiative that groups related projects toward a common goal. |
 | **Project** | A time-bound effort within a program, with defined deliverables and resources. |
-| **Activity** | A specific task or work item within a project. |
+| **Project Activity** | A specific task or work item within a project. |
 
 ## Identity & Access
 
@@ -52,4 +52,38 @@ Key domain terms used throughout Abren One.
 | **Journal Entry** | A balanced, immutable record of a financial transaction (debits equal credits). |
 | **Restricted Funding** | Donor funds that must be spent on a specific purpose or project. |
 | **Chart of Accounts** | The structured list of accounts used to classify financial transactions. |
+| **GL Account** | A single general-ledger account within the Chart of Accounts, classified by type (asset, liability, equity, revenue, expense). The unit a journal line posts to. Distinct from a bank/cash account. |
 | **Reversal Entry** | A corrective journal entry that offsets an erroneous posted entry — posted entries are never silently rewritten. |
+
+## Inventory Concepts
+
+| Term | Definition |
+| ------ | ----------- |
+| **Item** | The catalogue master of a good, supply, or service the organization can stock, consume, or deliver (e.g. consumable, durable asset, relief good). Distinct from a document line item. |
+| **Item Category** | A classification grouping for inventory items. |
+| **Item Batch** | A tracked lot of a single inventory item, used where batch or expiry tracking is required. |
+| **Warehouse** | A physical storage facility belonging to an organization. |
+| **Storage Location** | A specific bin or location within a warehouse. |
+| **Stock Balance** | The current on-hand quantity of an inventory item at a location. |
+| **Stock Ledger Entry** | An immutable, append-only record of a stock movement. |
+| **Stock Transaction** | A recorded stock movement event (receipt, issue, transfer, adjustment, write-off). |
+
+## Procurement Concepts
+
+| Term | Definition |
+| ------ | ----------- |
+| **Vendor** | An external supplier from which goods or services are procured. |
+| **Purchase Requisition** | An internal request to procure goods or services, subject to authorization. |
+| **Requisition Item** | A line on a purchase requisition specifying a quantity of an item. |
+| **Purchase Order** | A formal order issued to a vendor following an approved requisition. |
+| **Purchase Order Item** | A line on a purchase order specifying a quantity and price of an item. |
+| **Goods Receipt Note** | A record of goods received against a purchase order, subject to inspection. |
+| **Goods Receipt Item** | A line on a goods receipt note, linked to a purchase order item. |
+| **Order Line Allocation** | A quantity-tracked link tracing a requisition item to a purchase order item. |
+
+## Beneficiary Concepts
+
+| Term | Definition |
+| ------ | ----------- |
+| **Beneficiary** | An individual or household that receives services from the organization. |
+| **Service Delivery** | A record of a specific service provided to a beneficiary. |

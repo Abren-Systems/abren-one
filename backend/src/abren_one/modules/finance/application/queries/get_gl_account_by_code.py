@@ -4,14 +4,14 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from abren_one.modules.finance.domain.exceptions import (
-    AccountNotFoundError,
     FinanceDomainError,
+    GLAccountNotFoundError,
 )
-from abren_one.modules.finance.models import Account
+from abren_one.modules.finance.models import GLAccount
 
 
 @dataclass(frozen=True)
-class AccountByCodeResult:
+class GLAccountByCodeResult:
     id: UUID
     code: str
     name: str
@@ -23,7 +23,7 @@ class AccountByCodeResult:
 def execute(
     organization_id: UUID,
     account_code: str,
-) -> AccountByCodeResult:
+) -> GLAccountByCodeResult:
     """Look up an account by its code within an organization.
 
     Used by cross-module bridges to resolve standard GL account codes
@@ -33,14 +33,14 @@ def execute(
         raise FinanceDomainError("Organization context is required.")
 
     try:
-        acc = Account.objects.get(
+        acc = GLAccount.objects.get(
             organization_id=organization_id,
             code=account_code,
         )
-    except Account.DoesNotExist as exc:
-        raise AccountNotFoundError(f"Account with code '{account_code}' not found in this organization.") from exc
+    except GLAccount.DoesNotExist as exc:
+        raise GLAccountNotFoundError(f"Account with code '{account_code}' not found in this organization.") from exc
 
-    return AccountByCodeResult(
+    return GLAccountByCodeResult(
         id=acc.id,
         code=acc.code,
         name=acc.name,

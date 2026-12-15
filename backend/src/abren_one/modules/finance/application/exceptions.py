@@ -1,22 +1,22 @@
 """Application-level exceptions for the Finance module (§2.2)."""
 
 from abren_one.modules.finance.domain.exceptions import (
-    AccountNotFoundError,
     CurrencyMismatchError,
     FinanceDomainError,
+    GLAccountNotFoundError,
     ImmutableJournalEntryError,
-    InvalidAccountTypeError,
+    InvalidGLAccountTypeError,
     InvalidJournalLineError,
     JournalEntryNotFoundError,
     UnbalancedJournalEntryError,
 )
 
 __all__ = [
-    "AccountNotFoundError",
+    "GLAccountNotFoundError",
     "CurrencyMismatchError",
     "FinanceDomainError",
     "ImmutableJournalEntryError",
-    "InvalidAccountTypeError",
+    "InvalidGLAccountTypeError",
     "InvalidJournalLineError",
     "JournalEntryNotFoundError",
     "UnbalancedJournalEntryError",

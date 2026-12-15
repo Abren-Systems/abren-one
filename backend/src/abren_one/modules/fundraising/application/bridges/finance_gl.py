@@ -22,12 +22,12 @@ from decimal import Decimal
 from uuid import UUID
 
 from abren_one.modules.finance.public import (
-    AccountByCodeResult,
-    AccountNotFoundError,
     CreateJournalEntryInput,
+    GLAccountByCodeResult,
+    GLAccountNotFoundError,
     JournalLineInput,
     create_journal_entry,
-    get_account_by_code,
+    get_gl_account_by_code,
 )
 from abren_one.platform.common.context import ActorType, ExecutionContext
 
@@ -43,11 +43,11 @@ DONOR_REVENUE_RESTRICTED_CODE = "3100"
 # ── Shared Helpers ─────────────────────────────────────────────────────────
 
 
-def _resolve_account(organization_id: UUID, account_code: str) -> AccountByCodeResult | None:
+def _resolve_account(organization_id: UUID, account_code: str) -> GLAccountByCodeResult | None:
     """Resolve a GL account by code, returning None if not found."""
     try:
-        return get_account_by_code(organization_id, account_code)
-    except AccountNotFoundError:
+        return get_gl_account_by_code(organization_id, account_code)
+    except GLAccountNotFoundError:
         logger.warning(
             "GL bridge: account code '%s' not found for org %s — skipping automatic journal entry.",
             account_code,

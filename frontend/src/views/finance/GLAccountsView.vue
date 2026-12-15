@@ -3,45 +3,45 @@ import { ref } from "vue";
 import { parseApiError } from "@/api/client";
 import { financeApi } from "@/api/modules/finance";
 import { useFinance } from "@/composables/useFinance";
-import type { Account, AccountDetail, CreateAccountPayload } from "@/types/finance";
+import type { GLAccount, GLAccountDetail, CreateGLAccountPayload } from "@/types/finance";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
-import AccountsTable from "@/components/finance/AccountsTable.vue";
-import CreateAccountModal from "@/components/finance/modals/CreateAccountModal.vue";
+import GLAccountsTable from "@/components/finance/GLAccountsTable.vue";
+import CreateGLAccountModal from "@/components/finance/modals/CreateGLAccountModal.vue";
 
 const {
-  accounts,
-  accountsLoaded,
-  accountsPagination,
+  glAccounts,
+  glAccountsLoaded,
+  glAccountsPagination,
   isLoading,
   errorMessage,
   fieldErrors,
   successMessage,
-  createAccount,
+  createGLAccount,
   clearMessages,
-} = useFinance("accounts");
+} = useFinance("gl_accounts");
 
 const showCreateModal = ref(false);
-const inspectedAccount = ref<AccountDetail | null>(null);
+const inspectedAccount = ref<GLAccountDetail | null>(null);
 
 function openCreateModal() {
   clearMessages();
   showCreateModal.value = true;
 }
 
-async function handleInspect(acc: Account) {
+async function handleInspect(acc: GLAccount) {
   clearMessages();
   try {
-    inspectedAccount.value = await financeApi.getAccount(acc.id);
+    inspectedAccount.value = await financeApi.getGLAccount(acc.id);
   } catch (err: unknown) {
     errorMessage.value = parseApiError(err, "Failed to load account details.").message;
   }
 }
 
-async function handleCreate(payload: CreateAccountPayload) {
+async function handleCreate(payload: CreateGLAccountPayload) {
   try {
-    await createAccount(payload);
+    await createGLAccount(payload);
     showCreateModal.value = false;
   } catch {
     // Handled in composable
@@ -56,25 +56,25 @@ async function handleCreate(payload: CreateAccountPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="!accountsLoaded && accounts.length === 0"
+    :is-empty="!glAccountsLoaded && glAccounts.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
-    <AccountsTable
-      :accounts="accounts"
-      :page="accountsPagination.page"
-      :page-size="accountsPagination.pageSize"
-      :total-items="accountsPagination.totalItems"
+    <GLAccountsTable
+      :gl-accounts="glAccounts"
+      :page="glAccountsPagination.page"
+      :page-size="glAccountsPagination.pageSize"
+      :total-items="glAccountsPagination.totalItems"
       :is-loading="isLoading"
-      @update:page="accountsPagination.setPage"
-      @update:page-size="accountsPagination.setPageSize"
-      @filters-change="accountsPagination.setFilters"
-      @initial-filters="accountsPagination.initFilters"
+      @update:page="glAccountsPagination.setPage"
+      @update:page-size="glAccountsPagination.setPageSize"
+      @filters-change="glAccountsPagination.setFilters"
+      @initial-filters="glAccountsPagination.initFilters"
       @open-create-account="openCreateModal"
       @inspect-account="handleInspect"
     />
 
-    <CreateAccountModal
+    <CreateGLAccountModal
       :open="showCreateModal"
       :is-loading="isLoading"
       :error-message="errorMessage"

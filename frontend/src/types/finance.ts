@@ -1,10 +1,10 @@
 import type { ApiSchema, WithNumericFields } from "./api";
 
-export type AccountSummary = ApiSchema<"AccountSummaryResponse">;
+export type GLAccountSummary = ApiSchema<"GLAccountSummaryResponse">;
 
-export type AccountDetail = ApiSchema<"AccountDetailResponse">;
+export type GLAccountDetail = ApiSchema<"GLAccountDetailResponse">;
 
-export type Account = AccountSummary & Partial<AccountDetail>;
+export type GLAccount = GLAccountSummary & Partial<GLAccountDetail>;
 
 export type JournalLine = Partial<Pick<ApiSchema<"JournalLineDetail">, "id" | "account_code" | "account_name">> &
   WithNumericFields<Pick<ApiSchema<"JournalLineDetail">, "account_id" | "debit" | "credit">, "debit" | "credit"> & {
@@ -21,7 +21,7 @@ export type TrialBalanceItem = ApiSchema<"TrialBalanceItem">;
 
 export type TrialBalance = ApiSchema<"TrialBalanceResponse">;
 
-export type CreateAccountPayload = ApiSchema<"CreateAccountRequestRequest">;
+export type CreateGLAccountPayload = ApiSchema<"CreateGLAccountRequestRequest">;
 
 export type CreateJournalLinePayload = WithNumericFields<
   ApiSchema<"JournalLineInputRequest">,

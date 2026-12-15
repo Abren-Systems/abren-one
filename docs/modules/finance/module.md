@@ -14,7 +14,7 @@ The Finance module provides core double-entry bookkeeping, general ledger, chart
 
 ## Components
 
-- **Chart of Accounts (`Account`)**: Structured classification of financial accounts (`ASSET`, `LIABILITY`, `EQUITY`, `REVENUE`, `EXPENSE`).
+- **Chart of Accounts (`GLAccount`)**: Structured classification of general-ledger accounts (`ASSET`, `LIABILITY`, `EQUITY`, `REVENUE`, `EXPENSE`). Named `GLAccount` (not `Account`) to distinguish ledger accounts from bank/cash accounts — see [ADR-008](../../architecture/decisions/ADR-008-ubiquitous-language-and-naming-conventions.md).
 - **Journal Entries (`JournalEntry`)**: Transaction headers tracking date, memo, status (`DRAFT`, `POSTED`, `REVERSED`), posting metadata, and reversal links.
 - **Journal Lines (`JournalLine`)**: Granular debit and credit legs attached to a journal entry with database check constraints preventing simultaneous debit and credit on the same line.
 - **Trial Balance (`get_trial_balance`)**: Authoritative aggregation of all posted debit and credit balances verifying overall ledger equilibrium.
@@ -22,6 +22,8 @@ The Finance module provides core double-entry bookkeeping, general ledger, chart
 
 ## Public Interface (`public.py`)
 
-- `AccountDTO`, `JournalEntryDTO`, `JournalLineDTO`, `TrialBalanceItemDTO`, `TrialBalanceDTO`
-- Queries: `get_account_public`, `list_accounts_public`, `get_journal_entry_public`, `get_trial_balance_public`
-- Commands: `create_account_public`, `create_journal_entry_public`, `post_journal_entry_public`, `reverse_journal_entry_public`
+- Value objects & enums: `GLAccountType`, `JournalEntryStatus`, `Money`, `NormalBalance`
+- Result DTOs: `GLAccountByCodeResult`, `GLAccountDetailResult`, `GLAccountSummaryResult`, `JournalEntryDetailResult`, `JournalLineDetailResult`, `JournalEntrySummaryResult`, `TrialBalanceItem`, `TrialBalanceResult`
+- Commands: `create_gl_account`, `create_journal_entry`, `post_journal_entry`, `reverse_journal_entry`
+- Queries: `get_gl_account`, `get_gl_account_by_code`, `list_gl_accounts`, `get_journal_entry`, `list_journal_entries`, `get_trial_balance`
+- Exceptions: `FinanceDomainError`, `GLAccountNotFoundError`, `JournalEntryNotFoundError`, `UnbalancedJournalEntryError`, `ImmutableJournalEntryError`, `InvalidJournalLineError`, `InvalidGLAccountTypeError`, `CurrencyMismatchError`

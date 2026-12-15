@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { mount } from "@vue/test-utils";
-import CreateAccountModal from "./modals/CreateAccountModal.vue";
+import CreateGLAccountModal from "./modals/CreateGLAccountModal.vue";
 
-describe("CreateAccountModal", () => {
+describe("CreateGLAccountModal", () => {
   beforeAll(() => {
     if (!HTMLDialogElement.prototype.showModal) {
       HTMLDialogElement.prototype.showModal = function () {
@@ -17,7 +17,7 @@ describe("CreateAccountModal", () => {
   });
 
   it("renders modal form when open", () => {
-    const wrapper = mount(CreateAccountModal, {
+    const wrapper = mount(CreateGLAccountModal, {
       props: {
         open: true,
       },
@@ -30,7 +30,7 @@ describe("CreateAccountModal", () => {
   });
 
   it("emits create with form data on submit", async () => {
-    const wrapper = mount(CreateAccountModal, {
+    const wrapper = mount(CreateGLAccountModal, {
       props: {
         open: true,
       },
@@ -55,7 +55,7 @@ describe("CreateAccountModal", () => {
   });
 
   it("emits close when cancel button is clicked", async () => {
-    const wrapper = mount(CreateAccountModal, {
+    const wrapper = mount(CreateGLAccountModal, {
       props: {
         open: true,
       },
@@ -68,7 +68,7 @@ describe("CreateAccountModal", () => {
   });
 
   it("renders errorMessage banner and inline fieldErrors", () => {
-    const wrapper = mount(CreateAccountModal, {
+    const wrapper = mount(CreateGLAccountModal, {
       props: {
         open: true,
         errorMessage: "Validation failed.",

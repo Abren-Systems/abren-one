@@ -18,7 +18,7 @@ class JournalLine(models.Model):
         related_name="lines",
     )
     account = models.ForeignKey(
-        "finance.Account",
+        "finance.GLAccount",
         on_delete=models.PROTECT,
         related_name="journal_lines",
     )

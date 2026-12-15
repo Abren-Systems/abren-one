@@ -1,9 +1,9 @@
 import { api, buildQueryString } from "../client";
 import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
-  Account,
-  AccountDetail,
-  CreateAccountPayload,
+  GLAccount,
+  GLAccountDetail,
+  CreateGLAccountPayload,
   CreateJournalEntryPayload,
   JournalEntry,
   JournalEntryDetail,
@@ -11,23 +11,23 @@ import type {
   TrialBalance,
 } from "@/types/finance";
 
-export type ListAccountsParams = ApiQuery<"v1_finance_accounts_list">;
+export type ListGLAccountsParams = ApiQuery<"v1_finance_gl_accounts_list">;
 
 export type ListJournalEntriesParams = ApiQuery<"v1_finance_journal_entries_list">;
 
 export const financeApi = {
-  async getAccounts(params?: ListAccountsParams): Promise<PaginatedResponse<Account>> {
-    return api.get<PaginatedResponse<Account>>(
-      `/api/v1/finance/accounts/${buildQueryString(params)}`
+  async getGLAccounts(params?: ListGLAccountsParams): Promise<PaginatedResponse<GLAccount>> {
+    return api.get<PaginatedResponse<GLAccount>>(
+      `/api/v1/finance/gl-accounts/${buildQueryString(params)}`
     );
   },
 
-  async getAccount(id: string): Promise<AccountDetail> {
-    return api.get<AccountDetail>(`/api/v1/finance/accounts/${id}/`);
+  async getGLAccount(id: string): Promise<GLAccountDetail> {
+    return api.get<GLAccountDetail>(`/api/v1/finance/gl-accounts/${id}/`);
   },
 
-  async createAccount(data: CreateAccountPayload): Promise<ApiSchema<"CreateAccountResponse">> {
-    return api.post<ApiSchema<"CreateAccountResponse">>("/api/v1/finance/accounts/", data);
+  async createGLAccount(data: CreateGLAccountPayload): Promise<ApiSchema<"CreateGLAccountResponse">> {
+    return api.post<ApiSchema<"CreateGLAccountResponse">>("/api/v1/finance/gl-accounts/", data);
   },
 
   async getJournalEntries(

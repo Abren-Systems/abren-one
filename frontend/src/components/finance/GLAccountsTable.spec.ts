@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
-import AccountsTable from "./AccountsTable.vue";
-import type { Account } from "@/types/finance";
+import GLAccountsTable from "./GLAccountsTable.vue";
+import type { GLAccount } from "@/types/finance";
 
-const mockAccounts: Account[] = [
+const mockAccounts: GLAccount[] = [
   {
     id: "acc-1",
     code: "1010",
@@ -30,15 +30,15 @@ const mockAccounts: Account[] = [
   },
 ];
 
-describe("AccountsTable", () => {
+describe("GLAccountsTable", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
   it("renders accounts table with all accounts", () => {
-    const wrapper = mount(AccountsTable, {
+    const wrapper = mount(GLAccountsTable, {
       props: {
-        accounts: mockAccounts,
+        glAccounts: mockAccounts,
       },
     });
 
@@ -51,9 +51,9 @@ describe("AccountsTable", () => {
 
   it("emits filtersChange on debounced search query", async () => {
     vi.useFakeTimers();
-    const wrapper = mount(AccountsTable, {
+    const wrapper = mount(GLAccountsTable, {
       props: {
-        accounts: mockAccounts,
+        glAccounts: mockAccounts,
       },
     });
 
@@ -67,9 +67,9 @@ describe("AccountsTable", () => {
   });
 
   it("emits filtersChange immediately on account type filter", async () => {
-    const wrapper = mount(AccountsTable, {
+    const wrapper = mount(GLAccountsTable, {
       props: {
-        accounts: mockAccounts,
+        glAccounts: mockAccounts,
       },
     });
 
@@ -82,9 +82,9 @@ describe("AccountsTable", () => {
   });
 
   it("shows filter empty state when server returns zero matching accounts", async () => {
-    const wrapper = mount(AccountsTable, {
+    const wrapper = mount(GLAccountsTable, {
       props: {
-        accounts: [],
+        glAccounts: [],
       },
     });
 
@@ -97,9 +97,9 @@ describe("AccountsTable", () => {
   });
 
   it("emits update:page when PaginationBar page changes", async () => {
-    const wrapper = mount(AccountsTable, {
+    const wrapper = mount(GLAccountsTable, {
       props: {
-        accounts: mockAccounts,
+        glAccounts: mockAccounts,
         page: 1,
         pageSize: 2,
         totalItems: 10,
@@ -113,9 +113,9 @@ describe("AccountsTable", () => {
   });
 
   it("emits openCreateAccount event when button clicked", async () => {
-    const wrapper = mount(AccountsTable, {
+    const wrapper = mount(GLAccountsTable, {
       props: {
-        accounts: mockAccounts,
+        glAccounts: mockAccounts,
       },
     });
 

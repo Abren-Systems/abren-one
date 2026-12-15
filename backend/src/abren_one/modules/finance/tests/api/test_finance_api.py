@@ -38,7 +38,7 @@ class TestFinanceAPI:
     def test_account_creation_and_listing(self) -> None:
         # Create cash account
         resp = self.client.post(
-            "/api/v1/finance/accounts/",
+            "/api/v1/finance/gl-accounts/",
             {
                 "code": "1010",
                 "name": "Operating Cash",
@@ -55,7 +55,7 @@ class TestFinanceAPI:
 
         # Detail query
         detail_resp = self.client.get(
-            f"/api/v1/finance/accounts/{acc_id}/",
+            f"/api/v1/finance/gl-accounts/{acc_id}/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
@@ -64,7 +64,7 @@ class TestFinanceAPI:
 
         # List query
         list_resp = self.client.get(
-            "/api/v1/finance/accounts/",
+            "/api/v1/finance/gl-accounts/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
@@ -77,13 +77,13 @@ class TestFinanceAPI:
     def test_journal_entry_post_and_trial_balance_api(self) -> None:
         # Create accounts
         cash_resp = self.client.post(
-            "/api/v1/finance/accounts/",
+            "/api/v1/finance/gl-accounts/",
             {"code": "1010", "name": "Cash", "account_type": "asset", "currency": "ETB"},
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         rev_resp = self.client.post(
-            "/api/v1/finance/accounts/",
+            "/api/v1/finance/gl-accounts/",
             {"code": "4010", "name": "Grant Revenue", "account_type": "revenue", "currency": "ETB"},
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
@@ -155,13 +155,13 @@ class TestFinanceAPI:
         period 5 (8 Nov - 7 Dec).
         """
         cash_resp = self.client.post(
-            "/api/v1/finance/accounts/",
+            "/api/v1/finance/gl-accounts/",
             {"code": "1010", "name": "Cash", "account_type": "asset", "currency": "ETB"},
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         rev_resp = self.client.post(
-            "/api/v1/finance/accounts/",
+            "/api/v1/finance/gl-accounts/",
             {"code": "4010", "name": "Grant Revenue", "account_type": "revenue", "currency": "ETB"},
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
@@ -207,7 +207,7 @@ class TestFinanceAPI:
         assert row["fiscal_period"] == 5
 
     def test_unauthorized_without_organization_context(self) -> None:
-        resp = self.client.get("/api/v1/finance/accounts/")
+        resp = self.client.get("/api/v1/finance/gl-accounts/")
         assert resp.status_code == status.HTTP_403_FORBIDDEN
 
     def test_rbac_permission_denial_for_member_role(self) -> None:
@@ -234,14 +234,14 @@ class TestFinanceAPI:
 
         # Member can view accounts
         resp_view = member_client.get(
-            "/api/v1/finance/accounts/",
+            "/api/v1/finance/gl-accounts/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_view.status_code == status.HTTP_200_OK
 
         # Member cannot create account (403 Forbidden)
         resp_create = member_client.post(
-            "/api/v1/finance/accounts/",
+            "/api/v1/finance/gl-accounts/",
             {
                 "code": "1999",
                 "name": "Member Created Account",

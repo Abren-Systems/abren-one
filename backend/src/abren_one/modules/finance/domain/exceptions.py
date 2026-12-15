@@ -21,7 +21,7 @@ class InvalidJournalLineError(FinanceDomainError):
     """Raised when a journal line has invalid debit/credit configuration."""
 
 
-class InvalidAccountTypeError(FinanceDomainError):
+class InvalidGLAccountTypeError(FinanceDomainError):
     """Raised when an invalid account type is specified."""
 
 
@@ -29,7 +29,7 @@ class CurrencyMismatchError(FinanceDomainError):
     """Raised when journal lines or accounts have incompatible currencies."""
 
 
-class AccountNotFoundError(NotFoundError, FinanceDomainError):
+class GLAccountNotFoundError(NotFoundError, FinanceDomainError):
     """Raised when an account is not found in the current organization."""
 
 

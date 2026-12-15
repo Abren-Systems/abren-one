@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import type { CreateAccountPayload } from "@/types/finance";
+import type { CreateGLAccountPayload } from "@/types/finance";
 import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -14,7 +14,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "close"): void;
-  (e: "create", payload: CreateAccountPayload): void;
+  (e: "create", payload: CreateGLAccountPayload): void;
 }>();
 
 const code = ref("");

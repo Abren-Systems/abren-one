@@ -8,7 +8,7 @@ import CreateJournalEntryModal from "@/components/finance/modals/CreateJournalEn
 import ReverseJournalEntryModal from "@/components/finance/modals/ReverseJournalEntryModal.vue";
 
 const {
-  accounts,
+  glAccounts,
   journalEntries,
   journalEntriesLoaded,
   journalEntriesPagination,
@@ -93,7 +93,7 @@ async function handleConfirmReverse(entryId: string, reason: string) {
 
     <CreateJournalEntryModal
       :open="showCreateModal"
-      :accounts="accounts"
+      :accounts="glAccounts"
       :is-loading="isLoading"
       :error-message="errorMessage"
       :field-errors="fieldErrors"

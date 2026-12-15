@@ -2,11 +2,11 @@ import uuid
 
 from django.db import models
 
-from abren_one.modules.finance.domain.value_objects import AccountType
+from abren_one.modules.finance.domain.value_objects import GLAccountType
 from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
 
 
-class Account(OrgOwnedMixin, TimestampMixin, models.Model):
+class GLAccount(OrgOwnedMixin, TimestampMixin, models.Model):
     """An account in the Chart of Accounts (§4.1, §4.4)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -14,8 +14,8 @@ class Account(OrgOwnedMixin, TimestampMixin, models.Model):
     name = models.CharField(max_length=255)
     account_type = models.CharField(
         max_length=30,
-        choices=[(t.value, t.name) for t in AccountType],
-        default=AccountType.ASSET.value,
+        choices=[(t.value, t.name) for t in GLAccountType],
+        default=GLAccountType.ASSET.value,
         db_index=True,
     )
     currency = models.CharField(max_length=3, default="ETB")
@@ -30,7 +30,7 @@ class Account(OrgOwnedMixin, TimestampMixin, models.Model):
     )
 
     class Meta:
-        db_table = "finance_account"
+        db_table = "finance_gl_account"
         ordering = ["code"]
         constraints = [
             models.UniqueConstraint(

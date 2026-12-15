@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { financeApi } from "@/api/modules/finance";
-import type { Account, CreateJournalEntryPayload } from "@/types/finance";
+import type { GLAccount, CreateJournalEntryPayload } from "@/types/finance";
 import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
@@ -9,7 +9,7 @@ import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
-  accounts: Account[];
+  accounts: GLAccount[];
   isLoading?: boolean;
   errorMessage?: string | null;
   fieldErrors?: Record<string, string>;
@@ -46,7 +46,7 @@ const accountOptions = computed<LookupOption[]>(() =>
 );
 
 async function searchAccounts(search: string): Promise<LookupOption[]> {
-  const res = await financeApi.getAccounts({ search, limit: 50 });
+  const res = await financeApi.getGLAccounts({ search, limit: 50 });
   return res.results.map((acc) => ({
     value: acc.id,
     label: `${acc.code} - ${acc.name} (${acc.account_type})`,

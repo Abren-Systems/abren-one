@@ -178,7 +178,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/finance/accounts/": {
+    "/api/v1/finance/gl-accounts/": {
         parameters: {
             query?: never;
             header?: never;
@@ -186,17 +186,17 @@ export interface paths {
             cookie?: never;
         };
         /** @description List and create Chart of Accounts (§7.2). */
-        get: operations["v1_finance_accounts_list"];
+        get: operations["v1_finance_gl_accounts_list"];
         put?: never;
         /** @description List and create Chart of Accounts (§7.2). */
-        post: operations["v1_finance_accounts_create"];
+        post: operations["v1_finance_gl_accounts_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/finance/accounts/{account_id}/": {
+    "/api/v1/finance/gl-accounts/{account_id}/": {
         parameters: {
             query?: never;
             header?: never;
@@ -204,7 +204,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description Retrieve an account by ID (§7.2). */
-        get: operations["v1_finance_accounts_retrieve"];
+        get: operations["v1_finance_gl_accounts_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1387,29 +1387,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AccountDetailResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            organization_id: string;
-            code: string;
-            name: string;
-            account_type: string;
-            currency: string;
-            is_active: boolean;
-            description: string;
-            /** Format: uuid */
-            parent_id: string | null;
-        };
-        AccountSummaryResponse: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            name: string;
-            account_type: string;
-            currency: string;
-            is_active: boolean;
-        };
         /**
          * @description * `asset` - asset
          *     * `liability` - liability
@@ -1627,25 +1604,6 @@ export interface components {
             order_number: string;
             status: string;
         };
-        CreateAccountRequestRequest: {
-            code: string;
-            name: string;
-            /** @default asset */
-            account_type?: components["schemas"]["AccountTypeEnum"];
-            currency?: string;
-            /** @default  */
-            description?: string;
-            /** Format: uuid */
-            parent_id?: string | null;
-        };
-        CreateAccountResponse: {
-            /** Format: uuid */
-            account_id: string;
-            code: string;
-            name: string;
-            account_type: string;
-            currency: string;
-        };
         CreateActivityRequestRequest: {
             /** Format: uuid */
             project_id: string;
@@ -1694,6 +1652,25 @@ export interface components {
         CreateDonorResponse: {
             /** Format: uuid */
             donor_id: string;
+        };
+        CreateGLAccountRequestRequest: {
+            code: string;
+            name: string;
+            /** @default asset */
+            account_type?: components["schemas"]["AccountTypeEnum"];
+            currency?: string;
+            /** @default  */
+            description?: string;
+            /** Format: uuid */
+            parent_id?: string | null;
+        };
+        CreateGLAccountResponse: {
+            /** Format: uuid */
+            account_id: string;
+            code: string;
+            name: string;
+            account_type: string;
+            currency: string;
         };
         CreateGrantRequestRequest: {
             /** Format: uuid */
@@ -2049,6 +2026,29 @@ export interface components {
             quantity_on_hand: string;
             is_already_expired: boolean;
         };
+        GLAccountDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            code: string;
+            name: string;
+            account_type: string;
+            currency: string;
+            is_active: boolean;
+            description: string;
+            /** Format: uuid */
+            parent_id: string | null;
+        };
+        GLAccountSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            account_type: string;
+            currency: string;
+            is_active: boolean;
+        };
         /**
          * @description * `female` - female
          *     * `male` - male
@@ -2403,13 +2403,6 @@ export interface components {
             fiscal_year_start_day: number;
         };
         /** @description Base DRF response serializer for offset-paginated collections. */
-        PaginatedAccountSummaryResponse: {
-            count: number;
-            limit: number;
-            offset: number;
-            results: components["schemas"]["AccountSummaryResponse"][];
-        };
-        /** @description Base DRF response serializer for offset-paginated collections. */
         PaginatedActivitySummaryResponse: {
             count: number;
             limit: number;
@@ -2457,6 +2450,13 @@ export interface components {
             limit: number;
             offset: number;
             results: components["schemas"]["DonorResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedGLAccountSummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["GLAccountSummaryResponse"][];
         };
         /** @description Base DRF response serializer for offset-paginated collections. */
         PaginatedGoodsReceiptSummaryResponse: {
@@ -4019,7 +4019,7 @@ export interface operations {
             };
         };
     };
-    v1_finance_accounts_list: {
+    v1_finance_gl_accounts_list: {
         parameters: {
             query?: {
                 account_type?: string;
@@ -4039,12 +4039,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedAccountSummaryResponse"];
+                    "application/json": components["schemas"]["PaginatedGLAccountSummaryResponse"];
                 };
             };
         };
     };
-    v1_finance_accounts_create: {
+    v1_finance_gl_accounts_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -4053,9 +4053,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateAccountRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["CreateAccountRequestRequest"];
-                "multipart/form-data": components["schemas"]["CreateAccountRequestRequest"];
+                "application/json": components["schemas"]["CreateGLAccountRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateGLAccountRequestRequest"];
+                "multipart/form-data": components["schemas"]["CreateGLAccountRequestRequest"];
             };
         };
         responses: {
@@ -4064,12 +4064,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreateAccountResponse"];
+                    "application/json": components["schemas"]["CreateGLAccountResponse"];
                 };
             };
         };
     };
-    v1_finance_accounts_retrieve: {
+    v1_finance_gl_accounts_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -4085,7 +4085,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountDetailResponse"];
+                    "application/json": components["schemas"]["GLAccountDetailResponse"];
                 };
             };
         };

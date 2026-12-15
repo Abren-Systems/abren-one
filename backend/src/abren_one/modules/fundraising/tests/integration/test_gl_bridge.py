@@ -12,10 +12,10 @@ from uuid import uuid4
 import pytest
 
 from abren_one.modules.finance.public import (
-    AccountType,
-    CreateAccountInput,
+    CreateGLAccountInput,
+    GLAccountType,
     JournalEntryStatus,
-    create_account,
+    create_gl_account,
     get_journal_entry,
     list_journal_entries,
 )
@@ -89,21 +89,21 @@ class TestFundraisingToFinanceGLBridge:
         )
 
         # 1. Setup Standard GL Accounts (1010 Cash/Bank, 3100 Restricted Revenue)
-        self.acc_cash = create_account(
-            CreateAccountInput(
+        self.acc_cash = create_gl_account(
+            CreateGLAccountInput(
                 context=self.admin_ctx,
                 code="1010",
                 name="Operating Cash and Bank",
-                account_type=AccountType.ASSET.value,
+                account_type=GLAccountType.ASSET.value,
                 currency="USD",
             )
         )
-        self.acc_revenue = create_account(
-            CreateAccountInput(
+        self.acc_revenue = create_gl_account(
+            CreateGLAccountInput(
                 context=self.admin_ctx,
                 code="3100",
                 name="Donor Revenue - Temporarily Restricted",
-                account_type=AccountType.REVENUE.value,
+                account_type=GLAccountType.REVENUE.value,
                 currency="USD",
             )
         )
