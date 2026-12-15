@@ -3,8 +3,12 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createRouter, createMemoryHistory } from "vue-router";
 import PurchaseOrderDetailView from "./PurchaseOrderDetailView.vue";
+import CreatePurchaseOrderModal from "@/components/procurement/modals/CreatePurchaseOrderModal.vue";
+import RecordGoodsReceiptModal from "@/components/procurement/modals/RecordGoodsReceiptModal.vue";
+import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
 import { procurementApi } from "@/api/modules/procurement";
+import type { PurchaseOrder } from "@/types/procurement";
 
 describe("PurchaseOrderDetailView.vue", () => {
   beforeAll(() => {
@@ -24,6 +28,88 @@ describe("PurchaseOrderDetailView.vue", () => {
     setActivePinia(createPinia());
     vi.restoreAllMocks();
   });
+
+  function setOwnerTenant() {
+    const tenantStore = useTenantStore();
+    tenantStore.organizations = [
+      {
+        organization_id: "org-1",
+        name: "Al Makhtum",
+        slug: "al-makhtum",
+        role: "owner",
+        status: "active",
+        is_active: true,
+      },
+    ];
+    tenantStore.selectOrganization("org-1");
+  }
+
+  function makeOrder(status: "draft" | "issued" = "issued"): PurchaseOrder {
+    return {
+      id: "po-1",
+      order_number: "PO-2026-001",
+      vendor_id: "v-1",
+      vendor_name: "Sahel Logistics Ltd",
+      requisition_id: null,
+      requisition_number: "",
+      status,
+      currency: "USD",
+      total_amount: "1200.00",
+      payment_terms: "Net 30",
+      issued_at: status === "issued" ? "2026-05-01T10:00:00Z" : null,
+      created_at: "2026-05-01T09:00:00Z",
+      item_count: 1,
+      expected_delivery_date: "2026-06-15",
+      delivery_address: "Dolo Depot",
+      notes: "",
+      items: [
+        {
+          id: "poi-1",
+          description: "Water Filter Unit",
+          quantity: 10,
+          unit: "each",
+          unit_price: 120,
+          line_total: 1200,
+          quantity_received: 0,
+          quantity_accepted: 0,
+          quantity_outstanding: 10,
+        },
+      ],
+    };
+  }
+
+  function mockOrderDetail(order: PurchaseOrder) {
+    vi.spyOn(procurementApi, "getOrder").mockResolvedValue(order);
+    vi.spyOn(procurementApi, "getOrderDeliveryPosition").mockResolvedValue({
+      order_id: order.id,
+      order_number: order.order_number,
+      status: order.status,
+      delivery_position: "awaiting_delivery",
+      items: [],
+    });
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue({
+      count: 0,
+      limit: 500,
+      offset: 0,
+      results: [],
+    });
+  }
+
+  async function mountOrderDetail() {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/procurement/orders", component: { template: "<div />" } },
+        { path: "/procurement/receipts", component: { template: "<div />" } },
+        { path: "/procurement/orders/:id", component: PurchaseOrderDetailView },
+      ],
+    });
+    await router.push("/procurement/orders/po-1");
+    await router.isReady();
+    const wrapper = mount(PurchaseOrderDetailView, { global: { plugins: [router] } });
+    await flushPromises();
+    return { wrapper, router };
+  }
 
   it("loads PO items, delivery position, linked receipts, and issues draft orders", async () => {
     const tenantStore = useTenantStore();
@@ -129,5 +215,93 @@ describe("PurchaseOrderDetailView.vue", () => {
     await flushPromises();
 
     expect(issueSpy).toHaveBeenCalledWith("po-1");
+  });
+
+  it("shows a clear error when issuing a draft order fails", async () => {
+    setOwnerTenant();
+    const order = makeOrder("draft");
+    mockOrderDetail(order);
+    vi.spyOn(procurementApi, "issueOrder").mockRejectedValue(
+      new ApiError(400, { detail: "The vendor is inactive." })
+    );
+
+    const { wrapper } = await mountOrderDetail();
+    const issueButton = wrapper.findAll("button").find((button) => button.text().includes("Issue Order"));
+    await issueButton!.trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("The vendor is inactive.");
+  });
+
+  it("validates the cancellation reason and reports cancellation failures", async () => {
+    setOwnerTenant();
+    mockOrderDetail(makeOrder());
+    const cancelSpy = vi.spyOn(procurementApi, "cancelOrder").mockRejectedValue(
+      new ApiError(400, { detail: "The order cannot be cancelled after receipt." })
+    );
+    const { wrapper } = await mountOrderDetail();
+
+    const cancelButton = wrapper.findAll("button").find((button) => button.text().trim() === "Cancel Order");
+    await cancelButton!.trigger("click");
+    const modal = wrapper.find("dialog[open]");
+    await modal.find("form").trigger("submit");
+    expect(cancelSpy).not.toHaveBeenCalled();
+
+    await modal.find("#po-cancel-reason").setValue("  Supplier withdrew  ");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(cancelSpy).toHaveBeenCalledWith("po-1", "Supplier withdrew");
+    expect(wrapper.text()).toContain("The order cannot be cancelled after receipt.");
+    expect(wrapper.find("dialog[open]").exists()).toBe(true);
+  });
+
+  it("records a goods receipt and navigates to the receipt list", async () => {
+    setOwnerTenant();
+    mockOrderDetail(makeOrder());
+    vi.spyOn(procurementApi, "createGoodsReceipt").mockResolvedValue({
+      receipt_id: "gr-1",
+      goods_receipt_id: "gr-1",
+      receipt_number: "GR-2026-001",
+      purchase_order_id: "po-1",
+      receipt_type: "delivery",
+      is_fully_inspected: false,
+    });
+    const { wrapper, router } = await mountOrderDetail();
+
+    const receiveButton = wrapper.findAll("button").find((button) => button.text().includes("Receive Delivery"));
+    await receiveButton!.trigger("click");
+    wrapper.getComponent(RecordGoodsReceiptModal).vm.$emit("submit", {
+      purchase_order_id: "po-1",
+      received_date: "2026-06-10",
+      receipt_type: "delivery",
+      items: [],
+    });
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe("/procurement/receipts");
+  });
+
+  it("keeps the draft-order editor open and shows an API error after a failed save", async () => {
+    setOwnerTenant();
+    mockOrderDetail(makeOrder("draft"));
+    vi.spyOn(procurementApi, "getVendors").mockRejectedValue(new Error("Vendor list unavailable"));
+    vi.spyOn(procurementApi, "updateOrder").mockRejectedValue(
+      new ApiError(400, { detail: "An order item has an invalid quantity." })
+    );
+    const { wrapper } = await mountOrderDetail();
+
+    const editButton = wrapper.findAll("button").find((button) => button.text().includes("Edit Draft"));
+    await editButton!.trigger("click");
+    await flushPromises();
+    wrapper.getComponent(CreatePurchaseOrderModal).vm.$emit("submit", {
+      vendor_id: "v-1",
+      currency: "USD",
+      items: [],
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("An order item has an invalid quantity.");
+    expect(wrapper.getComponent(CreatePurchaseOrderModal).props("show")).toBe(true);
   });
 });

@@ -6,7 +6,9 @@ import RequisitionsView from "./RequisitionsView.vue";
 import CreateRequisitionModal from "@/components/procurement/modals/CreateRequisitionModal.vue";
 import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
+import { useToastStore } from "@/stores/toast";
 import { procurementApi } from "@/api/modules/procurement";
+import type { PurchaseRequisition } from "@/types/procurement";
 
 describe("RequisitionsView.vue", () => {
   beforeAll(() => {
@@ -59,6 +61,39 @@ describe("RequisitionsView.vue", () => {
         item_count: 2,
       }],
     });
+  }
+
+  function makeRequisitionDetail(): PurchaseRequisition {
+    return {
+      id: "req-1",
+      requisition_number: "REQ-2026-001",
+      title: "Medical Supplies",
+      authorization_status: "draft",
+      currency: "USD",
+      total_estimated_cost: 1500,
+      requested_by: "u-1",
+      approved_by: null,
+      approved_at: null,
+      rejection_reason: "",
+      notes: "Urgent clinic restock",
+      created_at: "2026-06-01T10:00:00Z",
+      item_count: 1,
+      items: [
+        {
+          id: "ri-1",
+          description: "First Aid Kits",
+          quantity: 30,
+          unit: "kits",
+          estimated_unit_price: 50,
+          line_total: 1500,
+          program_id: null,
+          activity_id: null,
+          department_id: null,
+          allocated_quantity: 0,
+          outstanding_quantity: 30,
+        },
+      ],
+    };
   }
 
   async function mountView() {
@@ -137,5 +172,106 @@ describe("RequisitionsView.vue", () => {
     );
     if (!rejectDialog) throw new Error("Rejection dialog was not rendered.");
     expect((rejectDialog.element as HTMLDialogElement).open).toBe(true);
+  });
+
+  it("creates a requisition and closes the editor after a successful save", async () => {
+    setOwnerTenant();
+    mockRequisitions("draft");
+    const toastStore = useToastStore();
+    const createSpy = vi.spyOn(procurementApi, "createRequisition").mockResolvedValue({
+      requisition_id: "req-2",
+      requisition_number: "REQ-2026-002",
+      title: "Clinic supplies",
+      authorization_status: "draft",
+      total_estimated_cost: "0.00",
+    });
+    const wrapper = await mountView();
+
+    await wrapper.findAll("button").find((button) => button.text().includes("New Requisition"))!.trigger("click");
+    const editor = wrapper.getComponent(CreateRequisitionModal);
+    expect(editor.props("show")).toBe(true);
+    editor.vm.$emit("submit", {
+      title: "Clinic supplies",
+      currency: "USD",
+      notes: "",
+      items: [],
+    });
+    await flushPromises();
+
+    expect(createSpy).toHaveBeenCalledWith({
+      title: "Clinic supplies",
+      currency: "USD",
+      notes: "",
+      items: [],
+    });
+    expect(wrapper.getComponent(CreateRequisitionModal).props("show")).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === "Requisition created." && toast.kind === "success")).toBe(
+      true
+    );
+  });
+
+  it("loads a draft before editing and saves changes successfully", async () => {
+    setOwnerTenant();
+    mockRequisitions("draft");
+    const toastStore = useToastStore();
+    vi.spyOn(procurementApi, "getRequisition").mockResolvedValue(makeRequisitionDetail());
+    const updateSpy = vi.spyOn(procurementApi, "updateRequisition").mockResolvedValue({
+      requisition_id: "req-1",
+      requisition_number: "REQ-2026-001",
+      title: "Updated medical supplies",
+      authorization_status: "draft",
+      total_estimated_cost: "1800.00",
+    });
+    const wrapper = await mountView();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
+    await flushPromises();
+    const editor = wrapper.getComponent(CreateRequisitionModal);
+    expect(editor.props("show")).toBe(true);
+    expect(editor.props("requisition")).toMatchObject({ id: "req-1", title: "Medical Supplies" });
+    editor.vm.$emit("submit", {
+      title: "Updated medical supplies",
+      currency: "USD",
+      notes: "Updated estimate",
+      items: [],
+    });
+    await flushPromises();
+
+    expect(updateSpy).toHaveBeenCalledWith("req-1", {
+      title: "Updated medical supplies",
+      currency: "USD",
+      notes: "Updated estimate",
+      items: [],
+    });
+    expect(wrapper.getComponent(CreateRequisitionModal).props("show")).toBe(false);
+    expect(
+      toastStore.toasts.some((toast) => toast.message === "Draft requisition updated." && toast.kind === "success")
+    ).toBe(true);
+  });
+
+  it("keeps the creation dialog open and surfaces validation errors after a failed save", async () => {
+    setOwnerTenant();
+    mockRequisitions("draft");
+    vi.spyOn(procurementApi, "createRequisition").mockRejectedValue(
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Requisition could not be created.",
+        details: [{ field: "title", message: "A unique purpose is required.", code: "invalid" }],
+      })
+    );
+    const wrapper = await mountView();
+
+    await wrapper.findAll("button").find((button) => button.text().includes("New Requisition"))!.trigger("click");
+    wrapper.getComponent(CreateRequisitionModal).vm.$emit("submit", {
+      title: "Clinic supplies",
+      currency: "USD",
+      notes: "",
+      items: [],
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Requisition could not be created.");
+    expect(wrapper.text()).toContain("A unique purpose is required.");
+    expect(wrapper.getComponent(CreateRequisitionModal).props("show")).toBe(true);
   });
 });
