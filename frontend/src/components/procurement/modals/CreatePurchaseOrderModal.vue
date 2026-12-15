@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { procurementApi } from "@/api/modules/procurement";
+import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -42,7 +43,8 @@ const emit = defineEmits<{
 
 const vendorId = ref("");
 const requisitionId = ref("");
-const currency = ref("USD");
+const { baseCurrency } = useCurrencySettings();
+const currency = ref(baseCurrency.value);
 const deliveryDate = ref("");
 const deliveryAddress = ref("");
 const notes = ref("");
@@ -67,7 +69,7 @@ watch(
     if (ord) {
       vendorId.value = ord.vendor_id || props.vendors[0]?.id || "";
       requisitionId.value = ord.requisition_id || "";
-      currency.value = ord.currency || "USD";
+      currency.value = ord.currency || baseCurrency.value;
       deliveryDate.value = ord.expected_delivery_date || "";
       deliveryAddress.value = ord.delivery_address || "";
       notes.value = ord.notes || "";
@@ -83,7 +85,7 @@ watch(
     } else {
       vendorId.value = props.vendors[0]?.id || "";
       requisitionId.value = "";
-      currency.value = "USD";
+      currency.value = baseCurrency.value;
       deliveryDate.value = "";
       deliveryAddress.value = "";
       notes.value = "";
@@ -98,7 +100,7 @@ function onSubmit() {
   emit("submit", {
     vendor_id: vendorId.value,
     ...(props.order ? {} : { requisition_id: requisitionId.value || null }),
-    currency: currency.value.trim().toUpperCase() || "USD",
+    currency: currency.value.trim().toUpperCase() || baseCurrency.value,
     expected_delivery_date: deliveryDate.value || null,
     delivery_address: deliveryAddress.value.trim() || undefined,
     notes: notes.value.trim() || undefined,

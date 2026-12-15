@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { financeApi } from "@/api/modules/finance";
 import type { Account, CreateJournalEntryPayload } from "@/types/finance";
+import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -21,7 +22,8 @@ const emit = defineEmits<{
 
 const entryDate = ref(new Date().toISOString().split("T")[0]);
 const memo = ref("");
-const currency = ref("USD");
+const { baseCurrency } = useCurrencySettings();
+const currency = ref(baseCurrency.value);
 const postImmediately = ref(true);
 
 interface FormLine {
@@ -57,7 +59,7 @@ watch(
     if (isOpen) {
       entryDate.value = new Date().toISOString().split("T")[0];
       memo.value = "";
-      currency.value = "USD";
+      currency.value = baseCurrency.value;
       postImmediately.value = true;
       lines.value = [
         {

@@ -43,7 +43,7 @@ class Money:
     """Represents an explicit monetary amount and ISO 4217 currency."""
 
     amount: Decimal
-    currency: str = "USD"
+    currency: str = "ETB"
 
     def __post_init__(self) -> None:
         if not isinstance(self.amount, Decimal):

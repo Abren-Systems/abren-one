@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import type { CreateRequisitionPayload, PurchaseRequisition } from "@/types/procurement";
+import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -25,7 +26,8 @@ const emit = defineEmits<{
 }>();
 
 const title = ref("");
-const currency = ref("USD");
+const { baseCurrency } = useCurrencySettings();
+const currency = ref(baseCurrency.value);
 const notes = ref("");
 const lines = ref<ReqFormLine[]>([
   { description: "", quantity: 1, unit: "each", estimated_unit_price: 0 },
@@ -47,7 +49,7 @@ const estimatedTotal = computed(() => {
     0
   );
 });
-const normalizedCurrency = computed(() => currency.value.trim().toUpperCase() || "USD");
+const normalizedCurrency = computed(() => currency.value.trim().toUpperCase() || baseCurrency.value);
 
 watch(
   () => [props.show, props.requisition] as const,
@@ -55,7 +57,7 @@ watch(
     if (!isShown) return;
     if (req) {
       title.value = req.title || "";
-      currency.value = req.currency || "USD";
+      currency.value = req.currency || baseCurrency.value;
       notes.value = req.notes || "";
       lines.value =
         req.items && req.items.length > 0
@@ -68,7 +70,7 @@ watch(
           : [{ description: "", quantity: 1, unit: "each", estimated_unit_price: 0 }];
     } else {
       title.value = "";
-      currency.value = "USD";
+      currency.value = baseCurrency.value;
       notes.value = "";
       lines.value = [{ description: "", quantity: 1, unit: "each", estimated_unit_price: 0 }];
     }

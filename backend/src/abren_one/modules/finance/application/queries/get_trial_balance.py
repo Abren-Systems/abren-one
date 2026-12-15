@@ -10,6 +10,7 @@ from abren_one.modules.finance.domain.value_objects import (
     JournalEntryStatus,
 )
 from abren_one.modules.finance.models import Account, JournalLine
+from abren_one.modules.organizations.public import get_organization
 from abren_one.platform.common.context import ExecutionContext
 
 
@@ -35,12 +36,12 @@ class TrialBalanceResult:
     currency: str
 
 
-def execute(context: ExecutionContext, currency: str = "USD") -> TrialBalanceResult:
+def execute(context: ExecutionContext, currency: str | None = None) -> TrialBalanceResult:
     """Calculate the Trial Balance from all posted journal entries for the active organization (§6.2)."""
     if context.organization_id is None:
         raise FinanceDomainError("Organization context is required.")
 
-    curr = currency.upper()
+    curr = (currency or get_organization(organization_id=context.organization_id).base_currency).upper()
     accounts = Account.objects.filter(
         organization_id=context.organization_id,
         currency=curr,

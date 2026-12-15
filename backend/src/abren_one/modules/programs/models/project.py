@@ -23,7 +23,7 @@ class Project(OrgOwnedMixin, TimestampMixin, models.Model):
         default=ProjectStatus.PLANNING.value,
         db_index=True,
     )
-    budget_currency = models.CharField(max_length=3, default="USD")
+    budget_currency = models.CharField(max_length=3, default="ETB")
 
     class Meta:
         db_table = "programs_project"

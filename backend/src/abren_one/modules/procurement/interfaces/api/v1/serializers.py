@@ -51,7 +51,7 @@ class CreateVendorRequestSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
     address = serializers.CharField(required=False, allow_blank=True, default="")
     default_payment_terms = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
-    default_currency = serializers.CharField(max_length=3, default="USD")
+    default_currency = serializers.CharField(max_length=3, required=False)
     notes = serializers.CharField(required=False, allow_blank=True, default="")
 
 
@@ -129,7 +129,7 @@ class CreateRequisitionItemSerializer(serializers.Serializer):
 class CreateRequisitionRequestSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=255)
     items = CreateRequisitionItemSerializer(many=True, required=False, default=list)
-    currency = serializers.CharField(max_length=3, default="USD")
+    currency = serializers.CharField(max_length=3, required=False)
     notes = serializers.CharField(required=False, allow_blank=True, default="")
 
 
@@ -227,7 +227,7 @@ class CreatePurchaseOrderItemSerializer(serializers.Serializer):
 class CreatePurchaseOrderRequestSerializer(serializers.Serializer):
     vendor_id = serializers.UUIDField()
     requisition_id = serializers.UUIDField(required=False, allow_null=True, default=None)
-    currency = serializers.CharField(max_length=3, default="USD")
+    currency = serializers.CharField(max_length=3, required=False)
     expected_delivery_date = serializers.DateField(required=False, allow_null=True, default=None)
     delivery_address = serializers.CharField(required=False, allow_blank=True, default="")
     terms_and_conditions = serializers.CharField(required=False, allow_blank=True, default="")

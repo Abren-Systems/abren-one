@@ -243,7 +243,7 @@ class VendorListCreateView(APIView):
                 phone=validated.get("phone", ""),
                 address=validated.get("address", ""),
                 default_payment_terms=validated.get("default_payment_terms", ""),
-                default_currency=validated.get("default_currency", "USD"),
+                default_currency=validated.get("default_currency") or "",
                 notes=validated.get("notes", ""),
             )
         )
@@ -460,7 +460,7 @@ class RequisitionListCreateView(APIView):
                 context=ctx,
                 title=validated["title"],
                 items=item_inputs,
-                currency=validated.get("currency", "USD"),
+                currency=validated.get("currency") or "",
                 notes=validated.get("notes", ""),
             )
         )
@@ -841,7 +841,7 @@ class PurchaseOrderListCreateView(APIView):
                 context=ctx,
                 vendor_id=validated["vendor_id"],
                 requisition_id=validated.get("requisition_id"),
-                currency=validated.get("currency", "USD"),
+                currency=validated.get("currency") or "",
                 expected_delivery_date=validated.get("expected_delivery_date"),
                 delivery_address=validated.get("delivery_address", ""),
                 terms_and_conditions=validated.get("terms_and_conditions", ""),

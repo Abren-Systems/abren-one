@@ -38,6 +38,7 @@ describe("AccountsView.vue", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");
@@ -84,6 +85,7 @@ describe("AccountsView.vue", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");
@@ -156,7 +158,7 @@ describe("AccountsView.vue", () => {
       code: "5100",
       name: "Program Expenses",
       account_type: "expense",
-      currency: "USD",
+      currency: "ETB",
       description: "Program delivery costs",
     });
     expect(wrapper.getComponent(CreateAccountModal).props("open")).toBe(false);

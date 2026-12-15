@@ -64,6 +64,7 @@ describe("GoodsReceiptDetailModal", () => {
         role: "staff",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenant.selectOrganization("org-1");
@@ -94,6 +95,7 @@ describe("GoodsReceiptDetailModal", () => {
         role: "staff",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenant.selectOrganization("org-1");

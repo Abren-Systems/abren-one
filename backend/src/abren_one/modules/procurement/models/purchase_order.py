@@ -39,7 +39,7 @@ class PurchaseOrder(OrgOwnedMixin, TimestampMixin, models.Model):
         db_index=True,
         default=PurchaseOrderStatus.DRAFT.value,
     )
-    currency = models.CharField(max_length=3, default="USD")
+    currency = models.CharField(max_length=3, default="ETB")
     payment_terms = models.CharField(max_length=100, blank=True, default="")
     issued_at = models.DateTimeField(null=True, blank=True)
     issued_by = models.UUIDField(null=True, blank=True)

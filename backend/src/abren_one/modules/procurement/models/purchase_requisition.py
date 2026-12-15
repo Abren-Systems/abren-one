@@ -34,7 +34,7 @@ class PurchaseRequisition(OrgOwnedMixin, TimestampMixin, models.Model):
     approved_by = models.UUIDField(null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
     rejection_reason = models.TextField(blank=True, default="")
-    currency = models.CharField(max_length=3, default="USD")
+    currency = models.CharField(max_length=3, default="ETB")
     notes = models.TextField(blank=True, default="")
 
     if TYPE_CHECKING:

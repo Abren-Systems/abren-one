@@ -38,6 +38,7 @@ describe("DepartmentsView.vue", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");
@@ -83,6 +84,7 @@ describe("DepartmentsView.vue", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");

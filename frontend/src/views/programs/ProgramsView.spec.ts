@@ -37,6 +37,7 @@ describe("ProgramsView.vue", () => {
       role: "owner",
       status: "active",
       is_active: true,
+      base_currency: "ETB",
     }];
     tenant.selectOrganization("org-1");
   }

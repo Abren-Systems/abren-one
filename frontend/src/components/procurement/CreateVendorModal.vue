@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { Vendor } from "@/types/procurement";
+import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -40,7 +41,8 @@ const vendorContact = ref("");
 const vendorEmail = ref("");
 const vendorPhone = ref("");
 const vendorAddress = ref("");
-const vendorCurrency = ref("USD");
+const { baseCurrency } = useCurrencySettings();
+const vendorCurrency = ref(baseCurrency.value);
 const vendorVerification = ref<"unverified" | "verified" | "suspended">("unverified");
 const vendorNotes = ref("");
 
@@ -57,7 +59,7 @@ watch(
       vendorEmail.value = vendor.email || "";
       vendorPhone.value = vendor.phone || "";
       vendorAddress.value = vendor.address || "";
-      vendorCurrency.value = vendor.default_currency || "USD";
+      vendorCurrency.value = vendor.default_currency || baseCurrency.value;
       vendorVerification.value =
         (vendor.verification_status as typeof vendorVerification.value) || "unverified";
       vendorNotes.value = vendor.notes || "";
@@ -70,7 +72,7 @@ watch(
       vendorEmail.value = "";
       vendorPhone.value = "";
       vendorAddress.value = "";
-      vendorCurrency.value = "USD";
+      vendorCurrency.value = baseCurrency.value;
       vendorVerification.value = "unverified";
       vendorNotes.value = "";
     }
@@ -93,7 +95,7 @@ function onSubmit(): void {
       ? {
           phone: vendorPhone.value,
           address: vendorAddress.value,
-          default_currency: vendorCurrency.value.trim().toUpperCase() || "USD",
+          default_currency: vendorCurrency.value.trim().toUpperCase() || baseCurrency.value,
           verification_status: vendorVerification.value,
           notes: vendorNotes.value,
         }

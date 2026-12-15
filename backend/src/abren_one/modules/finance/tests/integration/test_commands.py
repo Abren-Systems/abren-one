@@ -138,7 +138,7 @@ class TestJournalEntryLifecycle:
                 context=ctx,
                 entry_date=date(2026, 11, 22),
                 memo="Initial donor grant funding",
-                currency="USD",
+                currency="ETB",
                 lines=[
                     JournalLineInput(
                         account_id=cash.account_id,

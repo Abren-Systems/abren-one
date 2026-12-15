@@ -14,6 +14,7 @@ class GetOrganizationResult:
     slug: str
     status: str
     is_active: bool
+    base_currency: str
 
 
 def execute(*, organization_id: UUID) -> GetOrganizationResult:
@@ -29,4 +30,5 @@ def execute(*, organization_id: UUID) -> GetOrganizationResult:
         slug=org.slug,
         status=org.status,
         is_active=org.is_active,
+        base_currency=org.base_currency,
     )

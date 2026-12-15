@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { CreateAccountPayload } from "@/types/finance";
+import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -19,7 +20,8 @@ const emit = defineEmits<{
 const code = ref("");
 const name = ref("");
 const accountType = ref<"asset" | "liability" | "equity" | "revenue" | "expense">("asset");
-const currency = ref("USD");
+const { baseCurrency } = useCurrencySettings();
+const currency = ref(baseCurrency.value);
 const description = ref("");
 
 watch(
@@ -29,7 +31,7 @@ watch(
       code.value = "";
       name.value = "";
       accountType.value = "asset";
-      currency.value = "USD";
+      currency.value = baseCurrency.value;
       description.value = "";
     }
   }

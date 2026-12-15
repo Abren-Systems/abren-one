@@ -2,7 +2,10 @@ import uuid
 
 from django.db import models
 
-from abren_one.modules.organizations.domain.value_objects import OrganizationStatus
+from abren_one.modules.organizations.domain.value_objects import (
+    DEFAULT_BASE_CURRENCY,
+    OrganizationStatus,
+)
 from abren_one.platform.common.models import TimestampMixin
 
 
@@ -15,6 +18,7 @@ class Organization(TimestampMixin, models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=100, unique=True)
+    base_currency = models.CharField(max_length=3, default=DEFAULT_BASE_CURRENCY)
     status = models.CharField(
         max_length=20,
         choices=[(s.value, s.name) for s in OrganizationStatus],

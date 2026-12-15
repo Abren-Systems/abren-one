@@ -24,7 +24,7 @@ class CreateVendorInput:
     phone: str = ""
     address: str = ""
     default_payment_terms: str = ""
-    default_currency: str = "USD"
+    default_currency: str = ""
     notes: str = ""
 
 
@@ -75,7 +75,7 @@ def execute(data: CreateVendorInput) -> CreateVendorResult:
         phone=data.phone.strip(),
         address=data.address.strip(),
         default_payment_terms=data.default_payment_terms.strip(),
-        default_currency=data.default_currency.strip().upper() or "USD",
+        default_currency=data.default_currency.strip().upper() or org.base_currency,
         notes=data.notes.strip(),
     )
 

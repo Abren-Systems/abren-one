@@ -38,6 +38,7 @@ describe("BranchesView.vue", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");
@@ -83,6 +84,7 @@ describe("BranchesView.vue", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");
@@ -93,6 +95,7 @@ describe("BranchesView.vue", () => {
       slug: "al-makhtum",
       status: "active",
       is_active: true,
+      base_currency: "ETB",
     });
     vi.spyOn(organizationsApi, "getBranches").mockResolvedValue({
       count: 1,
@@ -137,6 +140,7 @@ describe("BranchesView.vue", () => {
       slug: "al-makhtum",
       status: "active",
       is_active: true,
+      base_currency: "ETB",
     });
     const createSpy = vi.spyOn(organizationsApi, "createBranch").mockResolvedValue({
       branch_id: "br-2",
@@ -167,6 +171,7 @@ describe("BranchesView.vue", () => {
       slug: "al-makhtum",
       status: "active",
       is_active: true,
+      base_currency: "ETB",
     });
     vi.spyOn(organizationsApi, "createBranch").mockRejectedValue(
       new ApiError(400, {

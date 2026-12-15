@@ -36,7 +36,7 @@ class RecordDonationInput:
     context: ExecutionContext
     donor_id: UUID
     amount: Decimal
-    currency: str = "USD"
+    currency: str = ""
     payment_method: str = PaymentMethod.BANK_TRANSFER.value
     reference: str = ""
     received_at: datetime | None = None
@@ -61,6 +61,8 @@ def execute(data: RecordDonationInput) -> RecordDonationResult:
     org = get_organization(organization_id=org_id)
     if not org.is_active:
         raise FundraisingError("Cannot record a donation for an inactive or suspended organization.")
+
+    currency = data.currency.strip().upper() or org.base_currency
 
     validate_donation_amount(data.amount)
 
@@ -97,7 +99,7 @@ def execute(data: RecordDonationInput) -> RecordDonationResult:
         donor=donor,
         grant=grant,
         amount=data.amount,
-        currency=data.currency,
+        currency=currency,
         received_at=received_at,
         payment_method=data.payment_method,
         reference=data.reference,
@@ -130,7 +132,7 @@ def execute(data: RecordDonationInput) -> RecordDonationResult:
         donation_id=donation.id,
         donor_name=donor.name,
         amount=data.amount,
-        currency=data.currency,
+        currency=currency,
         received_date=received_at.date() if hasattr(received_at, "date") else received_at,
         grant_id=grant.id if grant else None,
         reference=data.reference,

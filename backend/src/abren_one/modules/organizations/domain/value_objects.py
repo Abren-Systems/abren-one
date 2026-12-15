@@ -1,5 +1,9 @@
 from enum import StrEnum
 
+# Organization-level default/base currency used when a caller does not supply an
+# explicit currency. Transaction records still carry their own explicit currency.
+DEFAULT_BASE_CURRENCY = "ETB"
+
 
 class OrganizationStatus(StrEnum):
     """Lifecycle statuses for an organization (§5.2)."""

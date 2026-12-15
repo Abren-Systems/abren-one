@@ -132,7 +132,7 @@ class TestInventoryToFinanceGLBridges:
                 code="1200",
                 name="Inventory Asset",
                 account_type=AccountType.ASSET.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         self.acc_ap_clearing = create_account(
@@ -141,7 +141,7 @@ class TestInventoryToFinanceGLBridges:
                 code="2010",
                 name="Accounts Payable - Goods Clearing",
                 account_type=AccountType.LIABILITY.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         self.acc_inkind_revenue = create_account(
@@ -150,7 +150,7 @@ class TestInventoryToFinanceGLBridges:
                 code="3200",
                 name="In-Kind Donation Revenue",
                 account_type=AccountType.REVENUE.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         self.acc_general_exp = create_account(
@@ -159,7 +159,7 @@ class TestInventoryToFinanceGLBridges:
                 code="5000",
                 name="General Operations Expenditure",
                 account_type=AccountType.EXPENSE.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         self.acc_relief_exp = create_account(
@@ -168,7 +168,7 @@ class TestInventoryToFinanceGLBridges:
                 code="5100",
                 name="Program Relief Expenditure",
                 account_type=AccountType.EXPENSE.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         self.acc_shrinkage = create_account(
@@ -177,7 +177,7 @@ class TestInventoryToFinanceGLBridges:
                 code="5800",
                 name="Inventory Shrinkage and Loss",
                 account_type=AccountType.EXPENSE.value,
-                currency="USD",
+                currency="ETB",
             )
         )
 
@@ -240,7 +240,7 @@ class TestInventoryToFinanceGLBridges:
             CreatePurchaseOrderInput(
                 context=self.admin_ctx,
                 vendor_id=vendor.vendor_id,
-                currency="USD",
+                currency="ETB",
                 delivery_address="East Logistics Hub",
                 items=[
                     CreatePurchaseOrderItemInput(
@@ -318,7 +318,7 @@ class TestInventoryToFinanceGLBridges:
         je = next((j for j in all_jes if res.transaction_number in j.memo), None)
         assert je is not None
         assert je.status == JournalEntryStatus.POSTED.value
-        assert je.currency == "USD"
+        assert je.currency == "ETB"
         assert "Auto-GL: Purchased stock receipt" in je.memo
 
         # Fetch lines and verify Dr 1200 ($1000.00) / Cr 2010 ($1000.00)

@@ -31,7 +31,7 @@ class CreateGrantInput:
     total_amount: Decimal
     start_date: date
     end_date: date
-    currency: str = "USD"
+    currency: str = ""
     program_id: UUID | None = None
 
 
@@ -83,7 +83,7 @@ def execute(data: CreateGrantInput) -> CreateGrantResult:
         title=data.title,
         reference_code=data.reference_code,
         total_amount=data.total_amount,
-        currency=data.currency,
+        currency=data.currency.strip().upper() or org.base_currency,
         start_date=data.start_date,
         end_date=data.end_date,
         status=GrantStatus.PROPOSED.value,

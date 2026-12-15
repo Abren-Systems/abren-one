@@ -152,7 +152,7 @@ describe("CreateRequisitionModal.vue", () => {
     expect(wrapper.find('input[placeholder="e.g. Q1 Dormitory Food Supplies"]').element).toHaveProperty("value", "");
     expect(wrapper.find("textarea").element).toHaveProperty("value", "");
     expect(wrapper.find('input[placeholder="Item description"]').element).toHaveProperty("value", "");
-    expect(wrapper.find('input[maxlength="3"]').element).toHaveProperty("value", "USD");
+    expect(wrapper.find('input[maxlength="3"]').element).toHaveProperty("value", "ETB");
   });
 
   it("shows field errors, prevents blank titles, and disables submission while loading", async () => {

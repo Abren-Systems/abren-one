@@ -21,7 +21,7 @@ class CreateAccountInput:
     code: str
     name: str
     account_type: str = AccountType.ASSET.value
-    currency: str = "USD"
+    currency: str = ""
     description: str = ""
     parent_id: UUID | None = None
 
@@ -76,7 +76,7 @@ def execute(data: CreateAccountInput) -> CreateAccountResult:
         code=code,
         name=name,
         account_type=data.account_type,
-        currency=data.currency.upper(),
+        currency=data.currency.strip().upper() or org.base_currency,
         description=data.description.strip(),
         parent=parent,
     )

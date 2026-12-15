@@ -56,7 +56,7 @@ class CreatePurchaseOrderInput:
     context: ExecutionContext
     vendor_id: UUID
     requisition_id: UUID | None = None
-    currency: str = "USD"
+    currency: str = ""
     expected_delivery_date: date | None = None
     delivery_address: str = ""
     terms_and_conditions: str = ""
@@ -116,7 +116,7 @@ def execute(data: CreatePurchaseOrderInput) -> CreatePurchaseOrderResult:
         vendor=vendor,
         requisition=requisition,
         status=PurchaseOrderStatus.DRAFT.value,
-        currency=data.currency.strip().upper() or vendor.default_currency or "USD",
+        currency=data.currency.strip().upper() or vendor.default_currency or org.base_currency,
         payment_terms=vendor.default_payment_terms,
         expected_delivery_date=data.expected_delivery_date,
         delivery_address=data.delivery_address.strip(),

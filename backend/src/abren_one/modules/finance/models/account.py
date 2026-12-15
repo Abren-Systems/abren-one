@@ -18,7 +18,7 @@ class Account(OrgOwnedMixin, TimestampMixin, models.Model):
         default=AccountType.ASSET.value,
         db_index=True,
     )
-    currency = models.CharField(max_length=3, default="USD")
+    currency = models.CharField(max_length=3, default="ETB")
     is_active = models.BooleanField(default=True, db_index=True)
     description = models.TextField(blank=True, default="")
     parent = models.ForeignKey(

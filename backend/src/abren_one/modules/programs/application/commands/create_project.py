@@ -3,6 +3,7 @@ from uuid import UUID
 
 from django.db import transaction
 
+from abren_one.modules.organizations.public import get_organization
 from abren_one.modules.programs.domain.exceptions import (
     ProgramError,
     ProgramNotFoundError,
@@ -23,7 +24,7 @@ class CreateProjectInput:
     program_id: UUID
     name: str
     description: str = ""
-    budget_currency: str = "USD"
+    budget_currency: str = ""
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,8 @@ def execute(data: CreateProjectInput) -> CreateProjectResult:
 
     if data.context.organization_id is None:
         raise ProgramError("Organization context is required.")
+
+    org = get_organization(organization_id=data.context.organization_id)
 
     try:
         program = Program.objects.get(
@@ -59,7 +62,7 @@ def execute(data: CreateProjectInput) -> CreateProjectResult:
         name=data.name,
         description=data.description,
         status=ProjectStatus.PLANNING.value,
-        budget_currency=data.budget_currency,
+        budget_currency=data.budget_currency.strip().upper() or org.base_currency,
     )
 
     record_audit_event(

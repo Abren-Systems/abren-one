@@ -27,7 +27,7 @@ class Donation(OrgOwnedMixin, TimestampMixin, models.Model):
         related_name="donations",
     )
     amount = models.DecimalField(max_digits=15, decimal_places=2)
-    currency = models.CharField(max_length=3, default="USD")
+    currency = models.CharField(max_length=3, default="ETB")
     received_at = models.DateTimeField()
     payment_method = models.CharField(
         max_length=50,

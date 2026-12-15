@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { fundraisingApi } from "@/api/modules/fundraising";
 import type { Donor, Grant, RecordDonationPayload } from "@/types/fundraising";
+import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -22,7 +23,8 @@ const emit = defineEmits<{
 
 const donorId = ref("");
 const amount = ref("");
-const currency = ref("USD");
+const { baseCurrency } = useCurrencySettings();
+const currency = ref(baseCurrency.value);
 const paymentMethod = ref("bank_transfer");
 const reference = ref("");
 const grantId = ref("");
@@ -63,7 +65,7 @@ watch(
     if (isOpen) {
       donorId.value = props.donors[0]?.id || "";
       amount.value = "";
-      currency.value = "USD";
+      currency.value = baseCurrency.value;
       paymentMethod.value = "bank_transfer";
       reference.value = "";
       grantId.value = "";

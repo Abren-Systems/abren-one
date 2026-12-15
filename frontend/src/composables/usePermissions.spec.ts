@@ -14,6 +14,7 @@ function setupWithRole(role: TenantRole) {
       role,
       status: "active",
       is_active: true,
+      base_currency: "ETB",
     },
   ];
   store.selectOrganization("org-1");
@@ -149,6 +150,7 @@ describe("usePermissions", () => {
         role: "member",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
         permissions: ["programs:manage"],
       },
     ];
@@ -177,6 +179,7 @@ describe("usePermissions", () => {
         role: "staff",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     store.selectOrganization("org-2");

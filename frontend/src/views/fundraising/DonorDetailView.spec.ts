@@ -27,6 +27,7 @@ describe("DonorDetailView", () => {
         role: "staff",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");
@@ -89,6 +90,7 @@ describe("DonorDetailView", () => {
         role: "staff",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");

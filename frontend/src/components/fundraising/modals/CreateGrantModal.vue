@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { fundraisingApi } from "@/api/modules/fundraising";
 import type { CreateGrantPayload, Donor } from "@/types/fundraising";
+import { useCurrencySettings } from "@/composables/useCurrencySettings";
 import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -23,7 +24,8 @@ const donorId = ref("");
 const title = ref("");
 const referenceCode = ref("");
 const totalAmount = ref("");
-const currency = ref("USD");
+const { baseCurrency } = useCurrencySettings();
+const currency = ref(baseCurrency.value);
 const startDate = ref(new Date().toISOString().split("T")[0]);
 const endDate = ref("");
 
@@ -50,7 +52,7 @@ watch(
       title.value = "";
       referenceCode.value = "";
       totalAmount.value = "";
-      currency.value = "USD";
+      currency.value = baseCurrency.value;
       startDate.value = new Date().toISOString().split("T")[0];
       endDate.value = "";
     }

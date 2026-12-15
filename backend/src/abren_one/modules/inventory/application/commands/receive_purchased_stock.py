@@ -44,6 +44,7 @@ from abren_one.modules.inventory.models import (
     StorageLocation,
     Warehouse,
 )
+from abren_one.modules.organizations.public import get_organization
 from abren_one.modules.procurement.public import (
     GoodsReceiptNotFoundError,
     ProcurementError,
@@ -273,7 +274,7 @@ def execute(input_data: ReceivePurchasedStockInput) -> ReceivePurchasedStockResu
             organization_id=ctx.organization_id,
             transaction_number=txn.transaction_number,
             total_value=total_value,
-            currency="USD",
+            currency=get_organization(organization_id=ctx.organization_id).base_currency,
             entry_date=input_data.transaction_date,
             goods_receipt_number=grn.receipt_number,
             purchase_order_number=grn.purchase_order_number,

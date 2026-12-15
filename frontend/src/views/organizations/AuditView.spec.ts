@@ -35,6 +35,7 @@ describe("AuditView.vue", () => {
         role,
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");

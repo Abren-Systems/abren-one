@@ -33,7 +33,7 @@ class CreatePurchaseRequisitionInput:
     context: ExecutionContext
     title: str
     items: list[CreateRequisitionItemInput] = field(default_factory=list)
-    currency: str = "USD"
+    currency: str = ""
     notes: str = ""
 
 
@@ -73,7 +73,7 @@ def execute(data: CreatePurchaseRequisitionInput) -> CreatePurchaseRequisitionRe
         title=title,
         authorization_status=AuthorizationStatus.DRAFT.value,
         requested_by=data.context.actor_id,
-        currency=data.currency.strip().upper() or "USD",
+        currency=data.currency.strip().upper() or org.base_currency,
         notes=data.notes.strip(),
     )
 

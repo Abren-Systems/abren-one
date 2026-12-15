@@ -64,6 +64,7 @@ describe("MembersTable", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenant.selectOrganization("org-1");
@@ -104,6 +105,7 @@ describe("MembersTable", () => {
         role: "staff",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenant.selectOrganization("org-1");

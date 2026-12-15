@@ -27,7 +27,7 @@ class Vendor(OrgOwnedMixin, TimestampMixin, models.Model):
     phone = models.CharField(max_length=50, blank=True, default="")
     address = models.TextField(blank=True, default="")
     default_payment_terms = models.CharField(max_length=100, blank=True, default="")
-    default_currency = models.CharField(max_length=3, default="USD")
+    default_currency = models.CharField(max_length=3, default="ETB")
     verification_status = models.CharField(
         max_length=30,
         choices=[(t.value, t.name) for t in VendorVerificationStatus],

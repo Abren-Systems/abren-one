@@ -245,7 +245,7 @@ class ProjectListCreateView(APIView):
                 program_id=serializer.validated_data["program_id"],
                 name=serializer.validated_data["name"],
                 description=serializer.validated_data.get("description", ""),
-                budget_currency=serializer.validated_data.get("budget_currency", "USD"),
+                budget_currency=serializer.validated_data.get("budget_currency") or "",
             )
         )
         return Response({"project_id": str(result.project_id)}, status=status.HTTP_201_CREATED)

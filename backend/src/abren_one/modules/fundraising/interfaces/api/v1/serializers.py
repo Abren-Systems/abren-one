@@ -54,7 +54,7 @@ class CreateGrantRequestSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=255)
     reference_code = serializers.CharField(max_length=100)
     total_amount = serializers.DecimalField(max_digits=15, decimal_places=2)
-    currency = serializers.CharField(max_length=3, required=False, default="USD")
+    currency = serializers.CharField(max_length=3, required=False)
     start_date = serializers.DateField()
     end_date = serializers.DateField()
     program_id = serializers.UUIDField(required=False, allow_null=True, default=None)
@@ -78,7 +78,7 @@ class GrantResponseSerializer(serializers.Serializer):
 class RecordDonationRequestSerializer(serializers.Serializer):
     donor_id = serializers.UUIDField()
     amount = serializers.DecimalField(max_digits=15, decimal_places=2)
-    currency = serializers.CharField(max_length=3, required=False, default="USD")
+    currency = serializers.CharField(max_length=3, required=False)
     payment_method = serializers.CharField(max_length=50, required=False, default="bank_transfer")
     reference = serializers.CharField(max_length=100, required=False, default="", allow_blank=True)
     grant_id = serializers.UUIDField(required=False, allow_null=True, default=None)

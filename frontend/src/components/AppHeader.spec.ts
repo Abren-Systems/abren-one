@@ -54,6 +54,7 @@ describe("AppHeader.vue", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");
@@ -93,6 +94,7 @@ describe("AppHeader.vue", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     tenantStore.selectOrganization("org-1");

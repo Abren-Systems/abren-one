@@ -20,7 +20,7 @@ class JournalEntry(OrgOwnedMixin, TimestampMixin, models.Model):
     entry_number = models.CharField(max_length=100)
     entry_date = models.DateField(db_index=True)
     memo = models.TextField(blank=True, default="")
-    currency = models.CharField(max_length=3, default="USD")
+    currency = models.CharField(max_length=3, default="ETB")
     status = models.CharField(
         max_length=30,
         choices=[(s.value, s.name) for s in JournalEntryStatus],

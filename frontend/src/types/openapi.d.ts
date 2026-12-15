@@ -1632,7 +1632,6 @@ export interface components {
             name: string;
             /** @default asset */
             account_type?: components["schemas"]["AccountTypeEnum"];
-            /** @default USD */
             currency?: string;
             /** @default  */
             description?: string;
@@ -1703,7 +1702,6 @@ export interface components {
             reference_code: string;
             /** Format: decimal */
             total_amount: string;
-            /** @default USD */
             currency?: string;
             /** Format: date */
             start_date: string;
@@ -1786,7 +1784,6 @@ export interface components {
             /** Format: date */
             entry_date: string;
             memo: string;
-            /** @default USD */
             currency?: string;
             lines: components["schemas"]["JournalLineInputRequest"][];
             /** @default  */
@@ -1840,7 +1837,6 @@ export interface components {
             name: string;
             /** @default  */
             description?: string;
-            /** @default USD */
             budget_currency?: string;
         };
         CreateProjectResponse: {
@@ -1865,7 +1861,6 @@ export interface components {
             vendor_id: string;
             /** Format: uuid */
             requisition_id?: string | null;
-            /** @default USD */
             currency?: string;
             /** Format: date */
             expected_delivery_date?: string | null;
@@ -1907,7 +1902,6 @@ export interface components {
         CreateRequisitionRequestRequest: {
             title: string;
             items?: components["schemas"]["CreateRequisitionItemRequest"][];
-            /** @default USD */
             currency?: string;
             /** @default  */
             notes?: string;
@@ -1950,7 +1944,6 @@ export interface components {
             address?: string;
             /** @default  */
             default_payment_terms?: string;
-            /** @default USD */
             default_currency?: string;
             /** @default  */
             notes?: string;
@@ -2401,6 +2394,7 @@ export interface components {
             slug: string;
             status: string;
             is_active: boolean;
+            base_currency: string;
         };
         /** @description Base DRF response serializer for offset-paginated collections. */
         PaginatedAccountSummaryResponse: {
@@ -2917,7 +2911,6 @@ export interface components {
             donor_id: string;
             /** Format: decimal */
             amount: string;
-            /** @default USD */
             currency?: string;
             /** @default bank_transfer */
             payment_method?: string;
@@ -3545,6 +3538,7 @@ export interface components {
             status: string;
             is_active: boolean;
             permissions?: string[];
+            base_currency: string;
         };
         UserResponse: {
             /** Format: uuid */

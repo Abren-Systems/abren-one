@@ -17,6 +17,7 @@ class UserOrganizationResult:
     status: str
     is_active: bool
     permissions: list[str]
+    base_currency: str
 
 
 def execute_paginated(
@@ -49,6 +50,7 @@ def execute_paginated(
                 status=m.status,
                 is_active=m.organization.is_active,
                 permissions=get_permissions_for_role(m.role),
+                base_currency=m.organization.base_currency,
             )
             for m in memberships
         ],

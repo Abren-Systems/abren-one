@@ -18,7 +18,7 @@ class JournalEntryListQuerySerializer(SearchPaginationQuerySerializer):
 
 
 class TrialBalanceQuerySerializer(serializers.Serializer):
-    currency = serializers.CharField(required=False, max_length=3, default="USD")
+    currency = serializers.CharField(required=False, max_length=3)
 
 
 class CreateAccountRequestSerializer(serializers.Serializer):
@@ -28,7 +28,7 @@ class CreateAccountRequestSerializer(serializers.Serializer):
         choices=["asset", "liability", "equity", "revenue", "expense"],
         default="asset",
     )
-    currency = serializers.CharField(max_length=3, default="USD")
+    currency = serializers.CharField(max_length=3, required=False)
     description = serializers.CharField(required=False, allow_blank=True, default="")
     parent_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
@@ -64,7 +64,7 @@ class JournalLineInputSerializer(serializers.Serializer):
 class CreateJournalEntryRequestSerializer(serializers.Serializer):
     entry_date = serializers.DateField()
     memo = serializers.CharField()
-    currency = serializers.CharField(max_length=3, default="USD")
+    currency = serializers.CharField(max_length=3, required=False)
     lines = JournalLineInputSerializer(many=True)
     entry_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     source_document = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")

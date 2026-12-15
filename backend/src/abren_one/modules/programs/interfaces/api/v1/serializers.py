@@ -65,7 +65,7 @@ class CreateProjectRequestSerializer(serializers.Serializer):
     program_id = serializers.UUIDField()
     name = serializers.CharField(max_length=255)
     description = serializers.CharField(required=False, default="", allow_blank=True)
-    budget_currency = serializers.CharField(max_length=3, required=False, default="USD")
+    budget_currency = serializers.CharField(max_length=3, required=False)
 
 
 class UpdateProjectRequestSerializer(serializers.Serializer):

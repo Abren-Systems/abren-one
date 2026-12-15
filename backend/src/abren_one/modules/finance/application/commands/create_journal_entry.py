@@ -37,7 +37,7 @@ class CreateJournalEntryInput:
     context: ExecutionContext
     entry_date: date
     memo: str
-    currency: str = "USD"
+    currency: str = ""
     lines: Sequence[JournalLineInput] = ()
     entry_number: str = ""
     source_document: str = ""
@@ -77,7 +77,7 @@ def execute(data: CreateJournalEntryInput) -> CreateJournalEntryResult:
         except ProgramNotFoundError as exc:
             raise FinanceDomainError(f"Program {data.program_id} not found in this organization.") from exc
 
-    currency = data.currency.upper()
+    currency = data.currency.strip().upper() or org.base_currency
 
     # Load and validate accounts with lock in canonical order to avoid deadlock
     account_ids = {line.account_id for line in data.lines}

@@ -78,13 +78,13 @@ class TestFinanceAPI:
         # Create accounts
         cash_resp = self.client.post(
             "/api/v1/finance/accounts/",
-            {"code": "1010", "name": "Cash", "account_type": "asset", "currency": "USD"},
+            {"code": "1010", "name": "Cash", "account_type": "asset", "currency": "ETB"},
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         rev_resp = self.client.post(
             "/api/v1/finance/accounts/",
-            {"code": "4010", "name": "Grant Revenue", "account_type": "revenue", "currency": "USD"},
+            {"code": "4010", "name": "Grant Revenue", "account_type": "revenue", "currency": "ETB"},
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
@@ -100,7 +100,7 @@ class TestFinanceAPI:
             {
                 "entry_date": "2026-11-22",
                 "memo": "Received UNICEF emergency grant",
-                "currency": "USD",
+                "currency": "ETB",
                 "lines": [
                     {"account_id": cash_id, "debit": "75000.00", "credit": "0.00"},
                     {"account_id": rev_id, "debit": "0.00", "credit": "75000.00"},

@@ -35,6 +35,7 @@ class OrganizationResponseSerializer(serializers.Serializer):
     slug = serializers.CharField()
     status = serializers.CharField()
     is_active = serializers.BooleanField()
+    base_currency = serializers.CharField()
 
 
 class UserOrganizationResponseSerializer(serializers.Serializer):
@@ -45,6 +46,7 @@ class UserOrganizationResponseSerializer(serializers.Serializer):
     status = serializers.CharField()
     is_active = serializers.BooleanField()
     permissions = serializers.ListField(child=serializers.CharField(), required=False)
+    base_currency = serializers.CharField()
 
 
 class CreateBranchRequestSerializer(serializers.Serializer):

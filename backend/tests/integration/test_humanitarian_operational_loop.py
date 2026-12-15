@@ -125,7 +125,7 @@ class TestHumanitarianOperationalLoop:
                 code="1010",
                 name="Cash and Operating Bank",
                 account_type=AccountType.ASSET.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         create_account(
@@ -134,7 +134,7 @@ class TestHumanitarianOperationalLoop:
                 code="1200",
                 name="Inventory Asset",
                 account_type=AccountType.ASSET.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         create_account(
@@ -143,7 +143,7 @@ class TestHumanitarianOperationalLoop:
                 code="2010",
                 name="Accounts Payable - Goods Clearing",
                 account_type=AccountType.LIABILITY.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         create_account(
@@ -152,7 +152,7 @@ class TestHumanitarianOperationalLoop:
                 code="3100",
                 name="Temporarily Restricted Grant Revenue",
                 account_type=AccountType.REVENUE.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         create_account(
@@ -161,7 +161,7 @@ class TestHumanitarianOperationalLoop:
                 code="5100",
                 name="Program Relief Expenditure",
                 account_type=AccountType.EXPENSE.value,
-                currency="USD",
+                currency="ETB",
             )
         )
         create_account(
@@ -170,7 +170,7 @@ class TestHumanitarianOperationalLoop:
                 code="5800",
                 name="Inventory Shrinkage and Spoilage",
                 account_type=AccountType.EXPENSE.value,
-                currency="USD",
+                currency="ETB",
             )
         )
 
@@ -200,7 +200,7 @@ class TestHumanitarianOperationalLoop:
                 title="Rapid Earthquake Response Grant",
                 reference_code="UN-EQ-2026-001",
                 total_amount=Decimal("100000.00"),
-                currency="USD",
+                currency="ETB",
                 start_date=date(2026, 1, 1),
                 end_date=date(2026, 12, 31),
                 program_id=program_id,
@@ -217,7 +217,7 @@ class TestHumanitarianOperationalLoop:
                 grant_id=grant.grant_id,
                 program_id=program_id,
                 amount=Decimal("100000.00"),
-                currency="USD",
+                currency="ETB",
                 payment_method=PaymentMethod.BANK_TRANSFER.value,
                 reference="UN-WIRE-98214",
                 received_at=datetime(2026, 11, 23, 8, 30, tzinfo=UTC),
@@ -244,7 +244,7 @@ class TestHumanitarianOperationalLoop:
             CreatePurchaseOrderInput(
                 context=admin_ctx,
                 vendor_id=vendor.vendor_id,
-                currency="USD",
+                currency="ETB",
                 delivery_address="Aleppo Central Warehouse",
                 items=[
                     CreatePurchaseOrderItemInput(

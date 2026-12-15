@@ -66,7 +66,7 @@ def execute(data: UpdateDraftRequisitionInput) -> UpdateDraftRequisitionResult:
         requisition.title = title
 
     if data.currency is not None:
-        requisition.currency = data.currency.strip().upper() or "USD"
+        requisition.currency = data.currency.strip().upper() or requisition.currency
 
     if data.notes is not None:
         requisition.notes = data.notes.strip()

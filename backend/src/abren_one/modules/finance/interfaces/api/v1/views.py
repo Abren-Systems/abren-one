@@ -129,7 +129,7 @@ class AccountListCreateView(APIView):
                 code=validated["code"],
                 name=validated["name"],
                 account_type=validated.get("account_type", "asset"),
-                currency=validated.get("currency", "USD"),
+                currency=validated.get("currency") or "",
                 description=validated.get("description", ""),
                 parent_id=validated.get("parent_id"),
             )
@@ -238,7 +238,7 @@ class JournalEntryListCreateView(APIView):
                 context=ctx,
                 entry_date=validated["entry_date"],
                 memo=validated["memo"],
-                currency=validated.get("currency", "USD"),
+                currency=validated.get("currency") or "",
                 lines=line_inputs,
                 entry_number=validated.get("entry_number", ""),
                 source_document=validated.get("source_document", ""),
@@ -391,6 +391,6 @@ class TrialBalanceView(APIView):
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         query = parse_query_params(TrialBalanceQuerySerializer, request)
-        tb = get_trial_balance(context=ctx, currency=query["currency"])
+        tb = get_trial_balance(context=ctx, currency=query.get("currency"))
         serializer = TrialBalanceResponseSerializer(tb)
         return Response(serializer.data, status=status.HTTP_200_OK)

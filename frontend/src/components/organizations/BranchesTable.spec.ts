@@ -42,6 +42,7 @@ describe("BranchesTable.vue", () => {
         role: "admin",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
     store.selectOrganization("org-1");

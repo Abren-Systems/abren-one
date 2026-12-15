@@ -86,7 +86,7 @@ def execute(data: UpdateDraftPurchaseOrderInput) -> UpdateDraftPurchaseOrderResu
         order.payment_terms = vendor.default_payment_terms
 
     if data.currency is not None:
-        order.currency = data.currency.strip().upper() or "USD"
+        order.currency = data.currency.strip().upper() or order.currency
 
     if data.expected_delivery_date is not None:
         order.expected_delivery_date = data.expected_delivery_date

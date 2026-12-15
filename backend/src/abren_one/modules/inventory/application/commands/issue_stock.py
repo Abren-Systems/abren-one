@@ -43,6 +43,7 @@ from abren_one.modules.inventory.models import (
     StorageLocation,
     Warehouse,
 )
+from abren_one.modules.organizations.public import get_organization
 from abren_one.platform.audit.service import record_audit_event
 from abren_one.platform.authorization.evaluator import check_permission
 from abren_one.platform.common.context import ExecutionContext
@@ -211,7 +212,7 @@ def execute(input_data: IssueStockInput) -> IssueStockResult:
             organization_id=ctx.organization_id,
             transaction_number=txn.transaction_number,
             total_value=total_value,
-            currency="USD",
+            currency=get_organization(organization_id=ctx.organization_id).base_currency,
             entry_date=input_data.transaction_date,
             is_program_issue=input_data.is_program_issue,
         )

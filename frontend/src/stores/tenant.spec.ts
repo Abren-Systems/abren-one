@@ -35,6 +35,7 @@ describe("Tenant Store", () => {
         role: "owner",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
       {
         organization_id: "org-2",
@@ -43,6 +44,7 @@ describe("Tenant Store", () => {
         role: "member",
         status: "active",
         is_active: true,
+        base_currency: "ETB",
       },
     ];
 

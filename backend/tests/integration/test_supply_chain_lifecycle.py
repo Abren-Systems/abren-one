@@ -245,7 +245,7 @@ class TestSupplyChainLifecycleWorkflow:
                 title="Horn of Africa Flood & Shelter Relief Grant",
                 reference_code=f"GRN-{uuid.uuid4().hex[:6].upper()}",
                 total_amount=Decimal("100000.00"),
-                currency="USD",
+                currency="ETB",
                 start_date=date(2026, 1, 1),
                 end_date=date(2026, 12, 31),
                 program_id=program_id,
@@ -278,7 +278,7 @@ class TestSupplyChainLifecycleWorkflow:
                 context=director_ctx,
                 donor_id=donor_id,
                 amount=Decimal("50000.00"),
-                currency="USD",
+                currency="ETB",
                 received_at=timezone.now(),
                 grant_id=grant_id,
                 program_id=program_id,
@@ -295,7 +295,7 @@ class TestSupplyChainLifecycleWorkflow:
                 code="1010",
                 name="Main Operational Bank Account",
                 account_type=AccountType.ASSET.value,
-                currency="USD",
+                currency="ETB",
             )
         ).account_id
 
@@ -305,7 +305,7 @@ class TestSupplyChainLifecycleWorkflow:
                 code="4010",
                 name="Institutional Grant Revenue",
                 account_type=AccountType.REVENUE.value,
-                currency="USD",
+                currency="ETB",
             )
         ).account_id
 
@@ -315,7 +315,7 @@ class TestSupplyChainLifecycleWorkflow:
                 context=director_ctx,
                 entry_date=date(2026, 1, 15),
                 memo="Tranche 1 Grant Disbursement Received",
-                currency="USD",
+                currency="ETB",
                 lines=[
                     JournalLineInput(
                         account_id=acc_bank,
@@ -363,7 +363,7 @@ class TestSupplyChainLifecycleWorkflow:
             CreatePurchaseRequisitionInput(
                 context=director_ctx,
                 title="Emergency Tarpaulins & Thermal Blankets",
-                currency="USD",
+                currency="ETB",
                 items=[
                     CreateRequisitionItemInput(
                         description="Heavy-Duty Tarpaulins 4x5m",
@@ -410,7 +410,7 @@ class TestSupplyChainLifecycleWorkflow:
                 context=director_ctx,
                 vendor_id=vendor_id,
                 requisition_id=req_id,
-                currency="USD",
+                currency="ETB",
                 delivery_address="Central Logistics Hub, Nairobi",
                 items=[
                     CreatePurchaseOrderItemInput(
