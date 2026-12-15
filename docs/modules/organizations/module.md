@@ -35,63 +35,49 @@ Other modules import **only** from this file. Cross-module ForeignKeys use strin
 | `GetOrganizationResult` | DTO | Frozen dataclass with `id`, `name`, `slug`, `status`, `is_active`, `base_currency`, `fiscal_year_start_month`, `fiscal_year_start_day`. |
 | `get_user_membership` | Query | Look up a user's membership in a specific organization. Returns `MembershipResult`. |
 | `MembershipResult` | DTO | Frozen dataclass with membership status, role, and branch access details. |
+| `list_user_organizations` | Query | List the organizations a user belongs to. Returns `UserOrganizationResult` DTOs. |
+| `get_department` | Query | Retrieve a department by ID. Returns `GetDepartmentResult`. |
+| `list_branches` / `list_departments` / `list_members` | Queries | Tenant-scoped listings returning summary DTOs (`BranchSummaryResult`, `DepartmentSummaryResult`, `MemberSummaryResult`). |
+| `create_organization` / `create_branch` / `create_department` | Commands | Provision an organization, branch, or department. |
+| `add_member` | Command | Add a member (user) to an organization. |
+| `activate_membership` / `suspend_membership` / `revoke_membership` | Commands | Membership lifecycle transitions. |
+| Domain errors | Exceptions | `OrganizationError`, `OrganizationNotFoundError`, `BranchNotFoundError`, `DepartmentNotFoundError`, `MembershipNotFoundError`, `CannotRevokeLastOwnerError`. |
 
 ```python
-# Example public.py
-from abren_one.modules.organizations.application.commands.create_organization import (
-    CreateOrganizationInput,
-    CreateOrganizationResult,
-)
-from abren_one.modules.organizations.application.commands.create_organization import (
-    execute as create_organization,
-)
-from abren_one.modules.organizations.application.queries.get_membership import (
-    MembershipResult,
-)
-from abren_one.modules.organizations.application.queries.get_membership import (
-    execute as get_user_membership,
-)
-from abren_one.modules.organizations.application.queries.get_organization import (
-    GetOrganizationResult,
-)
-from abren_one.modules.organizations.application.queries.get_organization import (
-    execute as get_organization,
-)
-from abren_one.modules.organizations.application.queries.list_branches import (
-    BranchSummaryResult,
-)
-from abren_one.modules.organizations.application.queries.list_branches import (
-    execute as list_branches,
-)
-from abren_one.modules.organizations.application.queries.list_members import (
-    MemberSummaryResult,
-)
-from abren_one.modules.organizations.application.queries.list_members import (
-    execute as list_members,
-)
-from abren_one.modules.organizations.domain.exceptions import (
-    CannotRevokeLastOwnerError,
-    MembershipNotFoundError,
-    OrganizationError,
-    OrganizationNotFoundError,
-)
-
+# public.py — exported names
 __all__ = [
+    "AddMemberInput",
+    "AddMemberResult",
+    "BranchNotFoundError",
     "BranchSummaryResult",
     "CannotRevokeLastOwnerError",
+    "CreateBranchInput",
+    "CreateBranchResult",
+    "CreateDepartmentInput",
+    "CreateDepartmentResult",
     "CreateOrganizationInput",
     "CreateOrganizationResult",
+    "DepartmentNotFoundError",
+    "DepartmentSummaryResult",
+    "GetDepartmentResult",
     "GetOrganizationResult",
     "MemberSummaryResult",
     "MembershipNotFoundError",
     "MembershipResult",
     "OrganizationError",
     "OrganizationNotFoundError",
+    "UserOrganizationResult",
+    "add_member",
+    "create_branch",
+    "create_department",
     "create_organization",
+    "get_department",
     "get_organization",
     "get_user_membership",
     "list_branches",
+    "list_departments",
     "list_members",
+    "list_user_organizations",
 ]
 ```
 
@@ -188,7 +174,7 @@ Invitation → Active → Suspended → Revoked
 | Audit event persistence | `platform/audit` |
 | Program/project/activity records | `modules/programs` |
 
-## Internal Structure (Target — Stage 2)
+## Internal Structure
 
 ``` txt
 modules/organizations/
@@ -196,8 +182,6 @@ modules/organizations/
 ├── apps.py
 ├── admin.py
 ├── public.py
-├── AGENTS.md
-├── README.md
 │
 ├── models/
 │   ├── __init__.py
@@ -210,22 +194,28 @@ modules/organizations/
 │   ├── __init__.py
 │   ├── policies.py          # Membership eligibility, org lifecycle rules
 │   ├── exceptions.py        # Domain-specific exceptions
-│   └── value_objects.py     # Status enums, role types
+│   └── value_objects.py     # Status enums, role types, financial defaults
 │
 ├── application/
 │   ├── commands/
 │   │   ├── create_organization.py
 │   │   ├── create_branch.py
 │   │   ├── create_department.py
-│   │   ├── invite_member.py
+│   │   ├── add_member.py
 │   │   ├── activate_membership.py
 │   │   ├── suspend_membership.py
 │   │   └── revoke_membership.py
 │   └── queries/
 │       ├── get_organization.py
 │       ├── get_membership.py
+│       ├── get_department.py
 │       ├── list_branches.py
-│       └── list_members.py
+│       ├── list_departments.py
+│       ├── list_members.py
+│       └── list_user_organizations.py
+│
+├── infrastructure/
+│   └── verifier.py
 │
 ├── interfaces/
 │   └── api/
@@ -242,20 +232,6 @@ modules/organizations/
     ├── integration/
     └── api/
 ```
-
-## Stage 2 Deliverables
-
-1. **Models:** `Organization`, `Branch`, `Department`, `Membership` with full field definitions, constraints, and indexes.
-2. **Commands:** `create_organization`, `create_branch`, `create_department`, `invite_member`, `activate_membership`, `suspend_membership`, `revoke_membership` — each with `@transaction.atomic`, `ExecutionContext`, frozen input/output dataclasses.
-3. **Queries:** `get_organization`, `get_user_membership`, `list_branches`, `list_members` — returning DTOs, tenant-scoped.
-4. **Public interface:** `public.py` exposing queries and DTOs for cross-module consumers.
-5. **API endpoints:** RESTful endpoints under `/api/v1/organizations/` with DRF views, serializers, and permissions.
-6. **Admin registration:** Django admin for all models.
-7. **Tests:**
-   - Unit tests for domain policies (membership eligibility, lifecycle transitions).
-   - Integration tests for commands and queries (with DB).
-   - API tests for all endpoints (including negative cross-tenant tests per §5.6).
-   - Architecture tests confirming module boundary compliance.
 
 ## Architectural References
 
