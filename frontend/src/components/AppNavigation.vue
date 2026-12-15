@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, type Component } from "vue";
 import { useRoute } from "vue-router";
-import { useTenantStore } from "@/stores/tenant";
+import packageJson from "../../package.json";
 import { usePermissions, type PermissionAction } from "@/composables/usePermissions";
 import {
   LayoutDashboard,
@@ -49,10 +49,9 @@ const emit = defineEmits<{
 }>();
 
 const route = useRoute();
-const tenantStore = useTenantStore();
 const { can } = usePermissions();
 const isCollapsed = ref(false);
-const activeTenantName = computed(() => tenantStore.currentOrganization?.name || "No organization");
+const appVersion = `v${packageJson.version}`;
 
 interface NavItem {
   label: string;
@@ -331,8 +330,8 @@ onBeforeUnmount(() => {
       v-if="!isCollapsed || mobileOpen"
       class="shrink-0 px-3.5 py-2.5 border-t border-default flex items-center justify-between gap-2 text-[0.7rem] text-muted"
     >
-      <span class="truncate font-medium">{{ activeTenantName }}</span>
-      <span class="font-mono text-dimmed shrink-0">v0.1.0</span>
+      <span class="truncate font-medium">AbrenOne</span>
+      <span class="font-mono text-dimmed shrink-0">{{ appVersion }}</span>
     </div>
   </nav>
 </template>
