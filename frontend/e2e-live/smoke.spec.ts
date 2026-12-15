@@ -491,4 +491,141 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await expect(modal).not.toBeVisible();
     await expect(page.locator("tbody")).toContainText("Water Filter Unit");
   });
+
+  test("posts and reverses a double-entry journal entry and verifies balanced trial balance", async ({
+    page,
+  }) => {
+    await loginAsE2eAdmin(page);
+    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+
+    // Ensure a counterpart expense GL account exists alongside 1010 Cash and Bank Balances
+    await page.goto("/finance");
+    await page.locator("button:has-text('+ New Account')").first().click();
+    let modal = page.locator("dialog[open]");
+    await page.locator("input#acc-code").fill("5010");
+    await page.locator("select#acc-type").selectOption("expense");
+    await page.locator("input#acc-name").fill("Emergency Field Supplies");
+    await modal.locator("button:has-text('Create Account')").click();
+    await expect(modal).not.toBeVisible();
+
+    // Record an unposted draft journal entry so detail-view Post + Reverse workflow is exercised
+    await page.goto("/finance/journal");
+    await page.locator("button:has-text('+ Record Entry')").first().click();
+    modal = page.locator("dialog[open]");
+    await expect(modal).toBeVisible();
+
+    await page.locator("input#je-memo").fill("Emergency Supply Allocation");
+    const legRows = modal.locator(".line-row");
+    await legRows.nth(0).locator("select").selectOption({ label: "5010 - Emergency Field Supplies (expense)" });
+    await legRows.nth(0).locator("input[placeholder='Debit']").fill("500");
+    await legRows.nth(1).locator("select").selectOption({ label: "1010 - Cash and Bank Balances (asset)" });
+    await legRows.nth(1).locator("input[placeholder='Credit']").fill("500");
+    await modal.locator("input[type='checkbox']").uncheck();
+
+    await expect(modal).toContainText("Balanced");
+    await modal.locator("button:has-text('Record Entry')").click();
+    await expect(modal).not.toBeVisible();
+
+    const jeRow = page.locator("tbody tr", { hasText: "Emergency Supply Allocation" });
+    await expect(jeRow).toContainText(/draft/i);
+    await jeRow.locator("a").click();
+    await expect(page).toHaveURL(/\/finance\/journal\/.+/);
+    const entryUrl = page.url();
+
+    await expect(page.locator("main")).toContainText("500.00");
+    await page.locator("button:has-text('Post to Ledger')").click();
+    await expect(page.locator("button:has-text('Reverse Entry')")).toBeVisible();
+
+    // Verify balanced Trial Balance with both accounts reflected
+    await page.goto("/finance/trial-balance");
+    await expect(page.locator("main")).toContainText("Balanced");
+    await expect(page.locator("tbody")).toContainText("5010");
+    await expect(page.locator("tbody")).toContainText("1010");
+
+    // Reverse the posted entry from detail view and re-verify balanced Trial Balance
+    await page.goto(entryUrl);
+    await page.locator("button:has-text('Reverse Entry')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("textarea#rev-reason").fill("Duplicate allocation voucher");
+    await modal.locator("button:has-text('Confirm Reversal')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(page.locator("main")).toContainText(/reversed/i);
+
+    await page.goto("/finance/trial-balance");
+    await expect(page.locator("main")).toContainText("Balanced");
+  });
+
+  test("records direct stock movements across warehouses and verifies balances", async ({
+    page,
+  }) => {
+    await loginAsE2eAdmin(page);
+    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+
+    // Create a second warehouse for inter-warehouse stock transfer
+    await page.goto("/inventory/warehouses");
+    await page.locator("button:has-text('+ New Warehouse')").click();
+    let modal = page.locator("dialog[open]");
+    await modal.locator("input").nth(0).fill("East Field Hub");
+    await modal.locator("input").nth(1).fill("WH-EAST");
+    await modal.locator("button:has-text('Create Warehouse')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(page.locator("main")).toContainText("East Field Hub");
+
+    // 1. Opening Stock into WH-EAST (+50 units)
+    await page.goto("/inventory/movements");
+    await page.locator("button:has-text('+ Record Movement')").click();
+    await page.locator("div[role='menu'] button:has-text('Opening Stock')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select").nth(0).selectOption({ label: "East Field Hub (WH-EAST)" });
+    await modal.locator("select").nth(1).selectOption({ label: "Water Filter Unit (WF-01)" });
+    await modal.locator("input[placeholder='Quantity']").fill("50");
+    await modal.locator("input[placeholder='Unit Cost ($)']").fill("45");
+    await modal.locator("button:has-text('Post to Ledger')").click();
+    await expect(modal).not.toBeVisible();
+
+    // 2. Inter-Warehouse Transfer WH-DOLO -> WH-EAST (4 units)
+    await page.locator("button:has-text('+ Record Movement')").click();
+    await page.locator("div[role='menu'] button:has-text('Transfer Stock')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select").nth(0).selectOption({ label: "Dolo Main Depot (WH-DOLO)" });
+    await modal.locator("select").nth(1).selectOption({ label: "East Field Hub (WH-EAST)" });
+    await modal.locator("select").nth(2).selectOption({ label: "Water Filter Unit (WF-01)" });
+    await modal.locator("input[placeholder='Quantity']").fill("4");
+    await modal.locator("button:has-text('Post to Ledger')").click();
+    await expect(modal).not.toBeVisible();
+
+    // 3. Direct Supply Issuance from WH-DOLO (2 units)
+    await page.locator("button:has-text('+ Record Movement')").click();
+    await page.locator("div[role='menu'] button:has-text('Issue Supplies')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select").nth(0).selectOption({ label: "Dolo Main Depot (WH-DOLO)" });
+    await modal.locator("input[placeholder='e.g. Ward 4 Clinic Staff']").fill("Dolo Health Post");
+    await modal.locator("select").nth(1).selectOption({ label: "Water Filter Unit (WF-01)" });
+    await modal.locator("input[placeholder='Quantity']").fill("2");
+    await modal.locator("button:has-text('Post to Ledger')").click();
+    await expect(modal).not.toBeVisible();
+
+    // 4. Physical Count Adjustment on WH-DOLO (counted 3 units)
+    await page.locator("button:has-text('+ Record Movement')").click();
+    await page.locator("div[role='menu'] button:has-text('Count Adjust')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select").nth(0).selectOption({ label: "Dolo Main Depot (WH-DOLO)" });
+    await modal
+      .locator("input[placeholder='Reason for discrepancy or write-off']")
+      .fill("Cycle count verification");
+    await modal.locator("select").nth(1).selectOption({ label: "Water Filter Unit (WF-01)" });
+    await modal.locator("input[placeholder='Counted Qty']").fill("3");
+    await modal.locator("button:has-text('Post to Ledger')").click();
+    await expect(modal).not.toBeVisible();
+
+    await expect(page.locator("tbody")).toContainText("WH-EAST");
+    await expect(page.locator("tbody")).toContainText("WH-DOLO");
+
+    // Verify resulting balances on /inventory and trigger ledger reconciliation
+    await page.goto("/inventory");
+    await expect(page.locator("tbody tr", { hasText: "East Field Hub" })).toContainText("54.00");
+    await expect(page.locator("tbody tr", { hasText: "Dolo Main Depot" })).toContainText("3.00");
+    await page.locator("button:has-text('Reconcile Ledger')").click();
+    await expect(page.locator(".toast--error")).toHaveCount(0);
+  });
 });

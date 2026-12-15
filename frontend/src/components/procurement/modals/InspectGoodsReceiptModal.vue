@@ -40,10 +40,10 @@ const emit = defineEmits<{
 const lines = ref<InspectionLine[]>([]);
 
 watch(
-  () => props.show,
-  (isShown) => {
-    if (isShown && props.grn) {
-      lines.value = (props.grn.items || []).map((item) => ({
+  [() => props.show, () => props.grn] as const,
+  ([isShown, grn]) => {
+    if (isShown && grn) {
+      lines.value = (grn.items || []).map((item) => ({
         grn_item_id: item.id,
         description: item.description || "PO Line Item",
         quantity_received: Number(item.quantity_received),
@@ -52,7 +52,8 @@ watch(
         rejection_reason: "",
       }));
     }
-  }
+  },
+  { immediate: true }
 );
 
 function onSubmit() {

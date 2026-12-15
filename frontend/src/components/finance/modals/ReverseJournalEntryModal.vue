@@ -20,12 +20,13 @@ const emit = defineEmits<{
 const reason = ref("");
 
 watch(
-  () => props.open,
-  (isOpen) => {
+  () => [props.open, props.entry] as const,
+  ([isOpen]) => {
     if (isOpen) {
       reason.value = "";
     }
-  }
+  },
+  { immediate: true }
 );
 
 function handleSubmit() {

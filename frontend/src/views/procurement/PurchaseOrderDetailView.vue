@@ -381,13 +381,13 @@ onMounted(loadOrderDetail);
                 @click="handleRowClick($event, () => openReceiptDetail(grn))"
               >
                 <td class="code-cell">
-                  <a
-                    href="#"
-                    class="font-bold text-primary hover:underline"
-                    @click.prevent="openReceiptDetail(grn)"
+                  <button
+                    type="button"
+                    class="bg-transparent border-0 p-0 font-mono font-bold text-primary hover:underline cursor-pointer text-left"
+                    @click="openReceiptDetail(grn)"
                   >
                     {{ grn.receipt_number }}
-                  </a>
+                  </button>
                 </td>
                 <td class="uppercase">{{ grn.receipt_type }}</td>
                 <td class="tabular-nums">{{ grn.received_date }}</td>

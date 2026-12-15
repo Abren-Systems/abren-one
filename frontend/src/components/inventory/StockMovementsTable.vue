@@ -275,13 +275,13 @@ onBeforeUnmount(() => {
             >
               <td class="tabular-nums">{{ e.transaction_date }}</td>
               <td class="font-mono">
-                <a
-                  href="#"
-                  class="text-primary underline cursor-pointer"
-                  @click.prevent="emit('view-transaction', e.transaction_id)"
+                <button
+                  type="button"
+                  class="bg-transparent border-0 p-0 font-mono text-primary underline cursor-pointer text-left"
+                  @click="emit('view-transaction', e.transaction_id)"
                 >
                   {{ e.transaction_number }}
-                </a>
+                </button>
               </td>
               <td>
                 <span class="pill-badge capitalize">

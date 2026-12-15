@@ -44,7 +44,8 @@ watch(
     if (isOpen && ben) {
       syncFromBeneficiary(ben);
     }
-  }
+  },
+  { immediate: true }
 );
 
 function handleSubmit() {

@@ -119,13 +119,13 @@ const { can } = usePermissions();
               @click="handleRowClick($event, () => emit('view-grn', g))"
             >
               <td class="code-cell">
-                <a
-                  href="#"
-                  class="font-bold text-primary hover:underline"
-                  @click.prevent="emit('view-grn', g)"
+                <button
+                  type="button"
+                  class="bg-transparent border-0 p-0 font-mono font-bold text-primary hover:underline cursor-pointer text-left"
+                  @click="emit('view-grn', g)"
                 >
                   {{ g.receipt_number }}
-                </a>
+                </button>
               </td>
               <td class="code-cell">{{ g.order_number }}</td>
               <td class="uppercase text-xs font-medium text-muted">{{ g.receipt_type }}</td>
