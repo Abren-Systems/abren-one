@@ -5,8 +5,10 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import ProgramsView from "./ProgramsView.vue";
 import ProgramsTable from "@/components/programs/ProgramsTable.vue";
 import CreateProgramModal from "@/components/programs/modals/CreateProgramModal.vue";
+import EditProgramModal from "@/components/programs/modals/EditProgramModal.vue";
 import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
+import { useToastStore } from "@/stores/toast";
 import { programsApi } from "@/api/modules/programs";
 
 describe("ProgramsView.vue", () => {
@@ -114,5 +116,96 @@ describe("ProgramsView.vue", () => {
 
     expect(wrapper.text()).toContain("Program details unavailable.");
     expect(wrapper.getComponent(CreateProgramModal).props("open")).toBe(false);
+  });
+
+  it("creates a program and closes the form after success", async () => {
+    setOwnerTenant();
+    mockProgramLists();
+    const createSpy = vi.spyOn(programsApi, "createProgram").mockResolvedValue({ program_id: "prog-2" });
+    const toastStore = useToastStore();
+    const wrapper = await mountPrograms();
+
+    await wrapper.findAll("button").find((button) => button.text().includes("New Program"))!.trigger("click");
+    const modal = wrapper.getComponent(CreateProgramModal);
+    await modal.find("#prog-name").setValue("  Health Access  ");
+    await modal.find("#prog-desc").setValue("Expand rural clinic access");
+    await modal.find("#prog-start").setValue("2026-03-01");
+    await modal.find("#prog-end").setValue("2026-12-31");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createSpy).toHaveBeenCalledWith({
+      name: "Health Access",
+      description: "Expand rural clinic access",
+      start_date: "2026-03-01",
+      end_date: "2026-12-31",
+    });
+    expect(wrapper.getComponent(CreateProgramModal).props("open")).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === 'Program "Health Access" created successfully.')).toBe(
+      true
+    );
+  });
+
+  it("loads a program and saves edits successfully", async () => {
+    setOwnerTenant();
+    mockProgramLists();
+    vi.spyOn(programsApi, "getProgram").mockResolvedValue({
+      ...program,
+      status: "active",
+    });
+    const updateSpy = vi.spyOn(programsApi, "updateProgram").mockResolvedValue({
+      program_id: "prog-1",
+      status: "completed",
+    });
+    const toastStore = useToastStore();
+    const wrapper = await mountPrograms();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
+    await flushPromises();
+    const modal = wrapper.getComponent(EditProgramModal);
+    expect(modal.props("open")).toBe(true);
+    expect(modal.props("program")).toMatchObject({ id: "prog-1", name: "Clean Water" });
+    await modal.find("#edit-prog-name").setValue("Water Resilience");
+    await modal.find("#edit-prog-status").setValue("completed");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(updateSpy).toHaveBeenCalledWith("prog-1", {
+      name: "Water Resilience",
+      description: "Rural WASH access",
+      status: "completed",
+      start_date: "2026-01-01",
+      end_date: "2026-12-31",
+    });
+    expect(wrapper.getComponent(EditProgramModal).props("open")).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === "Program updated successfully.")).toBe(true);
+  });
+
+  it("keeps the edit form open and shows field errors when an update fails", async () => {
+    setOwnerTenant();
+    mockProgramLists();
+    vi.spyOn(programsApi, "getProgram").mockResolvedValue({
+      ...program,
+      status: "active",
+    });
+    vi.spyOn(programsApi, "updateProgram").mockRejectedValue(
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Program could not be updated.",
+        details: [{ field: "status", message: "The current program status cannot be changed.", code: "invalid" }],
+      })
+    );
+    const wrapper = await mountPrograms();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
+    await flushPromises();
+    const modal = wrapper.getComponent(EditProgramModal);
+    await modal.find("#edit-prog-status").setValue("completed");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Program could not be updated.");
+    expect(wrapper.text()).toContain("The current program status cannot be changed.");
+    expect(wrapper.getComponent(EditProgramModal).props("open")).toBe(true);
   });
 });

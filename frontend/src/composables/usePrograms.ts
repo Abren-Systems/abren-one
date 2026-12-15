@@ -10,7 +10,6 @@ import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
-import { emptyPage } from "@/types/api";
 import type {
   Activity,
   CreateActivityPayload,
@@ -57,15 +56,15 @@ export function usePrograms(scope: ProgramsScope = "all") {
   };
 
   const programList = usePaginatedList<Program, ListProgramsParams>(
-    (params) => programsApi.getPrograms(params).catch(() => emptyPage()),
+    (params) => programsApi.getPrograms(params),
     pageHooks
   );
   const projectList = usePaginatedList<Project, ListProjectsParams>(
-    (params) => programsApi.getProjects(params).catch(() => emptyPage()),
+    (params) => programsApi.getProjects(params),
     pageHooks
   );
   const activityList = usePaginatedList<Activity, ListActivitiesParams>(
-    (params) => programsApi.getActivities(params).catch(() => emptyPage()),
+    (params) => programsApi.getActivities(params),
     pageHooks
   );
 

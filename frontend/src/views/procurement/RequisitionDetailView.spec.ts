@@ -6,6 +6,7 @@ import RequisitionDetailView from "./RequisitionDetailView.vue";
 import CreateRequisitionModal from "@/components/procurement/modals/CreateRequisitionModal.vue";
 import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
+import { useToastStore } from "@/stores/toast";
 import { procurementApi } from "@/api/modules/procurement";
 import type { PurchaseRequisition } from "@/types/procurement";
 
@@ -320,5 +321,78 @@ describe("RequisitionDetailView", () => {
 
     expect(wrapper.text()).toContain("A requisition line has an invalid estimated price.");
     expect(wrapper.getComponent(CreateRequisitionModal).props("show")).toBe(true);
+  });
+
+  it("approves a submitted requisition and reloads its details", async () => {
+    setOwnerTenant();
+    const submitted = makeRequisition("submitted");
+    const getSpy = vi.spyOn(procurementApi, "getRequisition").mockResolvedValue(submitted);
+    vi.spyOn(procurementApi, "getOrders").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
+    vi.spyOn(procurementApi, "getRequisitionFulfillment").mockResolvedValue({
+      requisition_id: submitted.id,
+      requisition_number: submitted.requisition_number,
+      authorization_status: submitted.authorization_status,
+      fulfillment_position: "NOT_FULFILLED",
+      items: [],
+    });
+    const approveSpy = vi.spyOn(procurementApi, "approveRequisition").mockResolvedValue({
+      requisition_id: submitted.id,
+      requisition_number: submitted.requisition_number,
+      authorization_status: "approved",
+      approved_by: "user-2",
+      approved_at: "2026-05-02T10:00:00Z",
+    });
+    const toastStore = useToastStore();
+    const { wrapper } = await mountRequisitionDetail();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Approve")!.trigger("click");
+    await flushPromises();
+
+    expect(approveSpy).toHaveBeenCalledWith("req-1");
+    expect(getSpy).toHaveBeenCalledTimes(2);
+    expect(toastStore.toasts.some((toast) => toast.message === "Requisition approved.")).toBe(true);
+  });
+
+  it("shows API errors when approving a requisition fails", async () => {
+    setOwnerTenant();
+    const submitted = makeRequisition("submitted");
+    mockRequisitionDetail(submitted);
+    vi.spyOn(procurementApi, "approveRequisition").mockRejectedValue(
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Approval failed.",
+        details: [{ field: "authorization_status", message: "The requisition has already been approved.", code: "invalid" }],
+      })
+    );
+    const { wrapper } = await mountRequisitionDetail();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Approve")!.trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Approval failed.");
+  });
+
+  it("rejects a requisition with the provided reason and closes the dialog", async () => {
+    setOwnerTenant();
+    const submitted = makeRequisition("submitted");
+    mockRequisitionDetail(submitted);
+    const rejectSpy = vi.spyOn(procurementApi, "rejectRequisition").mockResolvedValue({
+      requisition_id: submitted.id,
+      requisition_number: submitted.requisition_number,
+      authorization_status: "rejected",
+      rejection_reason: "Duplicate request",
+    });
+    const toastStore = useToastStore();
+    const { wrapper } = await mountRequisitionDetail();
+
+    await wrapper.findAll("button").find((button) => button.text().trim() === "Reject")!.trigger("click");
+    const dialog = wrapper.find("dialog[open]");
+    await dialog.find("#req-detail-reject-reason").setValue("Duplicate request");
+    await dialog.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(rejectSpy).toHaveBeenCalledWith("req-1", "Duplicate request");
+    expect(wrapper.find("dialog[open]").exists()).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === "Requisition rejected.")).toBe(true);
   });
 });

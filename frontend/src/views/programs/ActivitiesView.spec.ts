@@ -7,6 +7,7 @@ import CreateActivityModal from "@/components/programs/modals/CreateActivityModa
 import EditActivityModal from "@/components/programs/modals/EditActivityModal.vue";
 import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
+import { useToastStore } from "@/stores/toast";
 import { programsApi } from "@/api/modules/programs";
 
 describe("ActivitiesView.vue", () => {
@@ -124,5 +125,69 @@ describe("ActivitiesView.vue", () => {
 
     expect(wrapper.text()).toContain("Invalid status transition.");
     expect(wrapper.getComponent(EditActivityModal).props("open")).toBe(true);
+  });
+
+  it("creates an activity and closes the form after success", async () => {
+    setOwnerTenant();
+    mockActivityLists();
+    const createSpy = vi.spyOn(programsApi, "createActivity").mockResolvedValue({ activity_id: "act-2" });
+    const toastStore = useToastStore();
+    const wrapper = mount(ActivitiesView);
+    await flushPromises();
+
+    await wrapper.findAll("button").find((button) => button.text().includes("New Activity"))!.trigger("click");
+    const modal = wrapper.getComponent(CreateActivityModal);
+    await modal.find("#act-name").setValue("  Pump Commissioning  ");
+    await modal.find("#act-due").setValue("2026-09-15");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createSpy).toHaveBeenCalledWith({
+      project_id: "proj-1",
+      name: "Pump Commissioning",
+      due_date: "2026-09-15",
+    });
+    expect(wrapper.getComponent(CreateActivityModal).props("open")).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === 'Activity "Pump Commissioning" created successfully.')).toBe(
+      true
+    );
+  });
+
+  it("updates an activity and closes the form after success", async () => {
+    setOwnerTenant();
+    mockActivityLists();
+    const updateSpy = vi.spyOn(programsApi, "updateActivity").mockResolvedValue({ activity_id: "act-1", status: "completed" });
+    const toastStore = useToastStore();
+    const wrapper = mount(ActivitiesView);
+    await flushPromises();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
+    const modal = wrapper.getComponent(EditActivityModal);
+    await modal.find("#edit-act-name").setValue("Solar Pump Maintenance");
+    await modal.find("#edit-act-status").setValue("completed");
+    await modal.find("#edit-act-due").setValue("");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(updateSpy).toHaveBeenCalledWith("act-1", {
+      name: "Solar Pump Maintenance",
+      status: "completed",
+      due_date: null,
+    });
+    expect(wrapper.getComponent(EditActivityModal).props("open")).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === "Activity updated successfully.")).toBe(true);
+  });
+
+  it("surfaces an error when the activity list cannot be loaded", async () => {
+    setOwnerTenant();
+    mockActivityLists();
+    vi.spyOn(programsApi, "getActivities").mockRejectedValue(new Error("Activity service unavailable."));
+    const toastStore = useToastStore();
+
+    const wrapper = mount(ActivitiesView);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Activity service unavailable.");
+    expect(toastStore.toasts.some((toast) => toast.message === "Activity service unavailable.")).toBe(true);
   });
 });

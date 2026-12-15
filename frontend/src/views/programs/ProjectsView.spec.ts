@@ -4,8 +4,10 @@ import { createPinia, setActivePinia } from "pinia";
 import ProjectsView from "./ProjectsView.vue";
 import ProjectsTable from "@/components/programs/ProjectsTable.vue";
 import CreateProjectModal from "@/components/programs/modals/CreateProjectModal.vue";
+import EditProjectModal from "@/components/programs/modals/EditProjectModal.vue";
 import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
+import { useToastStore } from "@/stores/toast";
 import { programsApi } from "@/api/modules/programs";
 
 describe("ProjectsView.vue", () => {
@@ -112,5 +114,93 @@ describe("ProjectsView.vue", () => {
 
     expect(wrapper.text()).toContain("Project details unavailable.");
     expect(wrapper.getComponent(CreateProjectModal).props("open")).toBe(false);
+  });
+
+  it("creates a project with its selected program and budget currency", async () => {
+    setOwnerTenant();
+    mockProjectLists();
+    const createSpy = vi.spyOn(programsApi, "createProject").mockResolvedValue({ project_id: "proj-2" });
+    const toastStore = useToastStore();
+    const wrapper = mount(ProjectsView);
+    await flushPromises();
+
+    await wrapper.findAll("button").find((button) => button.text().includes("New Project"))!.trigger("click");
+    const modal = wrapper.getComponent(CreateProjectModal);
+    expect(modal.find("#prj-prog").element).toHaveProperty("value", "prog-1");
+    await modal.find("#prj-name").setValue("  Rural Water  ");
+    await modal.find("#prj-desc").setValue("  Restore community boreholes  ");
+    await modal.find("#prj-curr").setValue("ETB");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createSpy).toHaveBeenCalledWith({
+      program_id: "prog-1",
+      name: "Rural Water",
+      description: "Restore community boreholes",
+      budget_currency: "ETB",
+    });
+    expect(wrapper.getComponent(CreateProjectModal).props("open")).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === 'Project "Rural Water" created successfully.')).toBe(
+      true
+    );
+  });
+
+  it("loads a project and saves edits with a normalized currency", async () => {
+    setOwnerTenant();
+    mockProjectLists();
+    vi.spyOn(programsApi, "getProject").mockResolvedValue(project);
+    const updateSpy = vi.spyOn(programsApi, "updateProject").mockResolvedValue({
+      project_id: "proj-1",
+      status: "completed",
+    });
+    const toastStore = useToastStore();
+    const wrapper = mount(ProjectsView);
+    await flushPromises();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
+    await flushPromises();
+    const modal = wrapper.getComponent(EditProjectModal);
+    expect(modal.props("open")).toBe(true);
+    expect(modal.props("project")).toMatchObject({ id: "proj-1", name: "Dolo Borehole" });
+    await modal.find("#edit-proj-name").setValue("Dolo Borehole Renewal");
+    await modal.find("#edit-proj-status").setValue("completed");
+    await modal.find("#edit-proj-currency").setValue("etb");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(updateSpy).toHaveBeenCalledWith("proj-1", {
+      name: "Dolo Borehole Renewal",
+      description: "Borehole rehabilitation",
+      status: "completed",
+      budget_currency: "ETB",
+    });
+    expect(wrapper.getComponent(EditProjectModal).props("open")).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === "Project updated successfully.")).toBe(true);
+  });
+
+  it("keeps the edit form open and shows field errors when an update fails", async () => {
+    setOwnerTenant();
+    mockProjectLists();
+    vi.spyOn(programsApi, "getProject").mockResolvedValue(project);
+    vi.spyOn(programsApi, "updateProject").mockRejectedValue(
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Project could not be updated.",
+        details: [{ field: "budget_currency", message: "Currency is not supported.", code: "invalid" }],
+      })
+    );
+    const wrapper = mount(ProjectsView);
+    await flushPromises();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
+    await flushPromises();
+    const modal = wrapper.getComponent(EditProjectModal);
+    await modal.find("#edit-proj-currency").setValue("XYZ");
+    await modal.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Project could not be updated.");
+    expect(wrapper.text()).toContain("Currency is not supported.");
+    expect(wrapper.getComponent(EditProjectModal).props("open")).toBe(true);
   });
 });

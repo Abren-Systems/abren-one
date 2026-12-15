@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
+import { parseApiError } from "@/api/client";
 import { organizationsApi, type CreateBranchPayload } from "@/api/modules/organizations";
 import { useOrganizations } from "@/composables/useOrganizations";
 import { useTenantStore } from "@/stores/tenant";
+import { useToastStore } from "@/stores/toast";
 import type { OrganizationDetail } from "@/types/organization";
 import PageShell from "@/components/common/PageShell.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -10,6 +12,7 @@ import BranchesTable from "@/components/organizations/BranchesTable.vue";
 import CreateBranchModal from "@/components/organizations/modals/CreateBranchModal.vue";
 
 const tenantStore = useTenantStore();
+const toastStore = useToastStore();
 const currentOrg = ref<OrganizationDetail | null>(null);
 
 async function loadCurrentOrganization() {
@@ -20,8 +23,9 @@ async function loadCurrentOrganization() {
   try {
     const res = await organizationsApi.getCurrentOrganization();
     currentOrg.value = res && res.id && res.name ? res : null;
-  } catch {
+  } catch (err: unknown) {
     currentOrg.value = null;
+    toastStore.error(parseApiError(err, "Failed to load organization profile.").message);
   }
 }
 
