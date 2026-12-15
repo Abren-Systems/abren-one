@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useAudit } from "@/composables/useAudit";
-import { usePermissions } from "@/composables/usePermissions";
+import { useTenantStore } from "@/stores/tenant";
 import type { AuditEvent } from "@/types/audit";
 import PageShell from "@/components/common/PageShell.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -9,7 +9,15 @@ import ModalDialog from "@/components/common/ModalDialog.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import AuditEventsTable from "@/components/organizations/AuditEventsTable.vue";
 
-const { can } = usePermissions();
+const tenantStore = useTenantStore();
+function canViewAudit(): boolean {
+  const org = tenantStore.currentOrganization;
+  if (!org) return false;
+  if (Array.isArray(org.permissions)) {
+    return org.permissions.includes("audit:view");
+  }
+  return org.role === "owner" || org.role === "admin";
+}
 const {
   events,
   eventsLoaded,
@@ -28,10 +36,10 @@ const inspectedEvent = ref<AuditEvent | null>(null);
     subtitle="Immutable record of organizational actions and security events."
     :error-message="errorMessage"
     :is-loading="isLoading"
-    :is-empty="can('org:view_audit') && !eventsLoaded && events.length === 0"
+    :is-empty="canViewAudit() && !eventsLoaded && events.length === 0"
     @dismiss-error="clearMessages"
   >
-    <div v-if="!can('org:view_audit')" class="empty-container py-6">
+    <div v-if="!canViewAudit()" class="empty-container py-6">
       <EmptyState
         title="Restricted Access"
         message="Only organization owners and administrators can inspect the audit trail."

@@ -176,6 +176,10 @@ onMounted(loadBeneficiaryDetail);
               <dt class="text-xs text-muted">Total Deliveries</dt>
               <dd class="font-semibold text-highlighted tabular-nums">{{ deliveries.length }}</dd>
             </div>
+            <div class="col-span-2">
+              <dt class="text-xs text-muted">Case Notes</dt>
+              <dd class="text-highlighted">{{ beneficiary.notes || "No notes recorded" }}</dd>
+            </div>
           </dl>
         </div>
 

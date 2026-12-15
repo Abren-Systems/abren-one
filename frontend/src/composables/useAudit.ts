@@ -1,7 +1,6 @@
 import { getCurrentInstance, onMounted, ref, watch } from "vue";
 import { parseApiError } from "@/api/client";
 import { auditApi, type ListAuditEventsParams } from "@/api/modules/audit";
-import { usePermissions } from "@/composables/usePermissions";
 import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
@@ -11,15 +10,26 @@ import type { AuditEvent } from "@/types/audit";
 export function useAudit() {
   const tenantStore = useTenantStore();
   const toastStore = useToastStore();
-  const { can } = usePermissions();
+
+  function canViewAudit(): boolean {
+    const org = tenantStore.currentOrganization;
+    if (!org) return false;
+    if (Array.isArray(org.permissions)) {
+      return org.permissions.includes("audit:view");
+    }
+    return org.role === "owner" || org.role === "admin";
+  }
 
   const isLoading = ref(false);
   const errorMessage = ref<string | null>(null);
 
   const eventList = usePaginatedList<AuditEvent, ListAuditEventsParams>(
-    (params) => auditApi.getEvents(params),
+    (params) => {
+      if (!canViewAudit()) return Promise.resolve(emptyPage<AuditEvent>());
+      return auditApi.getEvents(params);
+    },
     {
-      enabled: () => Boolean(tenantStore.currentOrganizationId) && can("org:view_audit"),
+      enabled: () => Boolean(tenantStore.currentOrganizationId) && canViewAudit(),
       onStart: () => {
         isLoading.value = true;
         errorMessage.value = null;
@@ -37,7 +47,7 @@ export function useAudit() {
 
   async function loadData() {
     if (!tenantStore.currentOrganizationId) return;
-    if (!can("org:view_audit")) {
+    if (!canViewAudit()) {
       eventList.items.value = emptyPage<AuditEvent>().results;
       eventList.hasLoaded.value = true;
       return;
