@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useInventory } from "@/composables/useInventory";
+import type {
+  ReceivePurchasedStockPayload,
+  StockMovementSubmission,
+} from "@/types/inventory";
 import PageShell from "@/components/common/PageShell.vue";
 import StockMovementsTable from "@/components/inventory/StockMovementsTable.vue";
 import StockMovementModal, {
@@ -50,7 +54,7 @@ async function handleViewTransaction(id: string) {
   showTransactionModal.value = true;
 }
 
-async function handleReceiveSubmit(payload: unknown) {
+async function handleReceiveSubmit(payload: ReceivePurchasedStockPayload) {
   try {
     await intakeGrn(payload);
     showReceiveModal.value = false;
@@ -59,7 +63,7 @@ async function handleReceiveSubmit(payload: unknown) {
   }
 }
 
-async function handleMovementSubmit(payload: { endpoint: string; data: Record<string, unknown> }) {
+async function handleMovementSubmit(payload: StockMovementSubmission) {
   try {
     await recordMovement(payload.endpoint, payload.data);
     showMovementModal.value = false;

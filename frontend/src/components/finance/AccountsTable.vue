@@ -28,6 +28,7 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "openCreateAccount"): void;
+  (e: "inspectAccount", account: Account): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
   (e: "filtersChange", filters: ListAccountsParams): void;
@@ -120,7 +121,12 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="acc in accounts" :key="acc.id">
+            <tr
+              v-for="acc in accounts"
+              :key="acc.id"
+              class="cursor-pointer"
+              @click="emit('inspectAccount', acc)"
+            >
               <td class="code-cell text-primary">{{ acc.code }}</td>
               <td><strong>{{ acc.name }}</strong></td>
               <td>

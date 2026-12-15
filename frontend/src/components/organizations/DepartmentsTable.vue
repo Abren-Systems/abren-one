@@ -28,6 +28,7 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "openCreateDepartment"): void;
+  (e: "inspectDepartment", department: Department): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
   (e: "filtersChange", filters: ListDepartmentsParams): void;
@@ -96,7 +97,12 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="d in departments" :key="d.id">
+            <tr
+              v-for="d in departments"
+              :key="d.id"
+              class="cursor-pointer"
+              @click="emit('inspectDepartment', d)"
+            >
               <td><strong>{{ d.name }}</strong></td>
               <td class="code-cell">{{ d.code }}</td>
               <td>

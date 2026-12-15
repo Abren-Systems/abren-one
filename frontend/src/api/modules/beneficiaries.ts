@@ -48,6 +48,10 @@ export const beneficiariesApi = {
     );
   },
 
+  async getDelivery(id: string): Promise<ServiceDelivery> {
+    return api.get<ServiceDelivery>(`/api/v1/beneficiaries/deliveries/${id}/`);
+  },
+
   async recordDelivery(
     data: RecordDeliveryPayload
   ): Promise<ApiSchema<"RecordServiceDeliveryResponse">> {

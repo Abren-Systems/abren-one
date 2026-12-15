@@ -28,6 +28,7 @@ withDefaults(
 
 const emit = defineEmits<{
   (e: "openRecordDelivery"): void;
+  (e: "inspectDelivery", delivery: ServiceDelivery): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
   (e: "filtersChange", filters: ListDeliveriesParams): void;
@@ -112,7 +113,12 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="d in deliveries" :key="d.id">
+            <tr
+              v-for="d in deliveries"
+              :key="d.id"
+              class="cursor-pointer"
+              @click="emit('inspectDelivery', d)"
+            >
               <td><strong>{{ d.beneficiary_name }}</strong></td>
               <td>
                 <span class="inline-block px-2 py-0.5 bg-elevated rounded-sm text-xs font-semibold text-muted capitalize">

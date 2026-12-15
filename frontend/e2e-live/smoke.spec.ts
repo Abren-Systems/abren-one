@@ -232,4 +232,263 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await expect(page.locator("tbody tr").first()).toContainText("security.authorization.denied");
     await expect(page.locator("tbody tr").first()).toContainText("e2e_staff");
   });
+
+  test("registers, edits, delivers aid to, and inspects beneficiary service deliveries", async ({ page }) => {
+    await loginAsE2eAdmin(page);
+    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+
+    await page.goto("/beneficiaries");
+    await expect(page.locator(".page-title")).toHaveText("Profiles");
+
+    await page.locator("button:has-text('+ New Beneficiary')").click();
+    let modal = page.locator("dialog[open]");
+    await modal.locator("input#first-name").fill("Amina");
+    await modal.locator("input#last-name").fill("Yusuf");
+    await modal.locator("input#id-number").fill("ID-LIVE-100");
+    await modal.locator("button:has-text('Save Beneficiary')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(page.locator("tbody tr", { hasText: "Amina Yusuf" })).toHaveCount(1);
+
+    // Edit beneficiary profile via PATCH /api/v1/beneficiaries/{id}/
+    await page.locator("tbody tr", { hasText: "Amina Yusuf" }).locator("button:has-text('Edit')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select#edit-ben-vuln").selectOption("critical");
+    await modal.locator("input#edit-ben-phone").fill("+251 91 999 0000");
+    await modal.locator("button:has-text('Save Changes')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(
+      page.locator(".toast--success", { hasText: "Beneficiary profile updated successfully." })
+    ).toBeVisible();
+
+    // Navigate to BeneficiaryDetailView and record service delivery
+    await page.locator("tbody tr", { hasText: "Amina Yusuf" }).locator("a").click();
+    await expect(page).toHaveURL(/\/beneficiaries\/[0-9a-f-]+$/);
+    await expect(page.locator("main")).toContainText("+251 91 999 0000");
+
+    await page.locator("button:has-text('Record Delivery')").first().click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input#del-qty").fill("15");
+    await modal.locator("input#del-unit").fill("kits");
+    await modal.locator("button[type='submit']").click();
+    await expect(modal).not.toBeVisible();
+
+    await page.locator("button", { hasText: "Deliveries" }).click();
+    await expect(page.locator("tbody")).toContainText("15");
+    await expect(page.locator("tbody")).toContainText("kits");
+
+    // Inspect service delivery detail modal via GET /api/v1/beneficiaries/deliveries/{id}/
+    await page.goto("/beneficiaries/deliveries");
+    await page.locator("tbody tr", { hasText: "Amina Yusuf" }).first().click();
+    modal = page.locator("dialog[open]");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText("Amina Yusuf");
+    await expect(modal).toContainText(/15(\.00)?\s*kits/);
+    await modal.locator("button:has-text('Close')").click();
+  });
+
+  test("manages fundraising donor detail, grant lifecycle, and unrestricted donation", async ({ page }) => {
+    await loginAsE2eAdmin(page);
+    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+
+    await page.goto("/fundraising");
+    await page.locator("button:has-text('+ New Donor')").click();
+    let modal = page.locator("dialog[open]");
+    await modal.locator("input#donor-name").fill("Horn Relief Foundation");
+    await modal.locator("select#donor-type").selectOption("foundation");
+    await modal.locator("input#donor-email").fill("info@hornrelief.org");
+    await modal.locator("button:has-text('Add Donor')").click();
+    await expect(modal).not.toBeVisible();
+
+    await page.locator("tbody tr", { hasText: "Horn Relief Foundation" }).locator("a").click();
+    await expect(page).toHaveURL(/\/fundraising\/donors\/[0-9a-f-]+$/);
+    await expect(page.locator("main")).toContainText("info@hornrelief.org");
+
+    await page.goto("/fundraising/grants");
+    await page.locator("button:has-text('+ New Grant')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select#grant-donor").selectOption({ label: "Horn Relief Foundation (foundation)" });
+    await modal.locator("input#grant-title").fill("Water Resilience 2026");
+    await modal.locator("input#grant-ref").fill("GR-LIVE-01");
+    await modal.locator("input#grant-amount").fill("100000");
+    await modal.locator("input#grant-start").fill("2026-01-01");
+    await modal.locator("input#grant-end").fill("2026-12-31");
+    await modal.locator("button:has-text('Create Grant')").click();
+    await expect(modal).not.toBeVisible();
+
+    const grantRow = page.locator("tbody tr", { hasText: "GR-LIVE-01" });
+    await grantRow.locator("button:has-text('Award')").click();
+    await expect(grantRow.locator("button:has-text('Activate')")).toBeVisible();
+    await grantRow.locator("button:has-text('Activate')").click();
+    await expect(grantRow).toContainText(/active/i);
+
+    await page.goto("/fundraising/donations");
+    await page.locator("button:has-text('+ Record Donation')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select#don-donor").selectOption({ label: "Horn Relief Foundation (foundation)" });
+    await modal.locator("input#don-amount").fill("5000");
+    await modal.locator("button:has-text('Record Donation')").click();
+    await expect(modal).not.toBeVisible();
+
+    // Confirm linked grants & donations appear inside DonorDetailView tabs
+    await page.goto("/fundraising");
+    await page.locator("tbody tr", { hasText: "Horn Relief Foundation" }).locator("a").click();
+    await page.locator("button", { hasText: "Grants" }).click();
+    await expect(page.locator("tbody")).toContainText("Water Resilience 2026");
+    await page.locator("button", { hasText: "Donations" }).click();
+    await expect(page.locator("tbody")).toContainText("5000.00");
+  });
+
+  test("runs procurement-to-inventory workflow with PUT edits, org profile, and account inspect", async ({ page }) => {
+    test.setTimeout(60000);
+    await loginAsE2eAdmin(page);
+    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+
+    // 1. Organization profile & GL account detail inspection
+    await page.goto("/organizations");
+    await expect(page.locator("main")).toContainText("al-makhtum");
+
+    await page.goto("/finance");
+    await page.locator("tbody tr", { hasText: "Seeded Operating Bank" }).click();
+    let modal = page.locator("dialog[open]");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText("1090 · Seeded Operating Bank");
+    await modal.locator("button:has-text('Close')").click();
+
+    // 2. Inventory category, item + edit, and warehouse + edit
+    await page.goto("/inventory/items");
+    await page.locator("button:has-text('+ Category')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input").nth(0).fill("WASH Supplies");
+    await modal.locator("input").nth(1).fill("WASH");
+    await modal.locator("button:has-text('Create Category')").click();
+    await expect(modal).not.toBeVisible();
+
+    await page.locator("button:has-text('+ New Item')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select").first().selectOption({ label: "WASH Supplies (WASH)" });
+    await modal.locator("input").nth(0).fill("WF-01");
+    await modal.locator("input").nth(1).fill("Water Filter Unit");
+    await modal.locator("button:has-text('Create Item')").click();
+    await expect(modal).not.toBeVisible();
+
+    await page.locator("tbody tr", { hasText: "WF-01" }).locator("button:has-text('Edit')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input[type='number']").first().fill("15.00");
+    await modal.locator("button:has-text('Save Changes')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(page.locator("tbody tr", { hasText: "WF-01" })).toContainText("15.00");
+
+    await page.goto("/inventory/warehouses");
+    await page.locator("button:has-text('+ New Warehouse')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input").nth(0).fill("Dolo Regional Depot");
+    await modal.locator("input").nth(1).fill("WH-DOLO");
+    await modal.locator("button:has-text('Create Warehouse')").click();
+    await expect(modal).not.toBeVisible();
+
+    await page.locator("button:has-text('Edit')").first().click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input").nth(0).fill("Dolo Main Depot");
+    await modal.locator("button:has-text('Save Changes')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(page.locator("main")).toContainText("Dolo Main Depot");
+
+    // 3. Segregation of duties: e2e_staff creates, edits, and submits requisition
+    await page.locator("button:has-text('Log Out')").click();
+    await expect(page).toHaveURL(/.*\/login/);
+    await loginAs(page, "e2e_staff", "E2ePass123!");
+
+    await page.goto("/procurement");
+    await page.locator("button:has-text('+ New Requisition')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input").nth(0).fill("Filter Procurement Req");
+    await modal.locator("input[placeholder='Item description']").fill("Water Filter Unit");
+    await modal.locator("input[placeholder='Qty']").fill("10");
+    await modal.locator("input[placeholder='Est. Price']").fill("120");
+    await modal.locator("button:has-text('Create Requisition')").click();
+    await expect(modal).not.toBeVisible();
+
+    const reqRow = page.locator("tbody tr", { hasText: "Filter Procurement Req" });
+    await reqRow.locator("button:has-text('Edit')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input").nth(0).fill("Filter Procurement Req Rev2");
+    await modal.locator("button:has-text('Save Changes')").click();
+    await expect(modal).not.toBeVisible();
+
+    const updatedReqRow = page.locator("tbody tr", { hasText: "Filter Procurement Req Rev2" });
+    await updatedReqRow.locator("button:has-text('Submit')").click();
+    await expect(updatedReqRow).toContainText(/submitted/i);
+
+    // Log back in as e2e_admin to approve, manage vendor/PO/GRN/inspection, and post stock intake
+    await page.locator("button:has-text('Log Out')").click();
+    await expect(page).toHaveURL(/.*\/login/);
+    await loginAsE2eAdmin(page);
+    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+
+    await page.goto("/procurement/vendors");
+    await page.locator("button:has-text('+ New Vendor')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input").nth(0).fill("Sahel Logistics Ltd");
+    await modal.locator("button:has-text('Save Vendor')").click();
+    await expect(modal).not.toBeVisible();
+
+    await page.locator("tbody tr", { hasText: "Sahel Logistics Ltd" }).locator("button:has-text('Edit')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select").nth(1).selectOption("verified");
+    await modal.locator("button:has-text('Save Changes')").click();
+    await expect(modal).not.toBeVisible();
+
+    await page.goto("/procurement");
+    const adminReqRow = page.locator("tbody tr", { hasText: "Filter Procurement Req Rev2" });
+    await expect(adminReqRow.locator("button:has-text('Approve')")).toBeVisible();
+    await adminReqRow.locator("button:has-text('Approve')").click();
+    await expect(adminReqRow).toContainText(/approved/i);
+
+    await page.goto("/procurement/orders");
+    await page.locator("button:has-text('+ New Order')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("select").nth(0).selectOption({ label: "Sahel Logistics Ltd (USD)" });
+    await modal.locator("select").nth(1).selectOption({ index: 1 });
+    await modal.locator("input[placeholder='Description']").fill("Water Filter Unit");
+    await modal.locator("input[placeholder='Qty']").fill("10");
+    await modal.locator("input[placeholder='Unit Price']").fill("120");
+    await modal.locator("button:has-text('Save Draft Order')").click();
+    await expect(modal).not.toBeVisible();
+
+    const poRow = page.locator("tbody tr", { hasText: "Sahel Logistics Ltd" });
+    const poNumber = (await poRow.locator("td").nth(0).innerText()).trim();
+    await poRow.locator("button:has-text('Edit')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("input[placeholder='Warehouse / Branch Address']").fill("Dolo Depot Gate 2");
+    await modal.locator("button:has-text('Save Changes')").click();
+    await expect(modal).not.toBeVisible();
+
+    await poRow.locator("button:has-text('Issue')").click();
+    await expect(poRow.locator("button:has-text('Receive Delivery')")).toBeVisible();
+    await poRow.locator("button:has-text('Receive Delivery')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("button:has-text('Save Goods Receipt')").click();
+    await expect(page).toHaveURL(/\/procurement\/receipts/);
+
+    await page
+      .locator("tbody tr", { hasText: poNumber })
+      .locator("button:has-text('Inspect & Reconcile')")
+      .click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("button:has-text('Finalize Inspection')").click();
+    await expect(modal).not.toBeVisible();
+
+    // 4. Intake inspected GRN into Inventory Movements
+    await page.goto("/inventory/movements");
+    await page.locator("button:has-text('+ Record Movement')").click();
+    await page.locator("div[role='menu'] button:has-text('Receive Purchase (GRN)')").click();
+    modal = page.locator("dialog[open]");
+    await expect(modal.locator("select").nth(0)).toContainText(poNumber);
+    await modal.locator("select").nth(0).selectOption({ index: 1 });
+    await modal.locator("select").nth(1).selectOption({ label: "Dolo Main Depot (WH-DOLO)" });
+    await modal.locator("select").nth(2).selectOption({ label: "Water Filter Unit (WF-01)" });
+    await modal.locator("button:has-text('Post Stock Receipt')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(page.locator("tbody")).toContainText("Water Filter Unit");
+  });
 });

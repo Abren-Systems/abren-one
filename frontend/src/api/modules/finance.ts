@@ -2,6 +2,7 @@ import { api, buildQueryString } from "../client";
 import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
   Account,
+  AccountDetail,
   CreateAccountPayload,
   CreateJournalEntryPayload,
   JournalEntry,
@@ -19,6 +20,10 @@ export const financeApi = {
     return api.get<PaginatedResponse<Account>>(
       `/api/v1/finance/accounts/${buildQueryString(params)}`
     );
+  },
+
+  async getAccount(id: string): Promise<AccountDetail> {
+    return api.get<AccountDetail>(`/api/v1/finance/accounts/${id}/`);
   },
 
   async createAccount(data: CreateAccountPayload): Promise<ApiSchema<"CreateAccountResponse">> {

@@ -2,6 +2,10 @@
 import { ref } from "vue";
 import { useInventory } from "@/composables/useInventory";
 import { usePermissions } from "@/composables/usePermissions";
+import type {
+  ReceivePurchasedStockPayload,
+  StockMovementSubmission,
+} from "@/types/inventory";
 import PageShell from "@/components/common/PageShell.vue";
 import StockBalancesTable from "@/components/inventory/StockBalancesTable.vue";
 import StockMovementModal from "@/components/inventory/modals/StockMovementModal.vue";
@@ -43,7 +47,7 @@ async function openReceivePurchase() {
   showReceiveModal.value = true;
 }
 
-async function handleReceiveSubmit(payload: unknown) {
+async function handleReceiveSubmit(payload: ReceivePurchasedStockPayload) {
   try {
     await intakeGrn(payload);
     showReceiveModal.value = false;
@@ -52,7 +56,7 @@ async function handleReceiveSubmit(payload: unknown) {
   }
 }
 
-async function handleOpeningSubmit(payload: { endpoint: string; data: Record<string, unknown> }) {
+async function handleOpeningSubmit(payload: StockMovementSubmission) {
   try {
     await recordMovement(payload.endpoint, payload.data);
     showOpeningStockModal.value = false;

@@ -424,6 +424,20 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     }
 
     // Branches
+    if (path.includes("/organizations/current")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: "org-abren-test",
+          name: "Al Makhtum",
+          slug: "al-makhtum",
+          status: "active",
+          is_active: true,
+        }),
+      });
+    }
+
     if (path.includes("/organizations/branches/")) {
       if (method === "POST") {
         const b = route.request().postDataJSON();

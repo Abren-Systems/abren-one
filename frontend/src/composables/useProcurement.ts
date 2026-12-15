@@ -13,9 +13,14 @@ import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
 import { emptyPage } from "@/types/api";
 import type {
+  CreatePurchaseOrderPayload,
+  CreateRequisitionPayload,
+  CreateVendorPayload,
   GoodsReceiptNote,
+  InspectGoodsReceiptPayload,
   PurchaseOrder,
   PurchaseRequisition,
+  RecordGoodsReceiptPayload,
   UpdateDraftPurchaseOrderPayload,
   UpdateDraftRequisitionPayload,
   UpdateVendorPayload,
@@ -151,7 +156,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     }
   }
 
-  function createVendor(data: unknown) {
+  function createVendor(data: CreateVendorPayload) {
     return runAction(
       async () => {
         const res = await procurementApi.createVendor(data);
@@ -189,7 +194,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     );
   }
 
-  function createRequisition(data: unknown) {
+  function createRequisition(data: CreateRequisitionPayload) {
     return runAction(
       async () => {
         const res = await procurementApi.createRequisition(data);
@@ -259,7 +264,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     );
   }
 
-  function createOrder(data: unknown) {
+  function createOrder(data: CreatePurchaseOrderPayload) {
     return runAction(
       () => procurementApi.createOrder(data),
       "Purchase Order created.",
@@ -300,7 +305,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     );
   }
 
-  function createGoodsReceipt(data: unknown) {
+  function createGoodsReceipt(data: RecordGoodsReceiptPayload) {
     return runAction(
       () => procurementApi.createGoodsReceipt(data),
       "Goods Receipt recorded.",
@@ -308,7 +313,7 @@ export function useProcurement(scope: ProcurementScope = "all") {
     );
   }
 
-  async function inspectGoodsReceipt(id: string, data: unknown) {
+  async function inspectGoodsReceipt(id: string, data: InspectGoodsReceiptPayload) {
     await runAction(
       () => procurementApi.inspectGoodsReceipt(id, data),
       "Goods Receipt inspected.",

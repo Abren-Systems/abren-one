@@ -4,7 +4,12 @@ import { useRouter } from "vue-router";
 import { parseApiError } from "@/api/client";
 import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
-import type { PurchaseOrder, UpdateDraftPurchaseOrderPayload } from "@/types/procurement";
+import type {
+  CreatePurchaseOrderPayload,
+  PurchaseOrder,
+  RecordGoodsReceiptPayload,
+  UpdateDraftPurchaseOrderPayload,
+} from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -57,10 +62,14 @@ async function openEditModal(order: PurchaseOrder) {
   }
 }
 
-function onReceiveDelivery(order: PurchaseOrder) {
+async function onReceiveDelivery(order: PurchaseOrder) {
   clearMessages();
-  orderForReceipt.value = order;
-  isRecordingReceipt.value = true;
+  try {
+    orderForReceipt.value = await procurementApi.getOrder(order.id);
+    isRecordingReceipt.value = true;
+  } catch (err: unknown) {
+    errorMessage.value = parseApiError(err, "Failed to load purchase order.").message;
+  }
 }
 
 function openCloseModal(orderId: string) {
@@ -99,8 +108,8 @@ async function handleOrderSubmit(payload: UpdateDraftPurchaseOrderPayload) {
   try {
     if (editingOrder.value) {
       await updateOrder(editingOrder.value.id, payload);
-    } else {
-      await createOrder(payload);
+    } else if (payload.vendor_id) {
+      await createOrder(payload as CreatePurchaseOrderPayload);
     }
     showOrderModal.value = false;
     editingOrder.value = null;
@@ -109,7 +118,7 @@ async function handleOrderSubmit(payload: UpdateDraftPurchaseOrderPayload) {
   }
 }
 
-async function handleReceiptSubmit(payload: unknown) {
+async function handleReceiptSubmit(payload: RecordGoodsReceiptPayload) {
   try {
     await createGoodsReceipt(payload);
     isRecordingReceipt.value = false;

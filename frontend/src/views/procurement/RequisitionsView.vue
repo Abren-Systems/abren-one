@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { parseApiError } from "@/api/client";
 import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
-import type { PurchaseRequisition, UpdateDraftRequisitionPayload } from "@/types/procurement";
+import type { CreateRequisitionPayload, PurchaseRequisition } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
@@ -65,7 +65,7 @@ async function confirmReject() {
   }
 }
 
-async function handleSubmit(payload: UpdateDraftRequisitionPayload) {
+async function handleSubmit(payload: CreateRequisitionPayload) {
   try {
     if (editingRequisition.value) {
       await updateRequisition(editingRequisition.value.id, payload);

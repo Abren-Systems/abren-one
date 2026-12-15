@@ -42,19 +42,20 @@ interface ReceiptLine {
 const lines = ref<ReceiptLine[]>([]);
 
 watch(
-  () => props.show,
-  (isShown) => {
-    if (isShown && props.order) {
+  [() => props.show, () => props.order] as const,
+  ([isShown, order]) => {
+    if (isShown && order) {
       receiptDate.value = new Date().toISOString().split("T")[0];
       receiptType.value = "goods";
       inspectionNotes.value = "";
-      lines.value = (props.order.items || []).map((it) => ({
+      lines.value = (order.items || []).map((it) => ({
         po_item_id: it.id,
         description: it.description,
         quantity_received: Number(it.quantity_outstanding || it.quantity),
       }));
     }
-  }
+  },
+  { immediate: true }
 );
 
 function onSubmit() {

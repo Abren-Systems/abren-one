@@ -1,10 +1,15 @@
 import { api, buildQueryString } from "../client";
 import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
+  CreatePurchaseOrderPayload,
+  CreateRequisitionPayload,
+  CreateVendorPayload,
   GoodsReceiptNote,
+  InspectGoodsReceiptPayload,
   OrderDeliveryPosition,
   PurchaseOrder,
   PurchaseRequisition,
+  RecordGoodsReceiptPayload,
   RequisitionFulfillment,
   UpdateDraftPurchaseOrderPayload,
   UpdateDraftRequisitionPayload,
@@ -37,7 +42,7 @@ export const procurementApi = {
     return api.get<VendorDetail>(`/api/v1/procurement/vendors/${vendorId}/`);
   },
 
-  async createVendor(data: unknown): Promise<ApiSchema<"CreateVendorResponse">> {
+  async createVendor(data: CreateVendorPayload): Promise<ApiSchema<"CreateVendorResponse">> {
     return api.post<ApiSchema<"CreateVendorResponse">>("/api/v1/procurement/vendors/", data);
   },
 
@@ -75,7 +80,9 @@ export const procurementApi = {
     return api.get<PurchaseRequisition>(`/api/v1/procurement/requisitions/${id}/`);
   },
 
-  async createRequisition(data: unknown): Promise<ApiSchema<"CreateRequisitionResponse">> {
+  async createRequisition(
+    data: CreateRequisitionPayload
+  ): Promise<ApiSchema<"CreateRequisitionResponse">> {
     return api.post<ApiSchema<"CreateRequisitionResponse">>(
       "/api/v1/procurement/requisitions/",
       data
@@ -143,7 +150,9 @@ export const procurementApi = {
     return api.get<PurchaseOrder>(`/api/v1/procurement/orders/${id}/`);
   },
 
-  async createOrder(data: unknown): Promise<ApiSchema<"CreatePurchaseOrderResponse">> {
+  async createOrder(
+    data: CreatePurchaseOrderPayload
+  ): Promise<ApiSchema<"CreatePurchaseOrderResponse">> {
     return api.post<ApiSchema<"CreatePurchaseOrderResponse">>("/api/v1/procurement/orders/", data);
   },
 
@@ -201,13 +210,15 @@ export const procurementApi = {
     return api.get<GoodsReceiptNote>(`/api/v1/procurement/receipts/${id}/`);
   },
 
-  async createGoodsReceipt(data: unknown): Promise<ApiSchema<"RecordGoodsReceiptResponse">> {
+  async createGoodsReceipt(
+    data: RecordGoodsReceiptPayload
+  ): Promise<ApiSchema<"RecordGoodsReceiptResponse">> {
     return api.post<ApiSchema<"RecordGoodsReceiptResponse">>("/api/v1/procurement/receipts/", data);
   },
 
   async inspectGoodsReceipt(
     id: string,
-    data: unknown
+    data: InspectGoodsReceiptPayload
   ): Promise<ApiSchema<"InspectGoodsReceiptResponse">> {
     return api.post<ApiSchema<"InspectGoodsReceiptResponse">>(
       `/api/v1/procurement/receipts/${id}/inspect/`,

@@ -10,6 +10,7 @@ import type {
   GoodsReceiptNote,
   OrderDeliveryPosition,
   PurchaseOrder,
+  RecordGoodsReceiptPayload,
   UpdateDraftPurchaseOrderPayload,
   Vendor,
 } from "@/types/procurement";
@@ -156,7 +157,7 @@ async function openReceiptDetail(grn: GoodsReceiptNote) {
   showReceiptDetailModal.value = true;
 }
 
-async function handleReceiptSubmit(payload: unknown) {
+async function handleReceiptSubmit(payload: RecordGoodsReceiptPayload) {
   isLoading.value = true;
   clearModalErrors();
   try {

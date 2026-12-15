@@ -1,6 +1,6 @@
 import { api, buildQueryString } from "../client";
 import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
-import type { Branch, Department, Member } from "@/types/organization";
+import type { Branch, Department, Member, OrganizationDetail } from "@/types/organization";
 
 export type CreateBranchPayload = ApiSchema<"CreateBranchRequestRequest">;
 
@@ -15,6 +15,10 @@ export type ListDepartmentsParams = ApiQuery<"v1_organizations_departments_list"
 export type ListMembersParams = ApiQuery<"v1_organizations_members_list">;
 
 export const organizationsApi = {
+  async getCurrentOrganization(): Promise<OrganizationDetail> {
+    return api.get<OrganizationDetail>("/api/v1/organizations/current/");
+  },
+
   async getBranches(params?: ListBranchesParams): Promise<PaginatedResponse<Branch>> {
     return api.get<PaginatedResponse<Branch>>(
       `/api/v1/organizations/branches/${buildQueryString(params)}`
@@ -29,6 +33,10 @@ export const organizationsApi = {
     return api.get<PaginatedResponse<Department>>(
       `/api/v1/organizations/departments/${buildQueryString(params)}`
     );
+  },
+
+  async getDepartment(id: string): Promise<Department> {
+    return api.get<Department>(`/api/v1/organizations/departments/${id}/`);
   },
 
   async createDepartment(

@@ -16,10 +16,13 @@ import type {
   ItemDetail,
   ItemSummary,
   PendingGRN,
+  ReceivePurchasedStockPayload,
   ReconciliationReport,
   ReorderAlert,
   StockBalance,
   StockLedgerEntry,
+  StockMovementData,
+  StockMovementEndpoint,
   TransactionDetail,
   WarehouseDetail,
   WarehouseSummary,
@@ -334,7 +337,7 @@ export function useInventory(scope: InventoryScope = "all") {
     );
   }
 
-  function recordMovement(type: string, payload: unknown) {
+  function recordMovement(type: StockMovementEndpoint, payload: StockMovementData) {
     return runMutation(
       () => inventoryApi.postMovement(type, payload),
       "Stock movement recorded successfully.",
@@ -342,7 +345,7 @@ export function useInventory(scope: InventoryScope = "all") {
     );
   }
 
-  function intakeGrn(payload: unknown) {
+  function intakeGrn(payload: ReceivePurchasedStockPayload) {
     return runMutation(
       async () => {
         const res = await inventoryApi.postGrnIntake(payload);

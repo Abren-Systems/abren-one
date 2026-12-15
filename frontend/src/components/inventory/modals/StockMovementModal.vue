@@ -4,7 +4,11 @@ import { inventoryApi } from "@/api/modules/inventory";
 import AsyncLookupSelect, { type LookupOption } from "@/components/common/AsyncLookupSelect.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
-import type { ItemSummary, WarehouseSummary } from "@/types/inventory";
+import type {
+  ItemSummary,
+  StockMovementSubmission,
+  WarehouseSummary,
+} from "@/types/inventory";
 
 export type MovementType =
   | "opening"
@@ -41,7 +45,7 @@ async function searchItems(search: string): Promise<LookupOption[]> {
 
 const emit = defineEmits<{
   (e: "close"): void;
-  (e: "submit", payload: { endpoint: string; data: Record<string, unknown> }): void;
+  (e: "submit", payload: StockMovementSubmission): void;
 }>();
 
 const modalTitle = computed(() => {

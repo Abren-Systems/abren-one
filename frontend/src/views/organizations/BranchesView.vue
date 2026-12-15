@@ -1,10 +1,32 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onMounted, ref, watch } from "vue";
+import { organizationsApi, type CreateBranchPayload } from "@/api/modules/organizations";
 import { useOrganizations } from "@/composables/useOrganizations";
-import type { CreateBranchPayload } from "@/api/modules/organizations";
+import { useTenantStore } from "@/stores/tenant";
+import type { OrganizationDetail } from "@/types/organization";
 import PageShell from "@/components/common/PageShell.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import BranchesTable from "@/components/organizations/BranchesTable.vue";
 import CreateBranchModal from "@/components/organizations/modals/CreateBranchModal.vue";
+
+const tenantStore = useTenantStore();
+const currentOrg = ref<OrganizationDetail | null>(null);
+
+async function loadCurrentOrganization() {
+  if (!tenantStore.currentOrganizationId) {
+    currentOrg.value = null;
+    return;
+  }
+  try {
+    const res = await organizationsApi.getCurrentOrganization();
+    currentOrg.value = res && res.id && res.name ? res : null;
+  } catch {
+    currentOrg.value = null;
+  }
+}
+
+watch(() => tenantStore.currentOrganizationId, loadCurrentOrganization);
+onMounted(loadCurrentOrganization);
 
 const {
   branches,
@@ -46,6 +68,17 @@ async function handleCreate(payload: CreateBranchPayload) {
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
+    <div
+      v-if="currentOrg"
+      class="card mb-4 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="font-semibold text-highlighted">{{ currentOrg.name }}</span>
+        <span class="code-cell text-xs">{{ currentOrg.slug }}</span>
+      </div>
+      <StatusBadge :status="currentOrg.status || (currentOrg.is_active ? 'active' : 'inactive')" />
+    </div>
+
     <BranchesTable
       :branches="branches"
       :page="branchesPagination.page"

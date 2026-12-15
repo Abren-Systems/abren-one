@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
-import type { PurchaseRequisition, UpdateDraftRequisitionPayload } from "@/types/procurement";
+import type { CreateRequisitionPayload, PurchaseRequisition } from "@/types/procurement";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -21,7 +21,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "close"): void;
-  (e: "submit", payload: UpdateDraftRequisitionPayload): void;
+  (e: "submit", payload: CreateRequisitionPayload): void;
 }>();
 
 const title = ref("");

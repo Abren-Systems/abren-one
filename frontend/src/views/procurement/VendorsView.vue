@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { parseApiError } from "@/api/client";
 import { procurementApi } from "@/api/modules/procurement";
 import { useProcurement } from "@/composables/useProcurement";
-import type { UpdateVendorPayload, Vendor } from "@/types/procurement";
+import type { CreateVendorPayload, Vendor } from "@/types/procurement";
 import PageShell from "@/components/common/PageShell.vue";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import VendorsTable from "@/components/procurement/VendorsTable.vue";
@@ -58,7 +58,7 @@ async function confirmDeactivate() {
   }
 }
 
-async function handleSubmit(payload: UpdateVendorPayload) {
+async function handleSubmit(payload: CreateVendorPayload) {
   try {
     if (editingVendor.value) {
       await updateVendor(editingVendor.value.id, payload);

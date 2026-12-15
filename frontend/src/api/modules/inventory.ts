@@ -5,9 +5,12 @@ import type {
   ItemDetail,
   ItemSummary,
   PendingGRN,
+  ReceivePurchasedStockPayload,
   ReconciliationReport,
   StockBalance,
   StockLedgerEntry,
+  StockMovementData,
+  StockMovementEndpoint,
   TransactionDetail,
   UpdateItemPayload,
   UpdateWarehousePayload,
@@ -159,7 +162,10 @@ export const inventoryApi = {
   },
 
   // Stock Movements
-  async postMovement(type: string, payload: unknown): Promise<{ transaction_id: string }> {
+  async postMovement(
+    type: StockMovementEndpoint,
+    payload: StockMovementData
+  ): Promise<{ transaction_id: string }> {
     return api.post(`/api/v1/inventory/transactions/${type}/`, payload);
   },
 
@@ -170,7 +176,9 @@ export const inventoryApi = {
     );
   },
 
-  async postGrnIntake(payload: unknown): Promise<ApiSchema<"ReceivePurchasedStockResponse">> {
+  async postGrnIntake(
+    payload: ReceivePurchasedStockPayload
+  ): Promise<ApiSchema<"ReceivePurchasedStockResponse">> {
     return api.post<ApiSchema<"ReceivePurchasedStockResponse">>(
       "/api/v1/inventory/transactions/receive-purchase/",
       payload

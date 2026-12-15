@@ -6,6 +6,8 @@ export type VendorDetail = ApiSchema<"VendorDetailResponse">;
 
 export type Vendor = VendorSummary & Partial<VendorDetail>;
 
+export type CreateVendorPayload = ApiSchema<"CreateVendorRequestRequest">;
+
 export type UpdateVendorPayload = ApiSchema<"UpdateVendorRequestRequest">;
 
 export type RequisitionItem = WithNumericFields<
@@ -13,28 +15,67 @@ export type RequisitionItem = WithNumericFields<
   "quantity" | "estimated_unit_price" | "line_total" | "allocated_quantity" | "outstanding_quantity"
 >;
 
-export type UpdateDraftRequisitionItemPayload = WithNumericFields<
+export type RequisitionItemPayload = WithNumericFields<
   ApiSchema<"CreateRequisitionItemRequest">,
   "quantity" | "estimated_unit_price"
 >;
+
+export type CreateRequisitionPayload = Omit<
+  ApiSchema<"CreateRequisitionRequestRequest">,
+  "items"
+> & {
+  items?: RequisitionItemPayload[];
+};
+
+export type UpdateDraftRequisitionItemPayload = RequisitionItemPayload;
 
 export type UpdateDraftRequisitionPayload = Omit<
   ApiSchema<"UpdateDraftRequisitionRequestRequest">,
   "items"
 > & {
-  items?: UpdateDraftRequisitionItemPayload[];
+  items?: RequisitionItemPayload[];
 };
 
-export type UpdateDraftPurchaseOrderItemPayload = WithNumericFields<
+export type PurchaseOrderItemPayload = WithNumericFields<
   ApiSchema<"CreatePurchaseOrderItemRequest">,
   "quantity" | "unit_price"
 >;
+
+export type CreatePurchaseOrderPayload = Omit<
+  ApiSchema<"CreatePurchaseOrderRequestRequest">,
+  "items"
+> & {
+  items?: PurchaseOrderItemPayload[];
+};
+
+export type UpdateDraftPurchaseOrderItemPayload = PurchaseOrderItemPayload;
 
 export type UpdateDraftPurchaseOrderPayload = Omit<
   ApiSchema<"UpdateDraftPurchaseOrderRequestRequest">,
   "items"
 > & {
-  items?: UpdateDraftPurchaseOrderItemPayload[];
+  items?: PurchaseOrderItemPayload[];
+};
+
+export type RecordGoodsReceiptItemPayload = WithNumericFields<
+  ApiSchema<"RecordReceiptItemRequest">,
+  "quantity_received"
+>;
+
+export type RecordGoodsReceiptPayload = Omit<
+  ApiSchema<"RecordGoodsReceiptRequestRequest">,
+  "items"
+> & {
+  items?: RecordGoodsReceiptItemPayload[];
+};
+
+export type InspectReceiptItemPayload = WithNumericFields<
+  ApiSchema<"InspectReceiptItemRequest">,
+  "quantity_accepted" | "quantity_rejected"
+>;
+
+export type InspectGoodsReceiptPayload = {
+  inspections: InspectReceiptItemPayload[];
 };
 
 export type RequisitionSummary = ApiSchema<"RequisitionSummaryResponse">;
