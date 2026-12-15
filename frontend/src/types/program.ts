@@ -12,9 +12,9 @@ export type ProjectDetail = ApiSchema<"ProjectDetailResponse">;
 
 export type Project = ProjectSummary & Partial<ProjectDetail>;
 
-export type Activity = ApiSchema<"ActivitySummaryResponse">;
+export type ProjectActivity = ApiSchema<"ProjectActivitySummaryResponse">;
 
-export type ActivityDetail = ApiSchema<"ActivityDetailResponse">;
+export type ProjectActivityDetail = ApiSchema<"ProjectActivityDetailResponse">;
 
 export type CreateProgramPayload = ApiSchema<"CreateProgramRequestRequest">;
 
@@ -24,6 +24,6 @@ export type CreateProjectPayload = ApiSchema<"CreateProjectRequestRequest">;
 
 export type UpdateProjectPayload = ApiSchema<"PatchedUpdateProjectRequestRequest">;
 
-export type CreateActivityPayload = ApiSchema<"CreateActivityRequestRequest">;
+export type CreateProjectActivityPayload = ApiSchema<"CreateProjectActivityRequestRequest">;
 
-export type UpdateActivityPayload = ApiSchema<"PatchedUpdateActivityRequestRequest">;
+export type UpdateProjectActivityPayload = ApiSchema<"PatchedUpdateProjectActivityRequestRequest">;

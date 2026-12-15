@@ -34,7 +34,7 @@ const router = createRouter({
     {
       path: "/programs/activities",
       name: "programs-activities",
-      component: () => import("@/views/programs/ActivitiesView.vue"),
+      component: () => import("@/views/programs/ProjectActivitiesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Activities" },
     },
     {

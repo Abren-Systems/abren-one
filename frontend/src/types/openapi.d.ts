@@ -1311,7 +1311,7 @@ export interface paths {
         patch: operations["v1_programs_partial_update"];
         trace?: never;
     };
-    "/api/v1/programs/activities/": {
+    "/api/v1/programs/project-activities/": {
         parameters: {
             query?: never;
             header?: never;
@@ -1319,17 +1319,17 @@ export interface paths {
             cookie?: never;
         };
         /** @description List and create activities for the active organization. */
-        get: operations["v1_programs_activities_list"];
+        get: operations["v1_programs_project_activities_list"];
         put?: never;
         /** @description List and create activities for the active organization. */
-        post: operations["v1_programs_activities_create"];
+        post: operations["v1_programs_project_activities_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/programs/activities/{activity_id}/": {
+    "/api/v1/programs/project-activities/{activity_id}/": {
         parameters: {
             query?: never;
             header?: never;
@@ -1337,14 +1337,14 @@ export interface paths {
             cookie?: never;
         };
         /** @description Retrieve or update details for a specific activity. */
-        get: operations["v1_programs_activities_retrieve"];
+        get: operations["v1_programs_project_activities_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         /** @description Retrieve or update details for a specific activity. */
-        patch: operations["v1_programs_activities_partial_update"];
+        patch: operations["v1_programs_project_activities_partial_update"];
         trace?: never;
     };
     "/api/v1/programs/projects/": {
@@ -1405,30 +1405,6 @@ export interface components {
             /** Format: uuid */
             membership_id: string;
             status: string;
-        };
-        ActivityDetailResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            organization_id: string;
-            /** Format: uuid */
-            project_id: string;
-            name: string;
-            status: string;
-            /** Format: date */
-            due_date?: string | null;
-        };
-        ActivitySummaryResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            organization_id: string;
-            /** Format: uuid */
-            project_id: string;
-            name: string;
-            status: string;
-            /** Format: date */
-            due_date?: string | null;
         };
         AddMemberRequestRequest: {
             /** Format: uuid */
@@ -1603,17 +1579,6 @@ export interface components {
             order_id: string;
             order_number: string;
             status: string;
-        };
-        CreateActivityRequestRequest: {
-            /** Format: uuid */
-            project_id: string;
-            name: string;
-            /** Format: date */
-            due_date?: string | null;
-        };
-        CreateActivityResponse: {
-            /** Format: uuid */
-            activity_id: string;
         };
         CreateAllocationRequest: {
             /** Format: uuid */
@@ -1807,6 +1772,17 @@ export interface components {
         CreateProgramResponse: {
             /** Format: uuid */
             program_id: string;
+        };
+        CreateProjectActivityRequestRequest: {
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            /** Format: date */
+            due_date?: string | null;
+        };
+        CreateProjectActivityResponse: {
+            /** Format: uuid */
+            activity_id: string;
         };
         CreateProjectRequestRequest: {
             /** Format: uuid */
@@ -2403,13 +2379,6 @@ export interface components {
             fiscal_year_start_day: number;
         };
         /** @description Base DRF response serializer for offset-paginated collections. */
-        PaginatedActivitySummaryResponse: {
-            count: number;
-            limit: number;
-            offset: number;
-            results: components["schemas"]["ActivitySummaryResponse"][];
-        };
-        /** @description Base DRF response serializer for offset-paginated collections. */
         PaginatedAuditEventResponse: {
             count: number;
             limit: number;
@@ -2515,6 +2484,13 @@ export interface components {
             results: components["schemas"]["ProgramSummaryResponse"][];
         };
         /** @description Base DRF response serializer for offset-paginated collections. */
+        PaginatedProjectActivitySummaryResponse: {
+            count: number;
+            limit: number;
+            offset: number;
+            results: components["schemas"]["ProjectActivitySummaryResponse"][];
+        };
+        /** @description Base DRF response serializer for offset-paginated collections. */
         PaginatedProjectSummaryResponse: {
             count: number;
             limit: number;
@@ -2577,12 +2553,6 @@ export interface components {
             offset: number;
             results: components["schemas"]["WarehouseSummaryResponse"][];
         };
-        PatchedUpdateActivityRequestRequest: {
-            name?: string;
-            status?: components["schemas"]["UpdateActivityRequestStatusEnum"];
-            /** Format: date */
-            due_date?: string | null;
-        };
         PatchedUpdateBeneficiaryRequestRequest: {
             first_name?: string;
             last_name?: string;
@@ -2607,6 +2577,12 @@ export interface components {
             start_date?: string | null;
             /** Format: date */
             end_date?: string | null;
+        };
+        PatchedUpdateProjectActivityRequestRequest: {
+            name?: string;
+            status?: components["schemas"]["UpdateProjectActivityRequestStatusEnum"];
+            /** Format: date */
+            due_date?: string | null;
         };
         PatchedUpdateProjectRequestRequest: {
             name?: string;
@@ -2675,6 +2651,30 @@ export interface components {
             name: string;
             status: string;
             is_active: boolean;
+        };
+        ProjectActivityDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            status: string;
+            /** Format: date */
+            due_date?: string | null;
+        };
+        ProjectActivitySummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            organization_id: string;
+            /** Format: uuid */
+            project_id: string;
+            name: string;
+            status: string;
+            /** Format: date */
+            due_date?: string | null;
         };
         ProjectDetailResponse: {
             /** Format: uuid */
@@ -3392,19 +3392,6 @@ export interface components {
             currency: string;
         };
         /**
-         * @description * `pending` - pending
-         *     * `in_progress` - in_progress
-         *     * `completed` - completed
-         *     * `blocked` - blocked
-         * @enum {string}
-         */
-        UpdateActivityRequestStatusEnum: "pending" | "in_progress" | "completed" | "blocked";
-        UpdateActivityResponse: {
-            /** Format: uuid */
-            activity_id: string;
-            status: string;
-        };
-        /**
          * @description * `active` - active
          *     * `suspended` - suspended
          *     * `graduated` - graduated
@@ -3481,6 +3468,19 @@ export interface components {
         UpdateProgramResponse: {
             /** Format: uuid */
             program_id: string;
+            status: string;
+        };
+        /**
+         * @description * `pending` - pending
+         *     * `in_progress` - in_progress
+         *     * `completed` - completed
+         *     * `blocked` - blocked
+         * @enum {string}
+         */
+        UpdateProjectActivityRequestStatusEnum: "pending" | "in_progress" | "completed" | "blocked";
+        UpdateProjectActivityResponse: {
+            /** Format: uuid */
+            activity_id: string;
             status: string;
         };
         /**
@@ -6146,7 +6146,7 @@ export interface operations {
             };
         };
     };
-    v1_programs_activities_list: {
+    v1_programs_project_activities_list: {
         parameters: {
             query?: {
                 limit?: number;
@@ -6167,12 +6167,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedActivitySummaryResponse"];
+                    "application/json": components["schemas"]["PaginatedProjectActivitySummaryResponse"];
                 };
             };
         };
     };
-    v1_programs_activities_create: {
+    v1_programs_project_activities_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -6181,9 +6181,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateActivityRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["CreateActivityRequestRequest"];
-                "multipart/form-data": components["schemas"]["CreateActivityRequestRequest"];
+                "application/json": components["schemas"]["CreateProjectActivityRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CreateProjectActivityRequestRequest"];
+                "multipart/form-data": components["schemas"]["CreateProjectActivityRequestRequest"];
             };
         };
         responses: {
@@ -6192,12 +6192,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreateActivityResponse"];
+                    "application/json": components["schemas"]["CreateProjectActivityResponse"];
                 };
             };
         };
     };
-    v1_programs_activities_retrieve: {
+    v1_programs_project_activities_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -6213,12 +6213,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityDetailResponse"];
+                    "application/json": components["schemas"]["ProjectActivityDetailResponse"];
                 };
             };
         };
     };
-    v1_programs_activities_partial_update: {
+    v1_programs_project_activities_partial_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -6229,9 +6229,9 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["PatchedUpdateActivityRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdateActivityRequestRequest"];
-                "multipart/form-data": components["schemas"]["PatchedUpdateActivityRequestRequest"];
+                "application/json": components["schemas"]["PatchedUpdateProjectActivityRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedUpdateProjectActivityRequestRequest"];
+                "multipart/form-data": components["schemas"]["PatchedUpdateProjectActivityRequestRequest"];
             };
         };
         responses: {
@@ -6240,7 +6240,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UpdateActivityResponse"];
+                    "application/json": components["schemas"]["UpdateProjectActivityResponse"];
                 };
             };
         };

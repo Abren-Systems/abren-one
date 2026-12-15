@@ -1,11 +1,11 @@
 from abren_one.modules.programs.domain.policies import (
-    can_transition_activity_status,
     can_transition_program_status,
+    can_transition_project_activity_status,
     can_transition_project_status,
 )
 from abren_one.modules.programs.domain.value_objects import (
-    ActivityStatus,
     ProgramStatus,
+    ProjectActivityStatus,
     ProjectStatus,
 )
 
@@ -33,12 +33,30 @@ class TestProgramPolicies:
         assert can_transition_project_status(ProjectStatus.COMPLETED, ProjectStatus.PLANNING) is False
         assert can_transition_project_status(ProjectStatus.COMPLETED, ProjectStatus.IN_PROGRESS) is False
 
-    def test_activity_valid_transitions(self) -> None:
-        assert can_transition_activity_status(ActivityStatus.PENDING, ActivityStatus.IN_PROGRESS) is True
-        assert can_transition_activity_status(ActivityStatus.IN_PROGRESS, ActivityStatus.COMPLETED) is True
-        assert can_transition_activity_status(ActivityStatus.IN_PROGRESS, ActivityStatus.BLOCKED) is True
-        assert can_transition_activity_status(ActivityStatus.BLOCKED, ActivityStatus.IN_PROGRESS) is True
+    def test_project_activity_valid_transitions(self) -> None:
+        assert (
+            can_transition_project_activity_status(ProjectActivityStatus.PENDING, ProjectActivityStatus.IN_PROGRESS)
+            is True
+        )
+        assert (
+            can_transition_project_activity_status(ProjectActivityStatus.IN_PROGRESS, ProjectActivityStatus.COMPLETED)
+            is True
+        )
+        assert (
+            can_transition_project_activity_status(ProjectActivityStatus.IN_PROGRESS, ProjectActivityStatus.BLOCKED)
+            is True
+        )
+        assert (
+            can_transition_project_activity_status(ProjectActivityStatus.BLOCKED, ProjectActivityStatus.IN_PROGRESS)
+            is True
+        )
 
-    def test_activity_invalid_transitions(self) -> None:
-        assert can_transition_activity_status(ActivityStatus.COMPLETED, ActivityStatus.PENDING) is False
-        assert can_transition_activity_status(ActivityStatus.COMPLETED, ActivityStatus.IN_PROGRESS) is False
+    def test_project_activity_invalid_transitions(self) -> None:
+        assert (
+            can_transition_project_activity_status(ProjectActivityStatus.COMPLETED, ProjectActivityStatus.PENDING)
+            is False
+        )
+        assert (
+            can_transition_project_activity_status(ProjectActivityStatus.COMPLETED, ProjectActivityStatus.IN_PROGRESS)
+            is False
+        )

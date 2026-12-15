@@ -8,12 +8,6 @@ from abren_one.modules.organizations.public import (
 from abren_one.modules.organizations.public import (
     create_organization,
 )
-from abren_one.modules.programs.application.commands.create_activity import (
-    CreateActivityInput,
-)
-from abren_one.modules.programs.application.commands.create_activity import (
-    execute as create_activity,
-)
 from abren_one.modules.programs.application.commands.create_program import (
     CreateProgramInput,
 )
@@ -26,11 +20,11 @@ from abren_one.modules.programs.application.commands.create_project import (
 from abren_one.modules.programs.application.commands.create_project import (
     execute as create_project,
 )
-from abren_one.modules.programs.application.commands.update_activity import (
-    UpdateActivityInput,
+from abren_one.modules.programs.application.commands.create_project_activity import (
+    CreateProjectActivityInput,
 )
-from abren_one.modules.programs.application.commands.update_activity import (
-    execute as update_activity,
+from abren_one.modules.programs.application.commands.create_project_activity import (
+    execute as create_project_activity,
 )
 from abren_one.modules.programs.application.commands.update_program import (
     UpdateProgramInput,
@@ -44,17 +38,20 @@ from abren_one.modules.programs.application.commands.update_project import (
 from abren_one.modules.programs.application.commands.update_project import (
     execute as update_project,
 )
+from abren_one.modules.programs.application.commands.update_project_activity import (
+    UpdateProjectActivityInput,
+)
+from abren_one.modules.programs.application.commands.update_project_activity import (
+    execute as update_project_activity,
+)
 from abren_one.modules.programs.application.exceptions import (
-    ActivityNotFoundError,
-    InvalidActivityTransitionError,
     InvalidProgramTransitionError,
+    InvalidProjectActivityTransitionError,
     InvalidProjectTransitionError,
     ProgramError,
     ProgramNotFoundError,
+    ProjectActivityNotFoundError,
     ProjectNotFoundError,
-)
-from abren_one.modules.programs.application.queries.get_activity import (
-    execute as get_activity,
 )
 from abren_one.modules.programs.application.queries.get_program import (
     execute as get_program,
@@ -62,18 +59,21 @@ from abren_one.modules.programs.application.queries.get_program import (
 from abren_one.modules.programs.application.queries.get_project import (
     execute as get_project,
 )
-from abren_one.modules.programs.application.queries.list_activities import (
-    execute as list_activities,
+from abren_one.modules.programs.application.queries.get_project_activity import (
+    execute as get_project_activity,
 )
 from abren_one.modules.programs.application.queries.list_programs import (
     execute as list_programs,
+)
+from abren_one.modules.programs.application.queries.list_project_activities import (
+    execute as list_project_activities,
 )
 from abren_one.modules.programs.application.queries.list_projects import (
     execute as list_projects,
 )
 from abren_one.modules.programs.domain.value_objects import (
-    ActivityStatus,
     ProgramStatus,
+    ProjectActivityStatus,
     ProjectStatus,
 )
 from abren_one.platform.audit.models import AuditEvent
@@ -306,8 +306,8 @@ class TestProgramsCommandsAndQueries:
         proj = create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="Act Project"))
 
         # Create activity
-        act = create_activity(
-            CreateActivityInput(
+        act = create_project_activity(
+            CreateProjectActivityInput(
                 context=ctx,
                 project_id=proj.project_id,
                 name="Lay Foundations",
@@ -316,34 +316,34 @@ class TestProgramsCommandsAndQueries:
         assert act.activity_id is not None
 
         # Get and list activities
-        act_details = get_activity(organization_id=org.organization_id, activity_id=act.activity_id)
+        act_details = get_project_activity(organization_id=org.organization_id, activity_id=act.activity_id)
         assert act_details.name == "Lay Foundations"
-        assert act_details.status == ActivityStatus.PENDING.value
+        assert act_details.status == ProjectActivityStatus.PENDING.value
 
-        activities = list_activities(organization_id=org.organization_id, project_id=proj.project_id)
+        activities = list_project_activities(organization_id=org.organization_id, project_id=proj.project_id)
         assert len(activities) == 1
         assert activities[0].id == act.activity_id
 
         # Update activity status
-        upd = update_activity(
-            UpdateActivityInput(
+        upd = update_project_activity(
+            UpdateProjectActivityInput(
                 context=ctx,
                 activity_id=act.activity_id,
-                status=ActivityStatus.IN_PROGRESS.value,
+                status=ProjectActivityStatus.IN_PROGRESS.value,
             )
         )
-        assert upd.status == ActivityStatus.IN_PROGRESS.value
+        assert upd.status == ProjectActivityStatus.IN_PROGRESS.value
 
         # Invalid transition: IN_PROGRESS -> PENDING
-        with pytest.raises(InvalidActivityTransitionError):
-            update_activity(
-                UpdateActivityInput(
+        with pytest.raises(InvalidProjectActivityTransitionError):
+            update_project_activity(
+                UpdateProjectActivityInput(
                     context=ctx,
                     activity_id=act.activity_id,
-                    status=ActivityStatus.PENDING.value,
+                    status=ProjectActivityStatus.PENDING.value,
                 )
             )
 
         # Not found query
-        with pytest.raises(ActivityNotFoundError):
-            get_activity(organization_id=org.organization_id, activity_id=uuid.uuid4())
+        with pytest.raises(ProjectActivityNotFoundError):
+            get_project_activity(organization_id=org.organization_id, activity_id=uuid.uuid4())

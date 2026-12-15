@@ -2,12 +2,12 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from abren_one.modules.programs.models import Activity
+from abren_one.modules.programs.models import ProjectActivity
 from abren_one.platform.common.pagination import PaginatedResult, paginate_queryset
 
 
 @dataclass(frozen=True)
-class ActivitySummaryResult:
+class ProjectActivitySummaryResult:
     id: UUID
     organization_id: UUID
     project_id: UUID
@@ -25,9 +25,9 @@ def execute_paginated(
     search: str | None = None,
     limit: int = 100,
     offset: int = 0,
-) -> PaginatedResult[ActivitySummaryResult]:
+) -> PaginatedResult[ProjectActivitySummaryResult]:
     """List activities for an organization with offset pagination."""
-    qs = Activity.objects.filter(organization_id=organization_id)
+    qs = ProjectActivity.objects.filter(organization_id=organization_id)
     if program_id is not None:
         qs = qs.filter(project__program_id=program_id)
     if project_id is not None:
@@ -44,7 +44,7 @@ def execute_paginated(
         limit=limit,
         offset=offset,
         results=[
-            ActivitySummaryResult(
+            ProjectActivitySummaryResult(
                 id=a.id,
                 organization_id=a.organization_id,
                 project_id=a.project_id,
@@ -66,7 +66,7 @@ def execute(
     search: str | None = None,
     limit: int = 100,
     offset: int = 0,
-) -> list[ActivitySummaryResult]:
+) -> list[ProjectActivitySummaryResult]:
     """List activities for an organization, optionally filtered by project and status."""
     return execute_paginated(
         organization_id=organization_id,

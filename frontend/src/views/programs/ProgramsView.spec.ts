@@ -50,7 +50,7 @@ describe("ProgramsView.vue", () => {
       results: [program],
     });
     vi.spyOn(programsApi, "getProjects").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
   }
 
   async function mountPrograms() {

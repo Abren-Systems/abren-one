@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from abren_one.modules.programs.models import Activity, Program, Project
+from abren_one.modules.programs.models import Program, Project, ProjectActivity
 
 
 @admin.register(Program)
@@ -19,8 +19,8 @@ class ProjectAdmin(admin.ModelAdmin):
     ordering = ("name",)
 
 
-@admin.register(Activity)
-class ActivityAdmin(admin.ModelAdmin):
+@admin.register(ProjectActivity)
+class ProjectActivityAdmin(admin.ModelAdmin):
     list_display = ("name", "project", "status", "due_date", "created_at")
     list_filter = ("status",)
     search_fields = ("name", "project__name")

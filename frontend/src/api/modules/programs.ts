@@ -1,17 +1,17 @@
 import { api, buildQueryString } from "../client";
 import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
-  Activity,
-  ActivityDetail,
-  CreateActivityPayload,
   CreateProgramPayload,
+  CreateProjectActivityPayload,
   CreateProjectPayload,
   Program,
   ProgramDetail,
   Project,
+  ProjectActivity,
+  ProjectActivityDetail,
   ProjectDetail,
-  UpdateActivityPayload,
   UpdateProgramPayload,
+  UpdateProjectActivityPayload,
   UpdateProjectPayload,
 } from "@/types/program";
 
@@ -19,7 +19,7 @@ export type ListProgramsParams = ApiQuery<"v1_programs_list">;
 
 export type ListProjectsParams = ApiQuery<"v1_programs_projects_list">;
 
-export type ListActivitiesParams = ApiQuery<"v1_programs_activities_list">;
+export type ListProjectActivitiesParams = ApiQuery<"v1_programs_project_activities_list">;
 
 export const programsApi = {
   async getPrograms(params?: ListProgramsParams): Promise<PaginatedResponse<Program>> {
@@ -65,26 +65,33 @@ export const programsApi = {
     );
   },
 
-  async getActivities(params?: ListActivitiesParams): Promise<PaginatedResponse<Activity>> {
-    return api.get<PaginatedResponse<Activity>>(
-      `/api/v1/programs/activities/${buildQueryString(params)}`
+  async getProjectActivities(
+    params?: ListProjectActivitiesParams
+  ): Promise<PaginatedResponse<ProjectActivity>> {
+    return api.get<PaginatedResponse<ProjectActivity>>(
+      `/api/v1/programs/project-activities/${buildQueryString(params)}`
     );
   },
 
-  async getActivity(id: string): Promise<ActivityDetail> {
-    return api.get<ActivityDetail>(`/api/v1/programs/activities/${id}/`);
+  async getProjectActivity(id: string): Promise<ProjectActivityDetail> {
+    return api.get<ProjectActivityDetail>(`/api/v1/programs/project-activities/${id}/`);
   },
 
-  async createActivity(data: CreateActivityPayload): Promise<ApiSchema<"CreateActivityResponse">> {
-    return api.post<ApiSchema<"CreateActivityResponse">>("/api/v1/programs/activities/", data);
+  async createProjectActivity(
+    data: CreateProjectActivityPayload
+  ): Promise<ApiSchema<"CreateProjectActivityResponse">> {
+    return api.post<ApiSchema<"CreateProjectActivityResponse">>(
+      "/api/v1/programs/project-activities/",
+      data
+    );
   },
 
-  async updateActivity(
+  async updateProjectActivity(
     id: string,
-    data: UpdateActivityPayload
-  ): Promise<ApiSchema<"UpdateActivityResponse">> {
-    return api.patch<ApiSchema<"UpdateActivityResponse">>(
-      `/api/v1/programs/activities/${id}/`,
+    data: UpdateProjectActivityPayload
+  ): Promise<ApiSchema<"UpdateProjectActivityResponse">> {
+    return api.patch<ApiSchema<"UpdateProjectActivityResponse">>(
+      `/api/v1/programs/project-activities/${id}/`,
       data
     );
   },

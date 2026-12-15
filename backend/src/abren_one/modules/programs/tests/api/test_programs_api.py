@@ -194,7 +194,7 @@ class TestProgramsAPI:
 
         # Create activity
         create_resp = self.client.post(
-            "/api/v1/programs/activities/",
+            "/api/v1/programs/project-activities/",
             {
                 "project_id": str(proj.id),
                 "name": "Site Survey",
@@ -209,7 +209,7 @@ class TestProgramsAPI:
 
         # List activities
         list_resp = self.client.get(
-            f"/api/v1/programs/activities/?project_id={proj.id}",
+            f"/api/v1/programs/project-activities/?project_id={proj.id}",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert list_resp.status_code == status.HTTP_200_OK
@@ -220,7 +220,7 @@ class TestProgramsAPI:
 
         # Detail activity
         detail_resp = self.client.get(
-            f"/api/v1/programs/activities/{activity_id}/",
+            f"/api/v1/programs/project-activities/{activity_id}/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert detail_resp.status_code == status.HTTP_200_OK
@@ -230,7 +230,7 @@ class TestProgramsAPI:
 
         # Patch activity
         patch_resp = self.client.patch(
-            f"/api/v1/programs/activities/{activity_id}/",
+            f"/api/v1/programs/project-activities/{activity_id}/",
             {"status": "in_progress"},
             format="json",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
@@ -240,7 +240,7 @@ class TestProgramsAPI:
         assert patch_resp.data["status"] == "in_progress"
 
     def test_cross_tenant_project_and_activity_isolation(self) -> None:
-        from abren_one.modules.programs.models import Activity, Project
+        from abren_one.modules.programs.models import Project, ProjectActivity
 
         init_ctx = ExecutionContext(
             actor_type=ActorType.SYSTEM,
@@ -261,7 +261,7 @@ class TestProgramsAPI:
             program=other_prog,
             name="Secret Project",
         )
-        other_act = Activity.objects.create(
+        other_act = ProjectActivity.objects.create(
             organization_id=other_org.organization_id,
             project=other_proj,
             name="Secret Activity",
@@ -276,7 +276,7 @@ class TestProgramsAPI:
 
         # Org A requests Org B's activity -> 404
         act_resp = self.client.get(
-            f"/api/v1/programs/activities/{other_act.id}/",
+            f"/api/v1/programs/project-activities/{other_act.id}/",
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert act_resp.status_code == status.HTTP_404_NOT_FOUND

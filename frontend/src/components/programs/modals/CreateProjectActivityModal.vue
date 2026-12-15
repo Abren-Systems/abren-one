@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import type { CreateActivityPayload, Project } from "@/types/program";
+import type { CreateProjectActivityPayload, Project } from "@/types/program";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
@@ -14,7 +14,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "close"): void;
-  (e: "create", payload: CreateActivityPayload): void;
+  (e: "create", payload: CreateProjectActivityPayload): void;
 }>();
 
 const projectId = ref("");

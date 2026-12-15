@@ -1,53 +1,57 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { usePrograms } from "@/composables/usePrograms";
-import type { Activity, CreateActivityPayload, UpdateActivityPayload } from "@/types/program";
+import type {
+  CreateProjectActivityPayload,
+  ProjectActivity,
+  UpdateProjectActivityPayload,
+} from "@/types/program";
 import PageShell from "@/components/common/PageShell.vue";
-import ActivitiesTable from "@/components/programs/ActivitiesTable.vue";
-import CreateActivityModal from "@/components/programs/modals/CreateActivityModal.vue";
-import EditActivityModal from "@/components/programs/modals/EditActivityModal.vue";
+import ProjectActivitiesTable from "@/components/programs/ProjectActivitiesTable.vue";
+import CreateProjectActivityModal from "@/components/programs/modals/CreateProjectActivityModal.vue";
+import EditProjectActivityModal from "@/components/programs/modals/EditProjectActivityModal.vue";
 
 const {
   projects,
-  activities,
-  activitiesLoaded,
-  activitiesPagination,
+  projectActivities,
+  projectActivitiesLoaded,
+  projectActivitiesPagination,
   isLoading,
   errorMessage,
   fieldErrors,
   successMessage,
-  createActivity,
-  updateActivity,
+  createProjectActivity,
+  updateProjectActivity,
   clearMessages,
-} = usePrograms("activities");
+} = usePrograms("project_activities");
 
 const showCreateModal = ref(false);
 const showEditModal = ref(false);
-const editingActivity = ref<Activity | null>(null);
+const editingActivity = ref<ProjectActivity | null>(null);
 
 function openCreateModal() {
   clearMessages();
   showCreateModal.value = true;
 }
 
-function openEditModal(act: Activity) {
+function openEditModal(act: ProjectActivity) {
   clearMessages();
   editingActivity.value = act;
   showEditModal.value = true;
 }
 
-async function handleCreate(payload: CreateActivityPayload) {
+async function handleCreate(payload: CreateProjectActivityPayload) {
   try {
-    await createActivity(payload);
+    await createProjectActivity(payload);
     showCreateModal.value = false;
   } catch {
     // Handled in composable
   }
 }
 
-async function handleSaveEdit(id: string, payload: UpdateActivityPayload) {
+async function handleSaveEdit(id: string, payload: UpdateProjectActivityPayload) {
   try {
-    await updateActivity(id, payload);
+    await updateProjectActivity(id, payload);
     showEditModal.value = false;
     editingActivity.value = null;
   } catch {
@@ -63,26 +67,26 @@ async function handleSaveEdit(id: string, payload: UpdateActivityPayload) {
     :error-message="errorMessage"
     :success-message="successMessage"
     :is-loading="isLoading"
-    :is-empty="!activitiesLoaded && activities.length === 0"
+    :is-empty="!projectActivitiesLoaded && projectActivities.length === 0"
     @dismiss-error="clearMessages"
     @dismiss-success="clearMessages"
   >
-    <ActivitiesTable
-      :activities="activities"
+    <ProjectActivitiesTable
+      :project-activities="projectActivities"
       :projects="projects"
-      :page="activitiesPagination.page"
-      :page-size="activitiesPagination.pageSize"
-      :total-items="activitiesPagination.totalItems"
+      :page="projectActivitiesPagination.page"
+      :page-size="projectActivitiesPagination.pageSize"
+      :total-items="projectActivitiesPagination.totalItems"
       :is-loading="isLoading"
-      @update:page="activitiesPagination.setPage"
-      @update:page-size="activitiesPagination.setPageSize"
-      @filters-change="activitiesPagination.setFilters"
-      @initial-filters="activitiesPagination.initFilters"
+      @update:page="projectActivitiesPagination.setPage"
+      @update:page-size="projectActivitiesPagination.setPageSize"
+      @filters-change="projectActivitiesPagination.setFilters"
+      @initial-filters="projectActivitiesPagination.initFilters"
       @open-create-activity="openCreateModal"
       @edit-activity="openEditModal"
     />
 
-    <CreateActivityModal
+    <CreateProjectActivityModal
       :open="showCreateModal"
       :projects="projects"
       :is-loading="isLoading"
@@ -92,7 +96,7 @@ async function handleSaveEdit(id: string, payload: UpdateActivityPayload) {
       @create="handleCreate"
     />
 
-    <EditActivityModal
+    <EditProjectActivityModal
       :open="showEditModal"
       :activity="editingActivity"
       :is-loading="isLoading"

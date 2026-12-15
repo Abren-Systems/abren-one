@@ -80,7 +80,7 @@ describe("ProgramDetailView.vue", () => {
       offset: 0,
       results: [project],
     });
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue({
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue({
       count: 1,
       limit: 500,
       offset: 0,
@@ -125,7 +125,7 @@ describe("ProgramDetailView.vue", () => {
     setOwnerTenant();
     vi.spyOn(programsApi, "getProgram").mockRejectedValue(new Error("Program service unavailable."));
     vi.spyOn(programsApi, "getProjects").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
 
     const wrapper = await mountProgramDetail();
 
@@ -137,7 +137,7 @@ describe("ProgramDetailView.vue", () => {
     setOwnerTenant();
     vi.spyOn(programsApi, "getProgram").mockResolvedValue(program);
     vi.spyOn(programsApi, "getProjects").mockRejectedValue(new Error("Projects unavailable."));
-    vi.spyOn(programsApi, "getActivities").mockRejectedValue(new Error("Activities unavailable."));
+    vi.spyOn(programsApi, "getProjectActivities").mockRejectedValue(new Error("Activities unavailable."));
 
     const wrapper = await mountProgramDetail();
     const projectTab = wrapper.findAll("button").find((button) => button.text().includes("Projects"));

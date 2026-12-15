@@ -50,12 +50,12 @@ from abren_one.modules.organizations.public import (
     create_organization,
 )
 from abren_one.modules.programs.public import (
-    CreateActivityInput,
     CreateProgramInput,
+    CreateProjectActivityInput,
     CreateProjectInput,
-    create_activity,
     create_program,
     create_project,
+    create_project_activity,
 )
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.common.context import ActorType, ExecutionContext
@@ -213,8 +213,8 @@ class TestBeneficiaryCommandsAndQueries:
                 name="Food Kit Distribution",
             )
         )
-        act = create_activity(
-            CreateActivityInput(
+        act = create_project_activity(
+            CreateProjectActivityInput(
                 context=ctx,
                 project_id=proj.project_id,
                 name="Distribution Day 1",

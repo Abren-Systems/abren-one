@@ -1,10 +1,10 @@
 from django.urls import path
 
 from abren_one.modules.programs.interfaces.api.v1.views import (
-    ActivityDetailView,
-    ActivityListCreateView,
     ProgramDetailView,
     ProgramListCreateView,
+    ProjectActivityDetailView,
+    ProjectActivityListCreateView,
     ProjectDetailView,
     ProjectListCreateView,
 )
@@ -16,6 +16,10 @@ urlpatterns = [
     path("<uuid:program_id>/", ProgramDetailView.as_view(), name="program-detail"),
     path("projects/", ProjectListCreateView.as_view(), name="project-list-create"),
     path("projects/<uuid:project_id>/", ProjectDetailView.as_view(), name="project-detail"),
-    path("activities/", ActivityListCreateView.as_view(), name="activity-list-create"),
-    path("activities/<uuid:activity_id>/", ActivityDetailView.as_view(), name="activity-detail"),
+    path("project-activities/", ProjectActivityListCreateView.as_view(), name="project-activity-list-create"),
+    path(
+        "project-activities/<uuid:activity_id>/",
+        ProjectActivityDetailView.as_view(),
+        name="project-activity-detail",
+    ),
 ]

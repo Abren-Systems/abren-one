@@ -105,12 +105,12 @@ from abren_one.modules.procurement.public import (
     submit_purchase_requisition,
 )
 from abren_one.modules.programs.public import (
-    CreateActivityInput,
     CreateProgramInput,
+    CreateProjectActivityInput,
     CreateProjectInput,
-    create_activity,
     create_program,
     create_project,
+    create_project_activity,
 )
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.authorization.roles import Role
@@ -216,8 +216,8 @@ class TestSupplyChainLifecycleWorkflow:
         )
         project_id = proj_res.project_id
 
-        act_res = create_activity(
-            CreateActivityInput(
+        act_res = create_project_activity(
+            CreateProjectActivityInput(
                 context=director_ctx,
                 project_id=project_id,
                 name="Rapid Winterization Kit Distribution",
@@ -708,7 +708,7 @@ class TestSupplyChainLifecycleWorkflow:
         # Programs
         assert "program.created" in action_names
         assert "project.created" in action_names
-        assert "activity.created" in action_names
+        assert "project_activity.created" in action_names
         # Fundraising
         assert "fundraising.donor.created" in action_names
         assert "fundraising.grant.created" in action_names

@@ -38,7 +38,7 @@ const mockProjects = [
   },
 ];
 
-const mockActivities = [
+const mockProjectActivities = [
   {
     id: "act-1",
     organization_id: "org-1",
@@ -56,12 +56,12 @@ describe("usePrograms composable", () => {
     vi.restoreAllMocks();
   });
 
-  it("loads programs, projects, and activities", async () => {
+  it("loads programs, projects, and project activities", async () => {
     vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf(mockPrograms));
     vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf(mockProjects));
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf(mockActivities));
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue(pageOf(mockProjectActivities));
 
-    const { programs, projects, activities, isLoading, errorMessage, loadData } =
+    const { programs, projects, projectActivities, isLoading, errorMessage, loadData } =
       usePrograms();
 
     await loadData();
@@ -70,8 +70,8 @@ describe("usePrograms composable", () => {
     expect(programs.value[0].name).toBe("Health & Nutrition Response");
     expect(projects.value.length).toBe(1);
     expect(projects.value[0].name).toBe("WASH Infrastructure");
-    expect(activities.value.length).toBe(1);
-    expect(activities.value[0].name).toBe("Borehole Drilling");
+    expect(projectActivities.value.length).toBe(1);
+    expect(projectActivities.value[0].name).toBe("Borehole Drilling");
     expect(isLoading.value).toBe(false);
     expect(errorMessage.value).toBeNull();
   });
@@ -82,7 +82,7 @@ describe("usePrograms composable", () => {
       .mockResolvedValue({ program_id: "prog-new" });
     vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([]));
     vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf([]));
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue(pageOf([]));
 
     const { createProgram, successMessage } = usePrograms();
 
@@ -108,7 +108,7 @@ describe("usePrograms composable", () => {
       .mockResolvedValue({ project_id: "proj-new" });
     vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([]));
     vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf([]));
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue(pageOf([]));
 
     const { createProject, successMessage } = usePrograms();
 
@@ -122,17 +122,17 @@ describe("usePrograms composable", () => {
     expect(successMessage.value).toBe('Project "WASH Infrastructure" created successfully.');
   });
 
-  it("creates activity and refreshes state", async () => {
+  it("creates project activity and refreshes state", async () => {
     const createSpy = vi
-      .spyOn(programsApi, "createActivity")
+      .spyOn(programsApi, "createProjectActivity")
       .mockResolvedValue({ activity_id: "act-new" });
     vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([]));
     vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf([]));
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue(pageOf([]));
 
-    const { createActivity, successMessage } = usePrograms();
+    const { createProjectActivity, successMessage } = usePrograms();
 
-    await createActivity({
+    await createProjectActivity({
       project_id: "proj-1",
       name: "Borehole Drilling",
     });
@@ -177,7 +177,7 @@ describe("usePrograms composable", () => {
     expect(spy).toHaveBeenLastCalledWith({ search: "health", limit: 25, offset: 0 });
   });
 
-  it("updates program, project, and activity records", async () => {
+  it("updates program, project, and project activity records", async () => {
     const progSpy = vi
       .spyOn(programsApi, "updateProgram")
       .mockResolvedValue({ program_id: "prog-1", status: "active" });
@@ -185,13 +185,13 @@ describe("usePrograms composable", () => {
       .spyOn(programsApi, "updateProject")
       .mockResolvedValue({ project_id: "proj-1", status: "in_progress" });
     const actSpy = vi
-      .spyOn(programsApi, "updateActivity")
+      .spyOn(programsApi, "updateProjectActivity")
       .mockResolvedValue({ activity_id: "act-1", status: "completed" });
     vi.spyOn(programsApi, "getPrograms").mockResolvedValue(pageOf([]));
     vi.spyOn(programsApi, "getProjects").mockResolvedValue(pageOf([]));
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue(pageOf([]));
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue(pageOf([]));
 
-    const { updateProgram, updateProject, updateActivity, successMessage } = usePrograms();
+    const { updateProgram, updateProject, updateProjectActivity, successMessage } = usePrograms();
 
     await updateProgram("prog-1", { name: "WASH II", status: "active" });
     expect(progSpy).toHaveBeenCalledWith("prog-1", { name: "WASH II", status: "active" });
@@ -201,7 +201,7 @@ describe("usePrograms composable", () => {
     expect(projSpy).toHaveBeenCalledWith("proj-1", { name: "Wells II", status: "in_progress" });
     expect(successMessage.value).toBe("Project updated successfully.");
 
-    await updateActivity("act-1", { status: "completed" });
+    await updateProjectActivity("act-1", { status: "completed" });
     expect(actSpy).toHaveBeenCalledWith("act-1", { status: "completed" });
     expect(successMessage.value).toBe("Activity updated successfully.");
   });

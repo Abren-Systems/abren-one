@@ -15,7 +15,7 @@
 | Module | Responsibility | Owns |
 |--------|---------------|------|
 | `organizations` | Organization, Branch, Department, Membership | Organizational structure and lifecycle |
-| `programs` | Program, Project, Activity | Program structure and delivery |
+| `programs` | Program, Project, ProjectActivity | Program structure and delivery |
 | `fundraising` | Donor, Grant, Donation | Funding streams, donors, and contributions |
 | `beneficiaries` | Beneficiary, ServiceDelivery | Beneficiary profiles and service delivery tracking |
 | `finance` | Chart of Accounts, General Ledger, Double-Entry Journal | Ledger accounts, journal entries, balanced financial postings |

@@ -2,8 +2,8 @@ import { ref, watch, onMounted, getCurrentInstance } from "vue";
 import { parseApiError } from "@/api/client";
 import {
   programsApi,
-  type ListActivitiesParams,
   type ListProgramsParams,
+  type ListProjectActivitiesParams,
   type ListProjectsParams,
 } from "@/api/modules/programs";
 import { usePaginatedList } from "@/composables/useServerPagination";
@@ -11,18 +11,18 @@ import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
 import type {
-  Activity,
-  CreateActivityPayload,
   CreateProgramPayload,
+  CreateProjectActivityPayload,
   CreateProjectPayload,
   Program,
   Project,
-  UpdateActivityPayload,
+  ProjectActivity,
   UpdateProgramPayload,
+  UpdateProjectActivityPayload,
   UpdateProjectPayload,
 } from "@/types/program";
 
-export type ProgramsScope = "all" | "programs" | "projects" | "activities";
+export type ProgramsScope = "all" | "programs" | "projects" | "project_activities";
 
 export function usePrograms(scope: ProgramsScope = "all") {
   const tenantStore = useTenantStore();
@@ -63,8 +63,8 @@ export function usePrograms(scope: ProgramsScope = "all") {
     (params) => programsApi.getProjects(params),
     pageHooks
   );
-  const activityList = usePaginatedList<Activity, ListActivitiesParams>(
-    (params) => programsApi.getActivities(params),
+  const projectActivityList = usePaginatedList<ProjectActivity, ListProjectActivitiesParams>(
+    (params) => programsApi.getProjectActivities(params),
     pageHooks
   );
 
@@ -77,8 +77,8 @@ export function usePrograms(scope: ProgramsScope = "all") {
     const needProgramTable = scope === "all" || scope === "programs";
     const needProgramLookups = scope === "projects";
     const needProjectTable = scope === "all" || scope === "projects";
-    const needProjectLookups = scope === "activities";
-    const needActivities = scope === "all" || scope === "activities";
+    const needProjectLookups = scope === "project_activities";
+    const needActivities = scope === "all" || scope === "project_activities";
 
     try {
       const [progLookupRes, projLookupRes] = await Promise.all([
@@ -100,7 +100,7 @@ export function usePrograms(scope: ProgramsScope = "all") {
           : Promise.resolve(null),
         needProgramTable ? programList.load(true) : Promise.resolve(),
         needProjectTable ? projectList.load(true) : Promise.resolve(),
-        needActivities ? activityList.load(true) : Promise.resolve(),
+        needActivities ? projectActivityList.load(true) : Promise.resolve(),
       ]);
       if (progLookupRes !== null) programLookups.value = progLookupRes;
       if (projLookupRes !== null) projectLookups.value = projLookupRes;
@@ -189,17 +189,17 @@ export function usePrograms(scope: ProgramsScope = "all") {
     );
   }
 
-  function createActivity(payload: CreateActivityPayload) {
+  function createProjectActivity(payload: CreateProjectActivityPayload) {
     return runMutation(
-      () => programsApi.createActivity(payload),
+      () => programsApi.createProjectActivity(payload),
       `Activity "${payload.name}" created successfully.`,
       "Failed to create activity."
     );
   }
 
-  function updateActivity(id: string, payload: UpdateActivityPayload) {
+  function updateProjectActivity(id: string, payload: UpdateProjectActivityPayload) {
     return runMutation(
-      () => programsApi.updateActivity(id, payload),
+      () => programsApi.updateProjectActivity(id, payload),
       "Activity updated successfully.",
       "Failed to update activity."
     );
@@ -216,7 +216,7 @@ export function usePrograms(scope: ProgramsScope = "all") {
     () => {
       programList.resetPage();
       projectList.resetPage();
-      activityList.resetPage();
+      projectActivityList.resetPage();
       void loadData();
     }
   );
@@ -231,12 +231,12 @@ export function usePrograms(scope: ProgramsScope = "all") {
     programs: scope === "projects" ? programLookups : programList.items,
     programsLoaded: programList.hasLoaded,
     programsPagination: programList.pagination,
-    projects: scope === "activities" ? projectLookups : projectList.items,
+    projects: scope === "project_activities" ? projectLookups : projectList.items,
     projectsLoaded: projectList.hasLoaded,
     projectsPagination: projectList.pagination,
-    activities: activityList.items,
-    activitiesLoaded: activityList.hasLoaded,
-    activitiesPagination: activityList.pagination,
+    projectActivities: projectActivityList.items,
+    projectActivitiesLoaded: projectActivityList.hasLoaded,
+    projectActivitiesPagination: projectActivityList.pagination,
     isLoading,
     errorMessage,
     fieldErrors,
@@ -246,8 +246,8 @@ export function usePrograms(scope: ProgramsScope = "all") {
     updateProgram,
     createProject,
     updateProject,
-    createActivity,
-    updateActivity,
+    createProjectActivity,
+    updateProjectActivity,
     clearMessages,
   };
 }

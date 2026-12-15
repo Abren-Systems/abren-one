@@ -7,12 +7,6 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from abren_one.modules.programs.application.commands.create_activity import (
-    CreateActivityInput,
-)
-from abren_one.modules.programs.application.commands.create_activity import (
-    execute as create_activity,
-)
 from abren_one.modules.programs.application.commands.create_program import (
     CreateProgramInput,
 )
@@ -25,11 +19,11 @@ from abren_one.modules.programs.application.commands.create_project import (
 from abren_one.modules.programs.application.commands.create_project import (
     execute as create_project,
 )
-from abren_one.modules.programs.application.commands.update_activity import (
-    UpdateActivityInput,
+from abren_one.modules.programs.application.commands.create_project_activity import (
+    CreateProjectActivityInput,
 )
-from abren_one.modules.programs.application.commands.update_activity import (
-    execute as update_activity,
+from abren_one.modules.programs.application.commands.create_project_activity import (
+    execute as create_project_activity,
 )
 from abren_one.modules.programs.application.commands.update_program import (
     UpdateProgramInput,
@@ -43,8 +37,11 @@ from abren_one.modules.programs.application.commands.update_project import (
 from abren_one.modules.programs.application.commands.update_project import (
     execute as update_project,
 )
-from abren_one.modules.programs.application.queries.get_activity import (
-    execute as get_activity,
+from abren_one.modules.programs.application.commands.update_project_activity import (
+    UpdateProjectActivityInput,
+)
+from abren_one.modules.programs.application.commands.update_project_activity import (
+    execute as update_project_activity,
 )
 from abren_one.modules.programs.application.queries.get_program import (
     execute as get_program,
@@ -52,30 +49,33 @@ from abren_one.modules.programs.application.queries.get_program import (
 from abren_one.modules.programs.application.queries.get_project import (
     execute as get_project,
 )
-from abren_one.modules.programs.application.queries.list_activities import (
-    execute_paginated as list_activities,
+from abren_one.modules.programs.application.queries.get_project_activity import (
+    execute as get_project_activity,
 )
 from abren_one.modules.programs.application.queries.list_programs import (
     execute_paginated as list_programs,
+)
+from abren_one.modules.programs.application.queries.list_project_activities import (
+    execute_paginated as list_project_activities,
 )
 from abren_one.modules.programs.application.queries.list_projects import (
     execute_paginated as list_projects,
 )
 from abren_one.modules.programs.interfaces.api.v1.serializers import (
-    ActivityDetailResponseSerializer,
-    ActivityListQuerySerializer,
-    CreateActivityRequestSerializer,
     CreateProgramRequestSerializer,
+    CreateProjectActivityRequestSerializer,
     CreateProjectRequestSerializer,
-    PaginatedActivitySummaryResponseSerializer,
     PaginatedProgramSummaryResponseSerializer,
+    PaginatedProjectActivitySummaryResponseSerializer,
     PaginatedProjectSummaryResponseSerializer,
     ProgramDetailResponseSerializer,
     ProgramListQuerySerializer,
+    ProjectActivityDetailResponseSerializer,
+    ProjectActivityListQuerySerializer,
     ProjectDetailResponseSerializer,
     ProjectListQuerySerializer,
-    UpdateActivityRequestSerializer,
     UpdateProgramRequestSerializer,
+    UpdateProjectActivityRequestSerializer,
     UpdateProjectRequestSerializer,
 )
 from abren_one.platform.authorization.permissions import require_permission
@@ -306,7 +306,7 @@ class ProjectDetailView(APIView):
         return Response({"project_id": str(result.project_id), "status": result.status})
 
 
-class ActivityListCreateView(APIView):
+class ProjectActivityListCreateView(APIView):
     """List and create activities for the active organization."""
 
     def get_permissions(self):
@@ -324,12 +324,12 @@ class ActivityListCreateView(APIView):
 
     @extend_schema(
         tags=["Programs"],
-        parameters=[ActivityListQuerySerializer],
-        responses={200: PaginatedActivitySummaryResponseSerializer},
+        parameters=[ProjectActivityListQuerySerializer],
+        responses={200: PaginatedProjectActivitySummaryResponseSerializer},
     )
     def get(self, request: Request) -> Response:
-        query = parse_query_params(ActivityListQuerySerializer, request)
-        activities = list_activities(
+        query = parse_query_params(ProjectActivityListQuerySerializer, request)
+        activities = list_project_activities(
             organization_id=get_org_context(request).organization_id,
             program_id=query["program_id"],
             project_id=query["project_id"],
@@ -338,20 +338,22 @@ class ActivityListCreateView(APIView):
             limit=query["limit"],
             offset=query["offset"],
         )
-        return Response(PaginatedActivitySummaryResponseSerializer(activities).data)
+        return Response(PaginatedProjectActivitySummaryResponseSerializer(activities).data)
 
     @extend_schema(
         tags=["Programs"],
-        request=CreateActivityRequestSerializer,
-        responses={201: inline_serializer("CreateActivityResponse", fields={"activity_id": serializers.UUIDField()})},
+        request=CreateProjectActivityRequestSerializer,
+        responses={
+            201: inline_serializer("CreateProjectActivityResponse", fields={"activity_id": serializers.UUIDField()})
+        },
     )
     def post(self, request: Request) -> Response:
-        serializer = CreateActivityRequestSerializer(data=request.data)
+        serializer = CreateProjectActivityRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         context = build_execution_context(request)
-        result = create_activity(
-            CreateActivityInput(
+        result = create_project_activity(
+            CreateProjectActivityInput(
                 context=context,
                 project_id=serializer.validated_data["project_id"],
                 name=serializer.validated_data["name"],
@@ -361,7 +363,7 @@ class ActivityListCreateView(APIView):
         return Response({"activity_id": str(result.activity_id)}, status=status.HTTP_201_CREATED)
 
 
-class ActivityDetailView(APIView):
+class ProjectActivityDetailView(APIView):
     """Retrieve or update details for a specific activity."""
 
     def get_permissions(self):
@@ -379,32 +381,32 @@ class ActivityDetailView(APIView):
 
     @extend_schema(
         tags=["Programs"],
-        responses={200: ActivityDetailResponseSerializer},
+        responses={200: ProjectActivityDetailResponseSerializer},
     )
     def get(self, request: Request, activity_id: uuid.UUID) -> Response:
-        activity = get_activity(
+        activity = get_project_activity(
             organization_id=get_org_context(request).organization_id,
             activity_id=activity_id,
         )
-        return Response(ActivityDetailResponseSerializer(activity).data)
+        return Response(ProjectActivityDetailResponseSerializer(activity).data)
 
     @extend_schema(
         tags=["Programs"],
-        request=UpdateActivityRequestSerializer,
+        request=UpdateProjectActivityRequestSerializer,
         responses={
             200: inline_serializer(
-                "UpdateActivityResponse",
+                "UpdateProjectActivityResponse",
                 fields={"activity_id": serializers.UUIDField(), "status": serializers.CharField()},
             )
         },
     )
     def patch(self, request: Request, activity_id: uuid.UUID) -> Response:
-        serializer = UpdateActivityRequestSerializer(data=request.data)
+        serializer = UpdateProjectActivityRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         context = build_execution_context(request)
-        result = update_activity(
-            UpdateActivityInput(
+        result = update_project_activity(
+            UpdateProjectActivityInput(
                 context=context,
                 activity_id=activity_id,
                 name=serializer.validated_data.get("name"),

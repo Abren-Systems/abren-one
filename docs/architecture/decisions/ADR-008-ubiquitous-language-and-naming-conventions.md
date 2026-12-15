@@ -6,10 +6,11 @@ Proposed
 
 > This ADR establishes the convention and the canonical names. The canonical
 > names are agreed here first; renames then land as bounded slices. The
-> **finance** renames (`Account` → `GLAccount`, `AccountType` → `GLAccountType`)
-> and the **inventory** enum renames (`TransactionType` → `StockTransactionType`,
-> `TransactionStatus` → `StockTransactionStatus`) are **applied**. The remaining
-> map entries (`programs`) are not yet applied.
+> **finance** renames (`Account` → `GLAccount`, `AccountType` → `GLAccountType`),
+> the **inventory** enum renames (`TransactionType` → `StockTransactionType`,
+> `TransactionStatus` → `StockTransactionStatus`), and the **programs** renames
+> (`Activity` → `ProjectActivity`, `ActivityStatus` → `ProjectActivityStatus`)
+> are all **applied**.
 
 ## Context
 
@@ -107,8 +108,8 @@ Entities renamed to (or slated for) a domain-qualified term:
 | finance | `AccountType` | `GLAccountType` | Applied | Qualifies like its subject (rule 6). |
 | inventory | `TransactionType` | `StockTransactionType` | Applied | Its subject `StockTransaction` is already qualified, so the enum inherits the qualifier (rules 5–6); "Transaction" alone clashes with financial transactions. |
 | inventory | `TransactionStatus` | `StockTransactionStatus` | Applied | Inherits the qualifier from `StockTransaction` (rules 5–6). |
-| programs | `Activity` | `ProjectActivity` | Pending | It is a task *within a project*; disambiguates from activity logs (rule 2). |
-| programs | `ActivityStatus` | `ProjectActivityStatus` | Pending | Qualifies like its subject (rule 6). |
+| programs | `Activity` | `ProjectActivity` | Applied | It is a task *within a project*; disambiguates from activity logs (rule 2). |
+| programs | `ActivityStatus` | `ProjectActivityStatus` | Applied | Qualifies like its subject (rule 6). |
 
 Entities reviewed and intentionally **kept** (already domain-qualified, or
 retained because rule 2's test fails — no genuine clash or no honest
@@ -155,10 +156,8 @@ it leaves the actual ambiguity in the code — the thing this ADR exists to fix.
 
 ### Negative / Deferred
 
-- The **finance** and **inventory** renames are applied. The remaining map
-  entry (`programs`) is **not yet applied**; until it is, code and this ADR
-  deliberately disagree, and the map is the source of truth for the target
-  state.
+- The **finance**, **inventory**, and **programs** renames are applied; every
+  naming-map entry now matches the code.
 - Renaming touches API contracts (URLs, serialized fields, `openapi.d.ts`) and
   the frontend, so each rename must land as its own coordinated slice with the
   API types regenerated. Django model/table renames require migrations.

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import type { Activity, UpdateActivityPayload } from "@/types/program";
+import type { ProjectActivity, UpdateProjectActivityPayload } from "@/types/program";
 import ModalDialog from "@/components/common/ModalDialog.vue";
 import FormFieldError from "@/components/common/FormFieldError.vue";
 
 const props = defineProps<{
   open: boolean;
-  activity: Activity | null;
+  activity: ProjectActivity | null;
   isLoading?: boolean;
   errorMessage?: string | null;
   fieldErrors?: Record<string, string>;
@@ -14,14 +14,14 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "close"): void;
-  (e: "save", id: string, payload: UpdateActivityPayload): void;
+  (e: "save", id: string, payload: UpdateProjectActivityPayload): void;
 }>();
 
 const name = ref("");
 const status = ref<"pending" | "in_progress" | "completed" | "blocked">("pending");
 const dueDate = ref("");
 
-function syncFromActivity(act: Activity | null) {
+function syncFromActivity(act: ProjectActivity | null) {
   if (!act) return;
   name.value = act.name || "";
   status.value = (act.status as typeof status.value) || "pending";

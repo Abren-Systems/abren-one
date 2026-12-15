@@ -15,7 +15,7 @@ class ProjectListQuerySerializer(SearchPaginationQuerySerializer):
     status = serializers.CharField(required=False, allow_blank=False, default=None)
 
 
-class ActivityListQuerySerializer(SearchPaginationQuerySerializer):
+class ProjectActivityListQuerySerializer(SearchPaginationQuerySerializer):
     program_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     project_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     status = serializers.CharField(required=False, allow_blank=False, default=None)
@@ -97,16 +97,16 @@ class ProjectDetailResponseSerializer(serializers.Serializer):
     budget_currency = serializers.CharField()
 
 
-# --- Activities ---
+# --- Project Activities ---
 
 
-class CreateActivityRequestSerializer(serializers.Serializer):
+class CreateProjectActivityRequestSerializer(serializers.Serializer):
     project_id = serializers.UUIDField()
     name = serializers.CharField(max_length=255)
     due_date = serializers.DateField(required=False, allow_null=True, default=None)
 
 
-class UpdateActivityRequestSerializer(serializers.Serializer):
+class UpdateProjectActivityRequestSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255, required=False)
     status = serializers.ChoiceField(
         choices=["pending", "in_progress", "completed", "blocked"],
@@ -115,7 +115,7 @@ class UpdateActivityRequestSerializer(serializers.Serializer):
     due_date = serializers.DateField(required=False, allow_null=True)
 
 
-class ActivitySummaryResponseSerializer(serializers.Serializer):
+class ProjectActivitySummaryResponseSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     organization_id = serializers.UUIDField()
     project_id = serializers.UUIDField()
@@ -124,7 +124,7 @@ class ActivitySummaryResponseSerializer(serializers.Serializer):
     due_date = serializers.DateField(allow_null=True, required=False)
 
 
-class ActivityDetailResponseSerializer(serializers.Serializer):
+class ProjectActivityDetailResponseSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     organization_id = serializers.UUIDField()
     project_id = serializers.UUIDField()
@@ -135,4 +135,4 @@ class ActivityDetailResponseSerializer(serializers.Serializer):
 
 PaginatedProgramSummaryResponseSerializer = make_paginated_serializer(ProgramSummaryResponseSerializer)
 PaginatedProjectSummaryResponseSerializer = make_paginated_serializer(ProjectSummaryResponseSerializer)
-PaginatedActivitySummaryResponseSerializer = make_paginated_serializer(ActivitySummaryResponseSerializer)
+PaginatedProjectActivitySummaryResponseSerializer = make_paginated_serializer(ProjectActivitySummaryResponseSerializer)

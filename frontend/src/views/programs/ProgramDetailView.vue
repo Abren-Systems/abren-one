@@ -6,7 +6,7 @@ import { parseApiError } from "@/api/client";
 import { programsApi } from "@/api/modules/programs";
 import { usePermissions } from "@/composables/usePermissions";
 import { useToastStore } from "@/stores/toast";
-import type { Activity, Program, Project, UpdateProgramPayload } from "@/types/program";
+import type { Program, Project, ProjectActivity, UpdateProgramPayload } from "@/types/program";
 import PageShell from "@/components/common/PageShell.vue";
 import DetailTabs, { type DetailTabItem } from "@/components/common/DetailTabs.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -20,7 +20,7 @@ const programId = computed(() => String(route.params.id || ""));
 
 const program = ref<Program | null>(null);
 const projects = ref<Project[]>([]);
-const activities = ref<Activity[]>([]);
+const activities = ref<ProjectActivity[]>([]);
 const activeTab = ref("overview");
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
@@ -47,7 +47,7 @@ async function loadProgramDetail() {
     const [progRes, projPage, actPage] = await Promise.all([
       programsApi.getProgram(programId.value),
       programsApi.getProjects({ program_id: programId.value, limit: 500 }).catch(() => null),
-      programsApi.getActivities({ program_id: programId.value, limit: 500 }).catch(() => null),
+      programsApi.getProjectActivities({ program_id: programId.value, limit: 500 }).catch(() => null),
     ]);
     program.value = progRes;
     projects.value = Array.isArray(projPage?.results) ? projPage.results : [];

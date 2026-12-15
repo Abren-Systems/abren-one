@@ -3,13 +3,6 @@
 Other modules must import ONLY from this file.
 """
 
-from abren_one.modules.programs.application.commands.create_activity import (
-    CreateActivityInput,
-    CreateActivityResult,
-)
-from abren_one.modules.programs.application.commands.create_activity import (
-    execute as create_activity,
-)
 from abren_one.modules.programs.application.commands.create_program import (
     CreateProgramInput,
     CreateProgramResult,
@@ -24,12 +17,12 @@ from abren_one.modules.programs.application.commands.create_project import (
 from abren_one.modules.programs.application.commands.create_project import (
     execute as create_project,
 )
-from abren_one.modules.programs.application.commands.update_activity import (
-    UpdateActivityInput,
-    UpdateActivityResult,
+from abren_one.modules.programs.application.commands.create_project_activity import (
+    CreateProjectActivityInput,
+    CreateProjectActivityResult,
 )
-from abren_one.modules.programs.application.commands.update_activity import (
-    execute as update_activity,
+from abren_one.modules.programs.application.commands.create_project_activity import (
+    execute as create_project_activity,
 )
 from abren_one.modules.programs.application.commands.update_program import (
     UpdateProgramInput,
@@ -45,20 +38,21 @@ from abren_one.modules.programs.application.commands.update_project import (
 from abren_one.modules.programs.application.commands.update_project import (
     execute as update_project,
 )
+from abren_one.modules.programs.application.commands.update_project_activity import (
+    UpdateProjectActivityInput,
+    UpdateProjectActivityResult,
+)
+from abren_one.modules.programs.application.commands.update_project_activity import (
+    execute as update_project_activity,
+)
 from abren_one.modules.programs.application.exceptions import (
-    ActivityNotFoundError,
-    InvalidActivityTransitionError,
     InvalidProgramTransitionError,
+    InvalidProjectActivityTransitionError,
     InvalidProjectTransitionError,
     ProgramError,
     ProgramNotFoundError,
+    ProjectActivityNotFoundError,
     ProjectNotFoundError,
-)
-from abren_one.modules.programs.application.queries.get_activity import (
-    GetActivityResult,
-)
-from abren_one.modules.programs.application.queries.get_activity import (
-    execute as get_activity,
 )
 from abren_one.modules.programs.application.queries.get_program import (
     GetProgramResult,
@@ -72,17 +66,23 @@ from abren_one.modules.programs.application.queries.get_project import (
 from abren_one.modules.programs.application.queries.get_project import (
     execute as get_project,
 )
-from abren_one.modules.programs.application.queries.list_activities import (
-    ActivitySummaryResult,
+from abren_one.modules.programs.application.queries.get_project_activity import (
+    GetProjectActivityResult,
 )
-from abren_one.modules.programs.application.queries.list_activities import (
-    execute as list_activities,
+from abren_one.modules.programs.application.queries.get_project_activity import (
+    execute as get_project_activity,
 )
 from abren_one.modules.programs.application.queries.list_programs import (
     ProgramSummaryResult,
 )
 from abren_one.modules.programs.application.queries.list_programs import (
     execute as list_programs,
+)
+from abren_one.modules.programs.application.queries.list_project_activities import (
+    ProjectActivitySummaryResult,
+)
+from abren_one.modules.programs.application.queries.list_project_activities import (
+    execute as list_project_activities,
 )
 from abren_one.modules.programs.application.queries.list_projects import (
     ProjectSummaryResult,
@@ -92,41 +92,41 @@ from abren_one.modules.programs.application.queries.list_projects import (
 )
 
 __all__ = [
-    "ActivityNotFoundError",
-    "ActivitySummaryResult",
-    "CreateActivityInput",
-    "CreateActivityResult",
     "CreateProgramInput",
     "CreateProgramResult",
+    "CreateProjectActivityInput",
+    "CreateProjectActivityResult",
     "CreateProjectInput",
     "CreateProjectResult",
-    "GetActivityResult",
     "GetProgramResult",
+    "GetProjectActivityResult",
     "GetProjectResult",
-    "InvalidActivityTransitionError",
     "InvalidProgramTransitionError",
+    "InvalidProjectActivityTransitionError",
     "InvalidProjectTransitionError",
     "ProgramError",
     "ProgramNotFoundError",
     "ProgramSummaryResult",
+    "ProjectActivityNotFoundError",
+    "ProjectActivitySummaryResult",
     "ProjectNotFoundError",
     "ProjectSummaryResult",
-    "UpdateActivityInput",
-    "UpdateActivityResult",
     "UpdateProgramInput",
     "UpdateProgramResult",
+    "UpdateProjectActivityInput",
+    "UpdateProjectActivityResult",
     "UpdateProjectInput",
     "UpdateProjectResult",
-    "create_activity",
     "create_program",
     "create_project",
-    "get_activity",
+    "create_project_activity",
     "get_program",
     "get_project",
-    "list_activities",
+    "get_project_activity",
     "list_programs",
+    "list_project_activities",
     "list_projects",
-    "update_activity",
     "update_program",
     "update_project",
+    "update_project_activity",
 ]

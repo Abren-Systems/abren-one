@@ -9,17 +9,17 @@ from abren_one.modules.programs.domain.exceptions import (
     ProjectNotFoundError,
 )
 from abren_one.modules.programs.domain.value_objects import (
-    ActivityStatus,
+    ProjectActivityStatus,
     ProjectStatus,
 )
-from abren_one.modules.programs.models import Activity, Project
+from abren_one.modules.programs.models import Project, ProjectActivity
 from abren_one.platform.audit.service import record_audit_event
 from abren_one.platform.authorization import check_permission
 from abren_one.platform.common.context import ExecutionContext
 
 
 @dataclass(frozen=True)
-class CreateActivityInput:
+class CreateProjectActivityInput:
     context: ExecutionContext
     project_id: UUID
     name: str
@@ -27,12 +27,12 @@ class CreateActivityInput:
 
 
 @dataclass(frozen=True)
-class CreateActivityResult:
+class CreateProjectActivityResult:
     activity_id: UUID
 
 
 @transaction.atomic
-def execute(data: CreateActivityInput) -> CreateActivityResult:
+def execute(data: CreateProjectActivityInput) -> CreateProjectActivityResult:
     """Create a new activity within a project and active organization (§6.2)."""
     check_permission(data.context, "activities:manage")
 
@@ -50,11 +50,11 @@ def execute(data: CreateActivityInput) -> CreateActivityResult:
     if project.status == ProjectStatus.COMPLETED.value:
         raise ProgramError("Cannot create activities under a completed project.")
 
-    activity = Activity.objects.create(
+    activity = ProjectActivity.objects.create(
         organization_id=data.context.organization_id,
         project=project,
         name=data.name,
-        status=ActivityStatus.PENDING.value,
+        status=ProjectActivityStatus.PENDING.value,
         due_date=data.due_date,
     )
 
@@ -62,12 +62,12 @@ def execute(data: CreateActivityInput) -> CreateActivityResult:
         actor_type=data.context.actor_type.value,
         actor_id=data.context.actor_id,
         organization_id=data.context.organization_id,
-        action="activity.created",
-        target_type="programs.Activity",
+        action="project_activity.created",
+        target_type="programs.ProjectActivity",
         target_id=activity.id,
         correlation_id=data.context.correlation_id,
         outcome="success",
         metadata={"name": activity.name, "project_id": str(project.id)},
     )
 
-    return CreateActivityResult(activity_id=activity.id)
+    return CreateProjectActivityResult(activity_id=activity.id)

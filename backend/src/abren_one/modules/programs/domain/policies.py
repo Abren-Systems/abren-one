@@ -7,8 +7,8 @@ Independent of ORM, database, and transport layers (§2.2).
 from __future__ import annotations
 
 from abren_one.modules.programs.domain.value_objects import (
-    ActivityStatus,
     ProgramStatus,
+    ProjectActivityStatus,
     ProjectStatus,
 )
 
@@ -28,12 +28,12 @@ _VALID_PROJECT_TRANSITIONS: dict[ProjectStatus, set[ProjectStatus]] = {
     ProjectStatus.COMPLETED: set(),  # Terminal state
 }
 
-# Valid status transitions for activities
-_VALID_ACTIVITY_TRANSITIONS: dict[ActivityStatus, set[ActivityStatus]] = {
-    ActivityStatus.PENDING: {ActivityStatus.IN_PROGRESS, ActivityStatus.BLOCKED},
-    ActivityStatus.IN_PROGRESS: {ActivityStatus.COMPLETED, ActivityStatus.BLOCKED},
-    ActivityStatus.BLOCKED: {ActivityStatus.IN_PROGRESS, ActivityStatus.PENDING},
-    ActivityStatus.COMPLETED: set(),  # Terminal state
+# Valid status transitions for project activities
+_VALID_PROJECT_ACTIVITY_TRANSITIONS: dict[ProjectActivityStatus, set[ProjectActivityStatus]] = {
+    ProjectActivityStatus.PENDING: {ProjectActivityStatus.IN_PROGRESS, ProjectActivityStatus.BLOCKED},
+    ProjectActivityStatus.IN_PROGRESS: {ProjectActivityStatus.COMPLETED, ProjectActivityStatus.BLOCKED},
+    ProjectActivityStatus.BLOCKED: {ProjectActivityStatus.IN_PROGRESS, ProjectActivityStatus.PENDING},
+    ProjectActivityStatus.COMPLETED: set(),  # Terminal state
 }
 
 
@@ -51,8 +51,10 @@ def can_transition_project_status(current: ProjectStatus, target: ProjectStatus)
     return target in _VALID_PROJECT_TRANSITIONS.get(current, set())
 
 
-def can_transition_activity_status(current: ActivityStatus, target: ActivityStatus) -> bool:
+def can_transition_project_activity_status(
+    current: ProjectActivityStatus, target: ProjectActivityStatus
+) -> bool:
     """Return True if the activity status transition is allowed."""
     if current == target:
         return True
-    return target in _VALID_ACTIVITY_TRANSITIONS.get(current, set())
+    return target in _VALID_PROJECT_ACTIVITY_TRANSITIONS.get(current, set())

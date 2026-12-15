@@ -15,7 +15,7 @@ class ProjectStatus(StrEnum):
     ON_HOLD = "on_hold"
 
 
-class ActivityStatus(StrEnum):
+class ProjectActivityStatus(StrEnum):
     PENDING = "pending"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"

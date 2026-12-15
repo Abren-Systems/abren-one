@@ -616,7 +616,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     }
 
     // Activities
-    if (path.includes("/programs/activities/")) {
+    if (path.includes("/programs/project-activities/")) {
       if (method === "POST") {
         const a = route.request().postDataJSON();
         const newAct = {

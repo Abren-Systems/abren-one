@@ -20,10 +20,10 @@ from abren_one.modules.beneficiaries.domain.value_objects import (
 )
 from abren_one.modules.beneficiaries.models import Beneficiary, ServiceDelivery
 from abren_one.modules.programs.public import (
-    ActivityNotFoundError,
     ProgramNotFoundError,
-    get_activity,
+    ProjectActivityNotFoundError,
     get_program,
+    get_project_activity,
 )
 from abren_one.platform.audit.service import record_audit_event
 from abren_one.platform.authorization import check_permission
@@ -106,11 +106,11 @@ def execute(data: RecordServiceDeliveryInput) -> RecordServiceDeliveryResult:
 
     if data.activity_id is not None:
         try:
-            get_activity(
+            get_project_activity(
                 organization_id=data.context.organization_id,
                 activity_id=data.activity_id,
             )
-        except ActivityNotFoundError as exc:
+        except ProjectActivityNotFoundError as exc:
             raise BeneficiaryError(f"Activity {data.activity_id} not found in this organization.") from exc
 
     delivery = ServiceDelivery.objects.create(

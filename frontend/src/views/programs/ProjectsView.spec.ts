@@ -60,7 +60,7 @@ describe("ProjectsView.vue", () => {
       offset: 0,
       results: [project],
     });
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
   }
 
   it("loads and renders projects", async () => {

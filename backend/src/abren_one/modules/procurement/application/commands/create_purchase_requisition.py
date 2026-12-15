@@ -11,7 +11,7 @@ from abren_one.modules.procurement.application.number_generation import (
 from abren_one.modules.procurement.domain.exceptions import ProcurementError
 from abren_one.modules.procurement.domain.value_objects import AuthorizationStatus
 from abren_one.modules.procurement.models import PurchaseRequisition, RequisitionItem
-from abren_one.modules.programs.public import get_activity, get_program
+from abren_one.modules.programs.public import get_program, get_project_activity
 from abren_one.platform.audit.service import record_audit_event
 from abren_one.platform.authorization import check_permission
 from abren_one.platform.common.context import ExecutionContext
@@ -93,7 +93,7 @@ def execute(data: CreatePurchaseRequisitionInput) -> CreatePurchaseRequisitionRe
                 raise ProcurementError("Referenced program does not belong to this organization.")
 
         if item_input.activity_id is not None:
-            act = get_activity(organization_id=org.id, activity_id=item_input.activity_id)
+            act = get_project_activity(organization_id=org.id, activity_id=item_input.activity_id)
             if act.organization_id != org.id:
                 raise ProcurementError("Referenced activity does not belong to this organization.")
 

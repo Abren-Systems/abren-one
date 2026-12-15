@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import ActivitiesView from "./ActivitiesView.vue";
-import ActivitiesTable from "@/components/programs/ActivitiesTable.vue";
-import CreateActivityModal from "@/components/programs/modals/CreateActivityModal.vue";
-import EditActivityModal from "@/components/programs/modals/EditActivityModal.vue";
+import ProjectActivitiesView from "./ProjectActivitiesView.vue";
+import ProjectActivitiesTable from "@/components/programs/ProjectActivitiesTable.vue";
+import CreateProjectActivityModal from "@/components/programs/modals/CreateProjectActivityModal.vue";
+import EditProjectActivityModal from "@/components/programs/modals/EditProjectActivityModal.vue";
 import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { programsApi } from "@/api/modules/programs";
 
-describe("ActivitiesView.vue", () => {
+describe("ProjectActivitiesView.vue", () => {
   const project = {
     id: "proj-1",
     organization_id: "org-1",
@@ -48,7 +48,7 @@ describe("ActivitiesView.vue", () => {
     tenant.selectOrganization("org-1");
   }
 
-  function mockActivityLists() {
+  function mockProjectActivityLists() {
     vi.spyOn(programsApi, "getPrograms").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
     vi.spyOn(programsApi, "getProjects").mockResolvedValue({
       count: 1,
@@ -56,7 +56,7 @@ describe("ActivitiesView.vue", () => {
       offset: 0,
       results: [project],
     });
-    vi.spyOn(programsApi, "getActivities").mockResolvedValue({
+    vi.spyOn(programsApi, "getProjectActivities").mockResolvedValue({
       count: 1,
       limit: 25,
       offset: 0,
@@ -66,9 +66,9 @@ describe("ActivitiesView.vue", () => {
 
   it("loads and renders activities", async () => {
     setOwnerTenant();
-    mockActivityLists();
+    mockProjectActivityLists();
 
-    const wrapper = mount(ActivitiesView);
+    const wrapper = mount(ProjectActivitiesView);
     await flushPromises();
 
     expect(wrapper.text()).toContain("Solar Pump Install");
@@ -77,67 +77,67 @@ describe("ActivitiesView.vue", () => {
 
   it("keeps the create modal open and shows validation errors after create fails", async () => {
     setOwnerTenant();
-    mockActivityLists();
-    vi.spyOn(programsApi, "createActivity").mockRejectedValue(
+    mockProjectActivityLists();
+    vi.spyOn(programsApi, "createProjectActivity").mockRejectedValue(
       new ApiError(400, {
         code: "validation_error",
         message: "Validation failed.",
         details: [{ field: "name", message: "Activity name is required.", code: "invalid" }],
       })
     );
-    const wrapper = mount(ActivitiesView);
+    const wrapper = mount(ProjectActivitiesView);
     await flushPromises();
 
-    wrapper.getComponent(ActivitiesTable).vm.$emit("openCreateActivity");
+    wrapper.getComponent(ProjectActivitiesTable).vm.$emit("openCreateActivity");
     await flushPromises();
-    expect(wrapper.getComponent(CreateActivityModal).props("open")).toBe(true);
+    expect(wrapper.getComponent(CreateProjectActivityModal).props("open")).toBe(true);
 
-    wrapper.getComponent(CreateActivityModal).vm.$emit("create", {
+    wrapper.getComponent(CreateProjectActivityModal).vm.$emit("create", {
       project_id: "proj-1",
       name: "Solar Pump Install",
     });
     await flushPromises();
 
     expect(wrapper.text()).toContain("Validation failed.");
-    expect(wrapper.getComponent(CreateActivityModal).props("open")).toBe(true);
+    expect(wrapper.getComponent(CreateProjectActivityModal).props("open")).toBe(true);
   });
 
   it("keeps the edit modal open and shows errors when an activity update fails", async () => {
     setOwnerTenant();
-    mockActivityLists();
-    vi.spyOn(programsApi, "updateActivity").mockRejectedValue(
+    mockProjectActivityLists();
+    vi.spyOn(programsApi, "updateProjectActivity").mockRejectedValue(
       new ApiError(400, {
         code: "validation_error",
         message: "Validation failed.",
         details: [{ field: "status", message: "Invalid status transition.", code: "invalid" }],
       })
     );
-    const wrapper = mount(ActivitiesView);
+    const wrapper = mount(ProjectActivitiesView);
     await flushPromises();
 
-    wrapper.getComponent(ActivitiesTable).vm.$emit("editActivity", activity);
+    wrapper.getComponent(ProjectActivitiesTable).vm.$emit("editActivity", activity);
     await flushPromises();
-    expect(wrapper.getComponent(EditActivityModal).props("open")).toBe(true);
+    expect(wrapper.getComponent(EditProjectActivityModal).props("open")).toBe(true);
 
-    wrapper.getComponent(EditActivityModal).vm.$emit("save", "act-1", {
+    wrapper.getComponent(EditProjectActivityModal).vm.$emit("save", "act-1", {
       status: "completed",
     });
     await flushPromises();
 
     expect(wrapper.text()).toContain("Invalid status transition.");
-    expect(wrapper.getComponent(EditActivityModal).props("open")).toBe(true);
+    expect(wrapper.getComponent(EditProjectActivityModal).props("open")).toBe(true);
   });
 
   it("creates an activity and closes the form after success", async () => {
     setOwnerTenant();
-    mockActivityLists();
-    const createSpy = vi.spyOn(programsApi, "createActivity").mockResolvedValue({ activity_id: "act-2" });
+    mockProjectActivityLists();
+    const createSpy = vi.spyOn(programsApi, "createProjectActivity").mockResolvedValue({ activity_id: "act-2" });
     const toastStore = useToastStore();
-    const wrapper = mount(ActivitiesView);
+    const wrapper = mount(ProjectActivitiesView);
     await flushPromises();
 
     await wrapper.findAll("button").find((button) => button.text().includes("New Activity"))!.trigger("click");
-    const modal = wrapper.getComponent(CreateActivityModal);
+    const modal = wrapper.getComponent(CreateProjectActivityModal);
     await modal.find("#act-name").setValue("  Pump Commissioning  ");
     await modal.find("#act-due").setValue("2026-09-15");
     await modal.find("form").trigger("submit");
@@ -148,7 +148,7 @@ describe("ActivitiesView.vue", () => {
       name: "Pump Commissioning",
       due_date: "2026-09-15",
     });
-    expect(wrapper.getComponent(CreateActivityModal).props("open")).toBe(false);
+    expect(wrapper.getComponent(CreateProjectActivityModal).props("open")).toBe(false);
     expect(toastStore.toasts.some((toast) => toast.message === 'Activity "Pump Commissioning" created successfully.')).toBe(
       true
     );
@@ -156,14 +156,14 @@ describe("ActivitiesView.vue", () => {
 
   it("updates an activity and closes the form after success", async () => {
     setOwnerTenant();
-    mockActivityLists();
-    const updateSpy = vi.spyOn(programsApi, "updateActivity").mockResolvedValue({ activity_id: "act-1", status: "completed" });
+    mockProjectActivityLists();
+    const updateSpy = vi.spyOn(programsApi, "updateProjectActivity").mockResolvedValue({ activity_id: "act-1", status: "completed" });
     const toastStore = useToastStore();
-    const wrapper = mount(ActivitiesView);
+    const wrapper = mount(ProjectActivitiesView);
     await flushPromises();
 
     await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
-    const modal = wrapper.getComponent(EditActivityModal);
+    const modal = wrapper.getComponent(EditProjectActivityModal);
     await modal.find("#edit-act-name").setValue("Solar Pump Maintenance");
     await modal.find("#edit-act-status").setValue("completed");
     await modal.find("#edit-act-due").setValue("");
@@ -175,17 +175,17 @@ describe("ActivitiesView.vue", () => {
       status: "completed",
       due_date: null,
     });
-    expect(wrapper.getComponent(EditActivityModal).props("open")).toBe(false);
+    expect(wrapper.getComponent(EditProjectActivityModal).props("open")).toBe(false);
     expect(toastStore.toasts.some((toast) => toast.message === "Activity updated successfully.")).toBe(true);
   });
 
   it("surfaces an error when the activity list cannot be loaded", async () => {
     setOwnerTenant();
-    mockActivityLists();
-    vi.spyOn(programsApi, "getActivities").mockRejectedValue(new Error("Activity service unavailable."));
+    mockProjectActivityLists();
+    vi.spyOn(programsApi, "getProjectActivities").mockRejectedValue(new Error("Activity service unavailable."));
     const toastStore = useToastStore();
 
-    const wrapper = mount(ActivitiesView);
+    const wrapper = mount(ProjectActivitiesView);
     await flushPromises();
 
     expect(wrapper.text()).toContain("Activity service unavailable.");

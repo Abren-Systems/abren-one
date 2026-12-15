@@ -59,7 +59,7 @@ Other modules import **only** from this file.
 1. **Organizations:** Every operation validates organization status via `from abren_one.modules.organizations.public import get_organization`.
 2. **Programs:** When service deliveries link to a program (`program_id`) or activity (`activity_id`), validity is checked via:
    - `from abren_one.modules.programs.public import get_program`
-   - `from abren_one.modules.programs.public import get_activity`
+   - `from abren_one.modules.programs.public import get_project_activity`
 3. **Audit:** Every command records an audit event via `record_audit_event`.
 
 ---

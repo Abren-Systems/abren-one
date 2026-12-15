@@ -13,7 +13,7 @@ class ProjectNotFoundError(NotFoundError, ProgramError):
     """Raised when a project cannot be found."""
 
 
-class ActivityNotFoundError(NotFoundError, ProgramError):
+class ProjectActivityNotFoundError(NotFoundError, ProgramError):
     """Raised when an activity cannot be found."""
 
 
@@ -25,5 +25,5 @@ class InvalidProjectTransitionError(ProgramError):
     """Raised when an invalid project status transition is attempted."""
 
 
-class InvalidActivityTransitionError(ProgramError):
+class InvalidProjectActivityTransitionError(ProgramError):
     """Raised when an invalid activity status transition is attempted."""

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Search } from "@lucide/vue";
-import type { ListActivitiesParams } from "@/api/modules/programs";
-import type { Activity, Project } from "@/types/program";
+import type { ListProjectActivitiesParams } from "@/api/modules/programs";
+import type { Project, ProjectActivity } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
@@ -12,7 +12,7 @@ import { useUrlQueryParam } from "@/composables/useUrlQuery";
 
 const props = withDefaults(
   defineProps<{
-    activities: Activity[];
+    projectActivities: ProjectActivity[];
     projects: Project[];
     page?: number;
     pageSize?: number;
@@ -29,11 +29,11 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: "openCreateActivity"): void;
-  (e: "editActivity", activity: Activity): void;
+  (e: "editActivity", activity: ProjectActivity): void;
   (e: "update:page", page: number): void;
   (e: "update:pageSize", size: number): void;
-  (e: "filtersChange", filters: ListActivitiesParams): void;
-  (e: "initialFilters", filters: ListActivitiesParams): void;
+  (e: "filtersChange", filters: ListProjectActivitiesParams): void;
+  (e: "initialFilters", filters: ListProjectActivitiesParams): void;
 }>();
 
 const searchQuery = useUrlQueryParam("q", "");
@@ -43,7 +43,7 @@ const hasActiveFilters = computed(
   () => Boolean(searchQuery.value.trim()) || selectedProject.value !== "all"
 );
 
-useServerFilters<ListActivitiesParams>({
+useServerFilters<ListProjectActivitiesParams>({
   getFilters: () => ({
     search: searchQuery.value.trim() || undefined,
     project_id: selectedProject.value !== "all" ? selectedProject.value : undefined,
@@ -96,7 +96,7 @@ const { can } = usePermissions();
       </button>
     </div>
 
-    <div v-if="activities.length === 0" class="empty-container py-4">
+    <div v-if="projectActivities.length === 0" class="empty-container py-4">
       <EmptyState
         title="No Activities Found"
         :message="
@@ -120,7 +120,7 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="act in activities" :key="act.id">
+            <tr v-for="act in projectActivities" :key="act.id">
               <td><strong>{{ act.name }}</strong></td>
               <td>{{ projectMap[act.project_id] || "—" }}</td>
               <td>{{ act.due_date || "—" }}</td>
@@ -144,7 +144,7 @@ const { can } = usePermissions();
       <PaginationBar
         :page="page"
         :page-size="pageSize"
-        :total-items="totalItems ?? activities.length"
+        :total-items="totalItems ?? projectActivities.length"
         @update:page="emit('update:page', $event)"
         @update:page-size="emit('update:pageSize', $event)"
       />

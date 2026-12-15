@@ -63,15 +63,15 @@ from abren_one.modules.organizations.public import (
     get_organization,
 )
 from abren_one.modules.programs.public import (
-    CreateActivityInput,
     CreateProgramInput,
+    CreateProjectActivityInput,
     CreateProjectInput,
-    create_activity,
     create_program,
     create_project,
-    get_activity,
+    create_project_activity,
     get_program,
     get_project,
+    get_project_activity,
 )
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.common.context import ActorType, ExecutionContext
@@ -161,8 +161,8 @@ class TestNgoLifecycleWorkflow:
         )
         project_id = proj_res.project_id
 
-        act_res = create_activity(
-            CreateActivityInput(
+        act_res = create_project_activity(
+            CreateProjectActivityInput(
                 context=tenant_ctx,
                 project_id=project_id,
                 name="Bi-weekly High-Energy Biscuit Distribution",
@@ -175,7 +175,7 @@ class TestNgoLifecycleWorkflow:
         assert program.name == "Drought Resilience & Nutrition Initiative"
         project = get_project(project_id=project_id, organization_id=org_id)
         assert project.program_id == program_id
-        activity = get_activity(activity_id=activity_id, organization_id=org_id)
+        activity = get_project_activity(activity_id=activity_id, organization_id=org_id)
         assert activity.project_id == project_id
 
         # -------------------------------------------------------------------
@@ -374,7 +374,7 @@ class TestNgoLifecycleWorkflow:
         assert "department.created" in actions
         assert "program.created" in actions
         assert "project.created" in actions
-        assert "activity.created" in actions
+        assert "project_activity.created" in actions
         assert "fundraising.donor.created" in actions
         assert "fundraising.grant.created" in actions
         assert "fundraising.donation.recorded" in actions
