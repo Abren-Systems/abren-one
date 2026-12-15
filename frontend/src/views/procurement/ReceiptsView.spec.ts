@@ -3,6 +3,9 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createRouter, createMemoryHistory } from "vue-router";
 import ReceiptsView from "./ReceiptsView.vue";
+import GoodsReceiptDetailModal from "@/components/procurement/modals/GoodsReceiptDetailModal.vue";
+import InspectGoodsReceiptModal from "@/components/procurement/modals/InspectGoodsReceiptModal.vue";
+import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
 import { procurementApi } from "@/api/modules/procurement";
 import type { GoodsReceiptNote, GoodsReceiptSummary } from "@/types/procurement";
@@ -48,10 +51,8 @@ describe("ReceiptsView.vue", () => {
     });
   }
 
-  it("loads GRN detail on Inspect & Reconcile and submits inspection", async () => {
-    setupOwnerTenant();
-
-    const summaryGrn: GoodsReceiptSummary = {
+  function makeSummaryGrn(): GoodsReceiptSummary {
+    return {
       id: "grn-1",
       receipt_number: "GRN-2026-001",
       purchase_order_id: "po-1",
@@ -64,9 +65,11 @@ describe("ReceiptsView.vue", () => {
       has_rejections: false,
       item_count: 1,
     };
+  }
 
-    const fullGrn: GoodsReceiptNote = {
-      ...summaryGrn,
+  function makeFullGrn(summary = makeSummaryGrn()): GoodsReceiptNote {
+    return {
+      ...summary,
       inspection_notes: "",
       corrects_id: null,
       created_at: "2026-05-10T10:00:00Z",
@@ -84,14 +87,30 @@ describe("ReceiptsView.vue", () => {
         },
       ],
     };
+  }
 
+  function mockReceiptList(summary = makeSummaryGrn()) {
     vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue({
       count: 1,
       limit: 25,
       offset: 0,
-      results: [summaryGrn],
+      results: [summary],
     });
-    const getGrnSpy = vi.spyOn(procurementApi, "getGoodsReceipt").mockResolvedValue(fullGrn);
+  }
+
+  async function mountReceipts() {
+    const router = makeRouter();
+    await router.push("/procurement/receipts");
+    await router.isReady();
+    const wrapper = mount(ReceiptsView, { global: { plugins: [router] } });
+    await flushPromises();
+    return wrapper;
+  }
+
+  it("loads GRN detail on Inspect & Reconcile and submits inspection", async () => {
+    setupOwnerTenant();
+    mockReceiptList();
+    const getGrnSpy = vi.spyOn(procurementApi, "getGoodsReceipt").mockResolvedValue(makeFullGrn());
     const inspectSpy = vi.spyOn(procurementApi, "inspectGoodsReceipt").mockResolvedValue({
       receipt_id: "grn-1",
       receipt_number: "GRN-2026-001",
@@ -99,14 +118,7 @@ describe("ReceiptsView.vue", () => {
       has_rejections: false,
     });
 
-    const router = makeRouter();
-    await router.push("/procurement/receipts");
-    await router.isReady();
-
-    const wrapper = mount(ReceiptsView, {
-      global: { plugins: [router] },
-    });
-    await flushPromises();
+    const wrapper = await mountReceipts();
 
     // Receipt number trigger should be a semantic button rather than an <a href="#">
     const receiptBtn = wrapper
@@ -137,5 +149,72 @@ describe("ReceiptsView.vue", () => {
         },
       ],
     });
+  });
+
+  it("shows a clear error when the receipt list cannot be loaded", async () => {
+    setupOwnerTenant();
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockRejectedValue(new Error("Receipt service unavailable."));
+
+    const wrapper = await mountReceipts();
+
+    expect(wrapper.text()).toContain("Receipt service unavailable.");
+  });
+
+  it("keeps the inspection form open and shows API validation errors", async () => {
+    setupOwnerTenant();
+    mockReceiptList();
+    vi.spyOn(procurementApi, "getGoodsReceipt").mockResolvedValue(makeFullGrn());
+    vi.spyOn(procurementApi, "inspectGoodsReceipt").mockRejectedValue(
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Inspection could not be finalized.",
+        details: [{ field: "inspections", message: "Accepted and rejected quantities must match received.", code: "invalid" }],
+      })
+    );
+    const wrapper = await mountReceipts();
+
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "Inspect & Reconcile")!
+      .trigger("click");
+    await flushPromises();
+    await wrapper.find("form#inspect-grn-form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Inspection could not be finalized.");
+    expect(wrapper.text()).toContain("Accepted and rejected quantities must match received.");
+    expect(wrapper.getComponent(InspectGoodsReceiptModal).props("show")).toBe(true);
+  });
+
+  it("opens receipt details using the summary record if detail loading fails", async () => {
+    setupOwnerTenant();
+    mockReceiptList();
+    vi.spyOn(procurementApi, "getGoodsReceipt").mockRejectedValue(new Error("Receipt detail unavailable."));
+    const wrapper = await mountReceipts();
+
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("GRN-2026-001"))!
+      .trigger("click");
+    await flushPromises();
+
+    expect(wrapper.getComponent(GoodsReceiptDetailModal).props("show")).toBe(true);
+    expect(wrapper.text()).toContain("No Line Items");
+  });
+
+  it("shows the full receipt details when opened from its summary row", async () => {
+    setupOwnerTenant();
+    mockReceiptList();
+    vi.spyOn(procurementApi, "getGoodsReceipt").mockResolvedValue(makeFullGrn());
+    const wrapper = await mountReceipts();
+
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("GRN-2026-001"))!
+      .trigger("click");
+    await flushPromises();
+
+    expect(wrapper.getComponent(GoodsReceiptDetailModal).props("show")).toBe(true);
+    expect(wrapper.text()).toContain("Water Filter Unit");
   });
 });

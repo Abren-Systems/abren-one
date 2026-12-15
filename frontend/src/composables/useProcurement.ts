@@ -11,7 +11,6 @@ import { usePaginatedList } from "@/composables/useServerPagination";
 import { useTenantStore } from "@/stores/tenant";
 import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
-import { emptyPage } from "@/types/api";
 import type {
   CreatePurchaseOrderPayload,
   CreateRequisitionPayload,
@@ -64,19 +63,19 @@ export function useProcurement(scope: ProcurementScope = "all") {
   };
 
   const vendorList = usePaginatedList<Vendor, ListVendorsParams>(
-    (params) => procurementApi.getVendors(params).catch(() => emptyPage()),
+    (params) => procurementApi.getVendors(params),
     pageHooks
   );
   const requisitionList = usePaginatedList<PurchaseRequisition, ListRequisitionsParams>(
-    (params) => procurementApi.getRequisitions(params).catch(() => emptyPage()),
+    (params) => procurementApi.getRequisitions(params),
     pageHooks
   );
   const orderList = usePaginatedList<PurchaseOrder, ListOrdersParams>(
-    (params) => procurementApi.getOrders(params).catch(() => emptyPage()),
+    (params) => procurementApi.getOrders(params),
     pageHooks
   );
   const receiptList = usePaginatedList<GoodsReceiptNote, ListGoodsReceiptsParams>(
-    (params) => procurementApi.getGoodsReceipts(params).catch(() => emptyPage()),
+    (params) => procurementApi.getGoodsReceipts(params),
     pageHooks
   );
 

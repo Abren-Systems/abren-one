@@ -7,6 +7,7 @@ import CreatePurchaseOrderModal from "@/components/procurement/modals/CreatePurc
 import RecordGoodsReceiptModal from "@/components/procurement/modals/RecordGoodsReceiptModal.vue";
 import { ApiError } from "@/api/client";
 import { useTenantStore } from "@/stores/tenant";
+import { useToastStore } from "@/stores/toast";
 import { procurementApi } from "@/api/modules/procurement";
 import type { PurchaseOrder } from "@/types/procurement";
 
@@ -303,5 +304,98 @@ describe("PurchaseOrderDetailView.vue", () => {
 
     expect(wrapper.text()).toContain("An order item has an invalid quantity.");
     expect(wrapper.getComponent(CreatePurchaseOrderModal).props("show")).toBe(true);
+  });
+
+  it("closes a purchase order and reloads its updated details", async () => {
+    setOwnerTenant();
+    const order = makeOrder("issued");
+    const getSpy = vi.spyOn(procurementApi, "getOrder").mockResolvedValue(order);
+    vi.spyOn(procurementApi, "getOrderDeliveryPosition").mockResolvedValue({
+      order_id: order.id,
+      order_number: order.order_number,
+      status: order.status,
+      delivery_position: "fully_delivered",
+      items: [],
+    });
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
+    const closeSpy = vi.spyOn(procurementApi, "closeOrder").mockResolvedValue({
+      order_id: order.id,
+      order_number: order.order_number,
+      status: "closed",
+    });
+    const toastStore = useToastStore();
+    const { wrapper } = await mountOrderDetail();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Close Order")!.trigger("click");
+    const dialog = wrapper.find("dialog[open]");
+    await dialog.findAll("button").find((button) => button.text() === "Close Order")!.trigger("click");
+    await flushPromises();
+
+    expect(closeSpy).toHaveBeenCalledWith("po-1");
+    expect(getSpy).toHaveBeenCalledTimes(2);
+    expect(wrapper.find("dialog[open]").exists()).toBe(false);
+    expect(toastStore.toasts.some((toast) => toast.message === "Purchase Order closed.")).toBe(true);
+  });
+
+  it("keeps the close confirmation open and displays errors when closing fails", async () => {
+    setOwnerTenant();
+    mockOrderDetail(makeOrder());
+    vi.spyOn(procurementApi, "closeOrder").mockRejectedValue(
+      new ApiError(400, {
+        message: "Outstanding deliveries remain.",
+      })
+    );
+    const { wrapper } = await mountOrderDetail();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Close Order")!.trigger("click");
+    const dialog = wrapper.find("dialog[open]");
+    await dialog.findAll("button").find((button) => button.text() === "Close Order")!.trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Outstanding deliveries remain.");
+    expect(wrapper.find("dialog[open]").exists()).toBe(true);
+  });
+
+  it("keeps the receipt form open and shows validation errors after recording fails", async () => {
+    setOwnerTenant();
+    mockOrderDetail(makeOrder());
+    vi.spyOn(procurementApi, "createGoodsReceipt").mockRejectedValue(
+      new ApiError(400, {
+        code: "validation_error",
+        message: "Goods receipt could not be recorded.",
+        details: [{ field: "items", message: "Received quantity exceeds the outstanding amount.", code: "invalid" }],
+      })
+    );
+    const { wrapper } = await mountOrderDetail();
+
+    await wrapper.findAll("button").find((button) => button.text() === "Receive Delivery")!.trigger("click");
+    wrapper.getComponent(RecordGoodsReceiptModal).vm.$emit("submit", {
+      purchase_order_id: "po-1",
+      received_date: "2026-06-10",
+      receipt_type: "delivery",
+      items: [{ po_item_id: "poi-1", quantity_received: 11 }],
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Goods receipt could not be recorded.");
+    expect(wrapper.text()).toContain("Received quantity exceeds the outstanding amount.");
+    expect(wrapper.getComponent(RecordGoodsReceiptModal).props("show")).toBe(true);
+  });
+
+  it("surfaces an error when the purchase order itself cannot be loaded", async () => {
+    setOwnerTenant();
+    vi.spyOn(procurementApi, "getOrder").mockRejectedValue(new Error("Order service unavailable."));
+    vi.spyOn(procurementApi, "getOrderDeliveryPosition").mockResolvedValue({
+      order_id: "po-1",
+      order_number: "PO-2026-001",
+      status: "issued",
+      delivery_position: "awaiting_delivery",
+      items: [],
+    });
+    vi.spyOn(procurementApi, "getGoodsReceipts").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
+
+    const { wrapper } = await mountOrderDetail();
+
+    expect(wrapper.text()).toContain("Order service unavailable.");
   });
 });
