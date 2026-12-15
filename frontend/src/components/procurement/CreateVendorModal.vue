@@ -74,12 +74,16 @@ watch(
       vendorVerification.value = "unverified";
       vendorNotes.value = "";
     }
-  }
+  },
+  { immediate: true }
 );
 
 function onSubmit(): void {
+  const name = vendorName.value.trim();
+  if (!name) return;
+
   emit("submit", {
-    name: vendorName.value,
+    name,
     vendor_type: vendorType.value,
     tax_id: vendorTaxId.value,
     default_payment_terms: vendorTerms.value,
@@ -229,6 +233,16 @@ function onSubmit(): void {
             <FormFieldError :error="fieldErrors?.address" />
           </div>
         </div>
+        <div class="form-group mb-0">
+          <label class="form-label">Vendor Notes</label>
+          <textarea
+            v-model="vendorNotes"
+            rows="3"
+            class="form-textarea"
+            :class="{ 'border-error!': fieldErrors?.notes }"
+          ></textarea>
+          <FormFieldError :error="fieldErrors?.notes" />
+        </div>
       </template>
     </form>
 
@@ -238,7 +252,7 @@ function onSubmit(): void {
         type="submit"
         form="create-vendor-form"
         class="btn btn-primary"
-        :disabled="isLoading || !vendorName"
+        :disabled="isLoading || !vendorName.trim()"
       >
         {{ vendor ? "Save Changes" : "Save Vendor" }}
       </button>
