@@ -96,6 +96,8 @@ describe("BranchesView.vue", () => {
       status: "active",
       is_active: true,
       base_currency: "ETB",
+      fiscal_year_start_month: 7,
+      fiscal_year_start_day: 8,
     });
     vi.spyOn(organizationsApi, "getBranches").mockResolvedValue({
       count: 1,
@@ -141,6 +143,8 @@ describe("BranchesView.vue", () => {
       status: "active",
       is_active: true,
       base_currency: "ETB",
+      fiscal_year_start_month: 7,
+      fiscal_year_start_day: 8,
     });
     const createSpy = vi.spyOn(organizationsApi, "createBranch").mockResolvedValue({
       branch_id: "br-2",
@@ -172,6 +176,8 @@ describe("BranchesView.vue", () => {
       status: "active",
       is_active: true,
       base_currency: "ETB",
+      fiscal_year_start_month: 7,
+      fiscal_year_start_day: 8,
     });
     vi.spyOn(organizationsApi, "createBranch").mockRejectedValue(
       new ApiError(400, {

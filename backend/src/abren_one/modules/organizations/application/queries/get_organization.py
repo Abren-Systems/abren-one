@@ -15,6 +15,8 @@ class GetOrganizationResult:
     status: str
     is_active: bool
     base_currency: str
+    fiscal_year_start_month: int
+    fiscal_year_start_day: int
 
 
 def execute(*, organization_id: UUID) -> GetOrganizationResult:
@@ -31,4 +33,6 @@ def execute(*, organization_id: UUID) -> GetOrganizationResult:
         status=org.status,
         is_active=org.is_active,
         base_currency=org.base_currency,
+        fiscal_year_start_month=org.fiscal_year_start_month,
+        fiscal_year_start_day=org.fiscal_year_start_day,
     )

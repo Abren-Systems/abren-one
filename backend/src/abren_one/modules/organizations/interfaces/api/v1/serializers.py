@@ -36,6 +36,8 @@ class OrganizationResponseSerializer(serializers.Serializer):
     status = serializers.CharField()
     is_active = serializers.BooleanField()
     base_currency = serializers.CharField()
+    fiscal_year_start_month = serializers.IntegerField()
+    fiscal_year_start_day = serializers.IntegerField()
 
 
 class UserOrganizationResponseSerializer(serializers.Serializer):

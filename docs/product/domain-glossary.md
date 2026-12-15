@@ -41,10 +41,14 @@ Key domain terms used throughout Abren One.
 | **Query** | A read-only application operation. |
 | **DTO** | Data Transfer Object — a frozen dataclass used to pass data across boundaries without leaking model internals. |
 
-## Financial Concepts (Future)
+## Financial Concepts
 
 | Term | Definition |
 | ------ | ----------- |
+| **Base Currency** | The organization-wide default ISO 4217 currency (`Organization.base_currency`, `ETB` by default). A default and reporting label — never a conversion engine. |
+| **Transaction Currency** | The explicit ISO 4217 currency carried by an individual financial record. |
+| **Fiscal Year** | The organization's 12-month reporting year, configured by a start month/day (default Ethiopian fiscal year, 8 July → 7 July). |
+| **Fiscal Period** | A monthly subdivision of a fiscal year, anchored to the fiscal-year start day. |
 | **Journal Entry** | A balanced, immutable record of a financial transaction (debits equal credits). |
 | **Restricted Funding** | Donor funds that must be spent on a specific purpose or project. |
 | **Chart of Accounts** | The structured list of accounts used to classify financial transactions. |

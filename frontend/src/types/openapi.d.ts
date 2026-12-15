@@ -2395,6 +2395,8 @@ export interface components {
             status: string;
             is_active: boolean;
             base_currency: string;
+            fiscal_year_start_month: number;
+            fiscal_year_start_day: number;
         };
         /** @description Base DRF response serializer for offset-paginated collections. */
         PaginatedAccountSummaryResponse: {

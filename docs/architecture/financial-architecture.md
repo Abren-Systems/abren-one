@@ -1,7 +1,6 @@
-# Financial Architecture (Future Reference)
+# Financial Architecture
 
-> **Status:** Principles locked. Implementation deferred until Finance is the active workstream.
-> No empty ledger models or speculative abstractions will be created until then.
+> **Status:** Finance module implemented. The principles below are locked; changes require an ADR.
 
 ## Non-Negotiable Principles
 
@@ -14,3 +13,45 @@
 7. Financial state transitions require authorization and produce audit events
 8. Concurrency protection for contested financial operations (`select_for_update`)
 9. The posted accounting records are the **authoritative financial source of truth**. Derived reporting projections and materialized aggregates are permitted for performance, provided they are traceable, reconcilable, and reproducible from the authoritative records
+
+## Currency Model
+
+See [ADR-007](decisions/ADR-007-organization-base-currency-and-fiscal-calendar.md)
+for the decision rationale.
+
+Abren One separates an organization's **base currency** from each record's
+**transaction currency**:
+
+- **Base currency** — an organization-wide default (`Organization.base_currency`,
+  ISO 4217, default `ETB`).
+- **Transaction currency** — every financial record carries its own explicit
+  ISO 4217 code.
+
+Default resolution for a new record:
+
+```
+explicit value  ->  existing record currency  ->  organization base currency
+```
+
+Rules:
+
+- **No implicit conversion.** The base currency is a default and a reporting
+  label — never a conversion engine. Amounts are never silently converted.
+- **No cross-currency sums.** Balances and totals are grouped by currency. A
+  single combined figure is only permitted once explicit FX-rate records exist
+  (a future layer).
+
+This system is therefore **currency-aware**, not fully multi-currency: recording
+multiple currencies is supported, cross-currency consolidation is not.
+
+## Fiscal Calendar
+
+Organizations configure a fiscal-year start via
+`Organization.fiscal_year_start_month` / `fiscal_year_start_day` (default
+Ethiopian fiscal year: Hamle 1 -> Sene 30, i.e. 8 July -> 7 July). The Finance
+domain resolves fiscal years and monthly fiscal periods from that configuration
+in `finance/domain/fiscal_calendar.py`.
+
+- Fiscal years and periods are the basis for period-based reporting.
+- Period-close enforcement (blocking postings into closed periods) is a
+  future increment.

@@ -2,7 +2,7 @@
 
 **App label:** `organizations`
 **Location:** `backend/src/abren_one/modules/organizations/`
-**Status:** Scaffold (Stage 1) — full implementation in Stage 2
+**Status:** Implemented — Organization, Branch, Department, and Membership are live.
 
 ---
 
@@ -12,11 +12,9 @@ Manages organizational structure — Organization, Branch, Department, and Membe
 
 ## Owned Models
 
-> To be implemented in Stage 2.
-
 | Model | Description |
 | ------- | ------------- |
-| `Organization` | Top-level tenant entity. All tenant-scoped records ultimately belong to an organization. |
+| `Organization` | Top-level tenant entity. All tenant-scoped records ultimately belong to an organization. Holds organization-wide financial settings (see below). |
 | `Branch` | Physical or logical subdivision of an organization (e.g., regional office). |
 | `Department` | Functional grouping within an organization or branch. |
 | `Membership` | Connects a User (from `platform/identity`) to an Organization with role and status. |
@@ -29,12 +27,12 @@ All models use UUID primary keys and include `created_at` / `updated_at` timesta
 
 Other modules import **only** from this file. Cross-module ForeignKeys use string references (`"organizations.Organization"`), not direct model imports.
 
-### Planned Exports (Stage 2)
+### Exports
 
 | Export | Type | Description |
 | -------- | ------ | ------------- |
 | `get_organization` | Query | Retrieve an organization by ID. Returns `GetOrganizationResult`. |
-| `GetOrganizationResult` | DTO | Frozen dataclass with `id`, `name`, `slug`, `is_active`. |
+| `GetOrganizationResult` | DTO | Frozen dataclass with `id`, `name`, `slug`, `status`, `is_active`, `base_currency`, `fiscal_year_start_month`, `fiscal_year_start_day`. |
 | `get_user_membership` | Query | Look up a user's membership in a specific organization. Returns `MembershipResult`. |
 | `MembershipResult` | DTO | Frozen dataclass with membership status, role, and branch access details. |
 
@@ -133,6 +131,20 @@ Provisioning → Active → Suspended → (Reactivated | Archived)
 - **Provisioning** is an explicit, secure path — no pre-existing organization context is required (tenancy invariants 1 and 5 only; see §5.3).
 - **Activation** enables normal operations.
 - **Suspension** freezes all operations while preserving data.
+
+### Organization Financial Settings
+
+Organization-wide defaults applied across all tenant-scoped modules. Both are
+set at provisioning and are used only as a fallback — a record with an explicit
+value keeps that value.
+
+| Field | Default | Meaning |
+| ------- | ------- | ------- |
+| `base_currency` | `ETB` | Default/base ISO 4217 currency. Never a conversion engine; totals are grouped by currency. |
+| `fiscal_year_start_month` | `7` | Fiscal-year start month (Ethiopian fiscal year). |
+| `fiscal_year_start_day` | `8` | Fiscal-year start day (Hamle 1 = 8 July). |
+
+See [ADR-007](../../architecture/decisions/ADR-007-organization-base-currency-and-fiscal-calendar.md).
 
 ### Membership Lifecycle
 

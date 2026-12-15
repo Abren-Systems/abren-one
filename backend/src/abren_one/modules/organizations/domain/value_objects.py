@@ -4,6 +4,12 @@ from enum import StrEnum
 # explicit currency. Transaction records still carry their own explicit currency.
 DEFAULT_BASE_CURRENCY = "ETB"
 
+# Organization-level fiscal calendar. Abren One targets Ethiopian NGOs, whose
+# fiscal year runs Hamle 1 -> Sene 30 (8 July -> 7 July in the Gregorian
+# calendar). Organizations may override the start month/day.
+DEFAULT_FISCAL_YEAR_START_MONTH = 7
+DEFAULT_FISCAL_YEAR_START_DAY = 8
+
 
 class OrganizationStatus(StrEnum):
     """Lifecycle statuses for an organization (§5.2)."""
