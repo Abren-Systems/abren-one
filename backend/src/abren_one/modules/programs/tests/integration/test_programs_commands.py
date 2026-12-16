@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 import pytest
 
@@ -76,6 +77,7 @@ from abren_one.modules.programs.domain.value_objects import (
     ProjectActivityStatus,
     ProjectStatus,
 )
+from abren_one.modules.programs.models import Program, Project, ProjectActivity
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.common.context import ActorType, ExecutionContext
 from abren_one.platform.identity.models import User
@@ -347,3 +349,251 @@ class TestProgramsCommandsAndQueries:
         # Not found query
         with pytest.raises(ProjectActivityNotFoundError):
             get_project_activity(organization_id=org.organization_id, activity_id=uuid.uuid4())
+
+
+@pytest.fixture
+def org_context() -> tuple[uuid.UUID, ExecutionContext]:
+    init_ctx = ExecutionContext(
+        actor_type=ActorType.SYSTEM,
+        actor_id=None,
+        organization_id=None,
+        correlation_id=uuid.uuid4(),
+    )
+    org = create_organization(
+        CreateOrgInput(
+            context=init_ctx,
+            name=f"Update NGO {uuid.uuid4().hex[:6]}",
+            slug=f"update-ngo-{uuid.uuid4().hex[:6]}",
+        )
+    )
+    ctx = ExecutionContext(
+        actor_type=ActorType.USER,
+        actor_id=uuid.uuid4(),
+        organization_id=org.organization_id,
+        correlation_id=uuid.uuid4(),
+        actor_role="admin",
+    )
+    return org.organization_id, ctx
+
+
+@pytest.mark.django_db
+class TestUpdateProgramCommand:
+    """Covers every branch of the update-program command."""
+
+    def test_missing_org_context_rejected(self) -> None:
+        ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(ProgramError, match="Organization context is required"):
+            update_program(UpdateProgramInput(context=ctx, program_id=uuid.uuid4(), name="Ghost"))
+
+    def test_program_not_found_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        with pytest.raises(ProgramNotFoundError, match="not found"):
+            update_program(UpdateProgramInput(context=ctx, program_id=uuid.uuid4(), name="Ghost"))
+
+    def test_updates_name_description_and_dates(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="Base Program"))
+
+        result = update_program(
+            UpdateProgramInput(
+                context=ctx,
+                program_id=prog.program_id,
+                name="Renamed Program",
+                description="Updated description",
+                start_date=date(2026, 1, 1),
+                end_date=date(2026, 12, 31),
+            )
+        )
+
+        stored = Program.objects.get(id=prog.program_id)
+        assert stored.name == "Renamed Program"
+        assert stored.description == "Updated description"
+        assert stored.start_date == date(2026, 1, 1)
+        assert stored.end_date == date(2026, 12, 31)
+        assert result.program_id == prog.program_id
+        assert result.status == stored.status
+
+    def test_description_only_update_skips_status_and_name(
+        self, org_context: tuple[uuid.UUID, ExecutionContext]
+    ) -> None:
+        _, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="Base Program"))
+
+        update_program(UpdateProgramInput(context=ctx, program_id=prog.program_id, description="Only notes"))
+
+        stored = Program.objects.get(id=prog.program_id)
+        assert stored.name == "Base Program"
+        assert stored.description == "Only notes"
+
+    def test_duplicate_name_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        create_program(CreateProgramInput(context=ctx, name="First Program"))
+        second = create_program(CreateProgramInput(context=ctx, name="Second Program"))
+
+        with pytest.raises(ProgramError, match="already exists"):
+            update_program(UpdateProgramInput(context=ctx, program_id=second.program_id, name="First Program"))
+
+    def test_invalid_status_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="Base Program"))
+
+        with pytest.raises(ProgramError, match="Invalid program status"):
+            update_program(UpdateProgramInput(context=ctx, program_id=prog.program_id, status="bogus"))
+
+    def test_invalid_date_range_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="Base Program"))
+
+        with pytest.raises(ProgramError, match="end date must be on or after start date"):
+            update_program(
+                UpdateProgramInput(
+                    context=ctx,
+                    program_id=prog.program_id,
+                    start_date=date(2026, 12, 31),
+                    end_date=date(2026, 1, 1),
+                )
+            )
+
+
+@pytest.mark.django_db
+class TestUpdateProjectCommand:
+    """Covers every branch of the update-project command."""
+
+    def test_missing_org_context_rejected(self) -> None:
+        ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(ProgramError, match="Organization context is required"):
+            update_project(UpdateProjectInput(context=ctx, project_id=uuid.uuid4(), name="Ghost"))
+
+    def test_project_not_found_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        with pytest.raises(ProjectNotFoundError, match="not found"):
+            update_project(UpdateProjectInput(context=ctx, project_id=uuid.uuid4(), name="Ghost"))
+
+    def test_updates_fields_skipping_status(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="Host Program"))
+        proj = create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="Base Project"))
+
+        result = update_project(
+            UpdateProjectInput(
+                context=ctx,
+                project_id=proj.project_id,
+                name="Renamed Project",
+                description="Updated description",
+                budget_currency="USD",
+            )
+        )
+
+        stored = Project.objects.get(id=proj.project_id)
+        assert stored.name == "Renamed Project"
+        assert stored.description == "Updated description"
+        assert stored.budget_currency == "USD"
+        assert result.project_id == proj.project_id
+
+    def test_duplicate_name_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="Host Program"))
+        create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="Alpha Project"))
+        second = create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="Beta Project"))
+
+        with pytest.raises(ProgramError, match="already exists in this program"):
+            update_project(UpdateProjectInput(context=ctx, project_id=second.project_id, name="Alpha Project"))
+
+    def test_invalid_status_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="Host Program"))
+        proj = create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="Base Project"))
+
+        with pytest.raises(ProgramError, match="Invalid project status"):
+            update_project(UpdateProjectInput(context=ctx, project_id=proj.project_id, status="bogus"))
+
+
+@pytest.mark.django_db
+class TestUpdateProjectActivityCommand:
+    """Covers every branch of the update-project-activity command."""
+
+    def _activity(self, ctx: ExecutionContext) -> uuid.UUID:
+        prog = create_program(CreateProgramInput(context=ctx, name=f"Activity Prog {uuid.uuid4().hex[:6]}"))
+        proj = create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="Host Project"))
+        act = create_project_activity(
+            CreateProjectActivityInput(context=ctx, project_id=proj.project_id, name="Base Activity")
+        )
+        return act.activity_id
+
+    def test_missing_org_context_rejected(self) -> None:
+        ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(ProgramError, match="Organization context is required"):
+            update_project_activity(UpdateProjectActivityInput(context=ctx, activity_id=uuid.uuid4(), name="Ghost"))
+
+    def test_activity_not_found_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        with pytest.raises(ProjectActivityNotFoundError, match="not found"):
+            update_project_activity(UpdateProjectActivityInput(context=ctx, activity_id=uuid.uuid4(), name="Ghost"))
+
+    def test_updates_name_and_due_date_skipping_status(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        activity_id = self._activity(ctx)
+
+        result = update_project_activity(
+            UpdateProjectActivityInput(
+                context=ctx,
+                activity_id=activity_id,
+                name="Renamed Activity",
+                due_date=date(2026, 6, 30),
+            )
+        )
+
+        stored = ProjectActivity.objects.get(id=activity_id)
+        assert stored.name == "Renamed Activity"
+        assert stored.due_date == date(2026, 6, 30)
+        assert result.activity_id == activity_id
+
+    def test_invalid_status_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        activity_id = self._activity(ctx)
+
+        with pytest.raises(ProgramError, match="Invalid activity status"):
+            update_project_activity(UpdateProjectActivityInput(context=ctx, activity_id=activity_id, status="bogus"))
+
+
+@pytest.mark.django_db
+class TestListProjectActivitiesQuery:
+    """Covers every filter branch of the list-project-activities query."""
+
+    def test_filters_by_program_status_and_search(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        org_id, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="List Program"))
+        proj = create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="List Project"))
+        activity = create_project_activity(
+            CreateProjectActivityInput(context=ctx, project_id=proj.project_id, name="Alpha Task")
+        )
+        create_project_activity(CreateProjectActivityInput(context=ctx, project_id=proj.project_id, name="Beta Task"))
+
+        results = list_project_activities(
+            organization_id=org_id,
+            program_id=prog.program_id,
+            status=ProjectActivityStatus.PENDING.value,
+            search="Alpha",
+        )
+
+        assert len(results) == 1
+        assert results[0].id == activity.activity_id
+        assert results[0].name == "Alpha Task"

@@ -22,7 +22,7 @@ make setup
 
 # Local gates — the same verbs CI uses
 make check    # fast: ruff + ty
-make verify   # full CI parity (14 gates)
+make verify   # full CI parity (15 gates)
 make stack    # pre-flight the release stack with Docker and probe it
 
 # Or run individual checks

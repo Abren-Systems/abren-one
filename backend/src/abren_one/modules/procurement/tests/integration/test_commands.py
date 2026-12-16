@@ -1,11 +1,16 @@
 import uuid
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
+from django.apps import apps
+from django.core.exceptions import PermissionDenied
 
 from abren_one.modules.organizations.public import (
+    CreateDepartmentInput,
     CreateOrganizationInput,
+    create_department,
     create_organization,
 )
 from abren_one.modules.procurement.application.commands.approve_purchase_requisition import (
@@ -91,6 +96,12 @@ from abren_one.modules.procurement.application.commands.submit_purchase_requisit
 from abren_one.modules.procurement.application.commands.submit_purchase_requisition import (
     execute as submit_purchase_requisition,
 )
+from abren_one.modules.procurement.application.commands.update_draft_purchase_order import (
+    UpdateDraftPurchaseOrderInput,
+)
+from abren_one.modules.procurement.application.commands.update_draft_purchase_order import (
+    execute as update_draft_purchase_order,
+)
 from abren_one.modules.procurement.application.commands.update_draft_requisition import (
     UpdateDraftRequisitionInput,
 )
@@ -106,13 +117,18 @@ from abren_one.modules.procurement.application.commands.update_vendor import (
 from abren_one.modules.procurement.domain.exceptions import (
     CancellationBlockedError,
     EmptyRequisitionError,
+    GoodsReceiptNotFoundError,
     InactiveVendorError,
     InspectionQuantityError,
+    InvalidPurchaseOrderTransitionError,
     InvalidRequisitionTransitionError,
     OrganizationMismatchError,
     OverAllocationError,
     ProcurementError,
+    PurchaseOrderNotFoundError,
+    RequisitionNotFoundError,
     SelfApprovalError,
+    VendorNotFoundError,
 )
 from abren_one.modules.procurement.domain.value_objects import (
     AuthorizationStatus,
@@ -122,9 +138,19 @@ from abren_one.modules.procurement.domain.value_objects import (
 )
 from abren_one.modules.procurement.models import (
     GoodsReceiptNote,
+    OrderLineAllocation,
     PurchaseOrder,
     PurchaseRequisition,
+    RequisitionItem,
     Vendor,
+)
+from abren_one.modules.programs.public import (
+    CreateProgramInput,
+    CreateProjectActivityInput,
+    CreateProjectInput,
+    create_program,
+    create_project,
+    create_project_activity,
 )
 from abren_one.platform.audit.models import AuditEvent
 from abren_one.platform.common.context import ActorType, ExecutionContext
@@ -881,5 +907,1110 @@ class TestCrossTenantIntegrity:
                             unit_price=Decimal("10.00"),
                         )
                     ],
+                )
+            )
+
+
+def _second_org_context() -> ExecutionContext:
+    """Create an isolated organization and return a USER context scoped to it."""
+    init_ctx = ExecutionContext(
+        actor_type=ActorType.SYSTEM,
+        actor_id=None,
+        organization_id=None,
+        correlation_id=uuid.uuid4(),
+    )
+    org_res = create_organization(
+        CreateOrganizationInput(
+            context=init_ctx,
+            name=f"Other NGO {uuid.uuid4().hex[:6]}",
+            slug=f"other-ngo-{uuid.uuid4().hex[:6]}",
+        )
+    )
+    return ExecutionContext(
+        actor_type=ActorType.USER,
+        actor_id=uuid.uuid4(),
+        organization_id=org_res.organization_id,
+        correlation_id=uuid.uuid4(),
+        actor_role="admin",
+    )
+
+
+@pytest.mark.django_db
+class TestUpdateDraftPurchaseOrder:
+    """Covers the draft-PO mutation command and every failure branch."""
+
+    def _draft_order(self, ctx: ExecutionContext) -> tuple[uuid.UUID, uuid.UUID]:
+        """Create a vendor and a single-line draft PO; return (order_id, vendor_id)."""
+        vendor_res = create_vendor(
+            CreateVendorInput(context=ctx, name="Widget Supplies", default_payment_terms="Net 30")
+        )
+        po_res = create_purchase_order(
+            CreatePurchaseOrderInput(
+                context=ctx,
+                vendor_id=vendor_res.vendor_id,
+                items=[
+                    CreatePurchaseOrderItemInput(
+                        description="Widget",
+                        quantity=Decimal("10"),
+                        unit="pcs",
+                        unit_price=Decimal("5.00"),
+                    )
+                ],
+            )
+        )
+        return po_res.order_id, vendor_res.vendor_id
+
+    def _approved_requisition_item(self, ctx: ExecutionContext) -> RequisitionItem:
+        """Drive a 100-unit requisition to APPROVED and return its single line item."""
+        req_res = create_purchase_requisition(
+            CreatePurchaseRequisitionInput(
+                context=ctx,
+                title="Books Requisition",
+                items=[
+                    CreateRequisitionItemInput(
+                        description="Exercise Books",
+                        quantity=Decimal("100"),
+                        unit="books",
+                        estimated_unit_price=Decimal("2.00"),
+                    )
+                ],
+            )
+        )
+        submit_purchase_requisition(SubmitPurchaseRequisitionInput(context=ctx, requisition_id=req_res.requisition_id))
+        approver_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=ctx.organization_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="owner",
+        )
+        approve_purchase_requisition(
+            ApprovePurchaseRequisitionInput(context=approver_ctx, requisition_id=req_res.requisition_id)
+        )
+        item = RequisitionItem.objects.filter(requisition_id=req_res.requisition_id).first()
+        assert item is not None
+        return item
+
+    def test_updates_scalar_fields(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        res = update_draft_purchase_order(
+            UpdateDraftPurchaseOrderInput(
+                context=ctx,
+                order_id=order_id,
+                currency="  usd  ",
+                expected_delivery_date=date(2026, 3, 1),
+                delivery_address="  Addis Ababa Depot  ",
+                terms_and_conditions="  FOB, Net 30  ",
+                notes="  Urgent  ",
+            )
+        )
+        order = PurchaseOrder.objects.get(id=order_id)
+        assert order.currency == "USD"
+        assert order.expected_delivery_date == date(2026, 3, 1)
+        assert order.delivery_address == "Addis Ababa Depot"
+        assert order.terms_and_conditions == "FOB, Net 30"
+        assert order.notes == "Urgent"
+        assert res.total_amount == Decimal("50.00")
+
+    def test_blank_currency_keeps_existing(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        update_draft_purchase_order(UpdateDraftPurchaseOrderInput(context=ctx, order_id=order_id, currency="   "))
+        assert PurchaseOrder.objects.get(id=order_id).currency == "ETB"
+
+    def test_reassign_vendor_sets_payment_terms(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        vendor_res = create_vendor(
+            CreateVendorInput(context=ctx, name="Alternate Vendor", default_payment_terms="Net 90")
+        )
+        update_draft_purchase_order(
+            UpdateDraftPurchaseOrderInput(context=ctx, order_id=order_id, vendor_id=vendor_res.vendor_id)
+        )
+        order = PurchaseOrder.objects.get(id=order_id)
+        assert order.vendor_id == vendor_res.vendor_id
+        assert order.payment_terms == "Net 90"
+
+    def test_reassign_inactive_vendor_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        vendor_res = create_vendor(CreateVendorInput(context=ctx, name="Dormant Vendor"))
+        deactivate_vendor(DeactivateVendorInput(context=ctx, vendor_id=vendor_res.vendor_id, reason="ceased"))
+        with pytest.raises(InactiveVendorError):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(context=ctx, order_id=order_id, vendor_id=vendor_res.vendor_id)
+            )
+
+    def test_reassign_unknown_vendor_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        with pytest.raises(VendorNotFoundError):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(context=ctx, order_id=order_id, vendor_id=uuid.uuid4())
+            )
+
+    def test_reassign_vendor_from_other_org_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        other_ctx = _second_org_context()
+        foreign_vendor = create_vendor(CreateVendorInput(context=other_ctx, name="Foreign Vendor"))
+        with pytest.raises(OrganizationMismatchError):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(context=ctx, order_id=order_id, vendor_id=foreign_vendor.vendor_id)
+            )
+
+    def test_unknown_order_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(PurchaseOrderNotFoundError):
+            update_draft_purchase_order(UpdateDraftPurchaseOrderInput(context=ctx, order_id=uuid.uuid4(), notes="x"))
+
+    def test_non_draft_order_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        issue_purchase_order(IssuePurchaseOrderInput(context=ctx, order_id=order_id))
+        with pytest.raises(InvalidPurchaseOrderTransitionError):
+            update_draft_purchase_order(UpdateDraftPurchaseOrderInput(context=ctx, order_id=order_id, notes="x"))
+
+    def test_missing_org_context_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        no_org_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            update_draft_purchase_order(UpdateDraftPurchaseOrderInput(context=no_org_ctx, order_id=order_id, notes="x"))
+
+    def test_items_replaced_and_blank_unit_defaulted(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        res = update_draft_purchase_order(
+            UpdateDraftPurchaseOrderInput(
+                context=ctx,
+                order_id=order_id,
+                items=[
+                    CreatePurchaseOrderItemInput(
+                        description="  New Line A  ",
+                        quantity=Decimal("3"),
+                        unit="   ",
+                        unit_price=Decimal("10.00"),
+                    ),
+                    CreatePurchaseOrderItemInput(
+                        description="New Line B",
+                        quantity=Decimal("2"),
+                        unit="boxes",
+                        unit_price=Decimal("7.50"),
+                    ),
+                ],
+            )
+        )
+        order = PurchaseOrder.objects.get(id=order_id)
+        assert order.items.count() == 2
+        assert not order.items.filter(description="Widget").exists()
+        assert order.items.get(description="New Line A").unit == "each"
+        assert res.total_amount == Decimal("45.00")
+
+    def test_empty_item_description_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        with pytest.raises(ProcurementError, match="description cannot be empty"):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(
+                    context=ctx,
+                    order_id=order_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="   ", quantity=Decimal("1"), unit_price=Decimal("1.00")
+                        )
+                    ],
+                )
+            )
+
+    def test_non_positive_item_quantity_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        with pytest.raises(ProcurementError, match="quantity must be greater than zero"):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(
+                    context=ctx,
+                    order_id=order_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Zero", quantity=Decimal("0"), unit_price=Decimal("1.00")
+                        )
+                    ],
+                )
+            )
+
+    def test_negative_item_price_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        with pytest.raises(ProcurementError, match="unit price cannot be negative"):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(
+                    context=ctx,
+                    order_id=order_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Negative", quantity=Decimal("1"), unit_price=Decimal("-1.00")
+                        )
+                    ],
+                )
+            )
+
+    def test_items_with_requisition_allocation(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        req_item = self._approved_requisition_item(ctx)
+        update_draft_purchase_order(
+            UpdateDraftPurchaseOrderInput(
+                context=ctx,
+                order_id=order_id,
+                items=[
+                    CreatePurchaseOrderItemInput(
+                        description="Exercise Books",
+                        quantity=Decimal("60"),
+                        unit="books",
+                        unit_price=Decimal("1.90"),
+                        allocations=[
+                            CreateAllocationInput(
+                                requisition_item_id=req_item.id,
+                                allocated_quantity=Decimal("60"),
+                            )
+                        ],
+                    )
+                ],
+            )
+        )
+        po_item = PurchaseOrder.objects.get(id=order_id).items.get()
+        assert OrderLineAllocation.objects.filter(
+            po_item=po_item,
+            requisition_item=req_item,
+            allocated_quantity=Decimal("60"),
+        ).exists()
+
+    def test_allocation_unknown_requisition_item_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        with pytest.raises(ProcurementError, match="Requisition item not found"):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(
+                    context=ctx,
+                    order_id=order_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Books",
+                            quantity=Decimal("1"),
+                            unit_price=Decimal("1.00"),
+                            allocations=[
+                                CreateAllocationInput(
+                                    requisition_item_id=uuid.uuid4(),
+                                    allocated_quantity=Decimal("1"),
+                                )
+                            ],
+                        )
+                    ],
+                )
+            )
+
+    def test_allocation_requisition_item_from_other_org_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        other_ctx = _second_org_context()
+        foreign_req_item = self._approved_requisition_item(other_ctx)
+        with pytest.raises(OrganizationMismatchError):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(
+                    context=ctx,
+                    order_id=order_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Books",
+                            quantity=Decimal("1"),
+                            unit_price=Decimal("1.00"),
+                            allocations=[
+                                CreateAllocationInput(
+                                    requisition_item_id=foreign_req_item.id,
+                                    allocated_quantity=Decimal("1"),
+                                )
+                            ],
+                        )
+                    ],
+                )
+            )
+
+    def test_allocation_over_requested_quantity_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        req_item = self._approved_requisition_item(ctx)  # requested = 100
+        with pytest.raises(OverAllocationError):
+            update_draft_purchase_order(
+                UpdateDraftPurchaseOrderInput(
+                    context=ctx,
+                    order_id=order_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Books",
+                            quantity=Decimal("150"),
+                            unit="books",
+                            unit_price=Decimal("1.00"),
+                            allocations=[
+                                CreateAllocationInput(
+                                    requisition_item_id=req_item.id,
+                                    allocated_quantity=Decimal("150"),
+                                )
+                            ],
+                        )
+                    ],
+                )
+            )
+
+    def test_updates_emit_audit_event(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        order_id, _ = self._draft_order(ctx)
+        update_draft_purchase_order(UpdateDraftPurchaseOrderInput(context=ctx, order_id=order_id, notes="Updated"))
+        assert AuditEvent.objects.filter(
+            organization_id=org_id,
+            action="procurement.order.updated",
+            target_id=order_id,
+        ).exists()
+
+
+def _set_org_status(org_id: uuid.UUID, status: str) -> None:
+    """Flip an organization's lifecycle status directly (model stores status, is_active is derived)."""
+    organization_model = apps.get_model("organizations", "Organization")
+    organization_model.objects.filter(id=org_id).update(status=status)
+
+
+def _no_org_context() -> ExecutionContext:
+    """A USER context missing an organization scope."""
+    return ExecutionContext(
+        actor_type=ActorType.USER,
+        actor_id=uuid.uuid4(),
+        organization_id=None,
+        correlation_id=uuid.uuid4(),
+        actor_role="admin",
+    )
+
+
+@pytest.mark.django_db
+class TestUpdateVendor:
+    """Covers update_vendor and every field/validation branch."""
+
+    def test_full_field_update(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        v = create_vendor(CreateVendorInput(context=ctx, name="Full Update Vendor"))
+        res = update_vendor(
+            UpdateVendorInput(
+                context=ctx,
+                vendor_id=v.vendor_id,
+                name="  Renamed Vendor  ",
+                vendor_type=VendorType.SERVICES.value,
+                tax_id="  TAX-NEW  ",
+                country="ETHIOPIA",
+                contact_name="  Abebe  ",
+                email="  a@b.et  ",
+                phone="  +251  ",
+                address="  Addis  ",
+                default_payment_terms="  Net 45  ",
+                default_currency="  usd  ",
+                verification_status="verified",
+                notes="  preferred supplier  ",
+            )
+        )
+        vendor = Vendor.objects.get(id=v.vendor_id)
+        assert vendor.name == "Renamed Vendor"
+        assert vendor.vendor_type == VendorType.SERVICES.value
+        assert vendor.tax_id == "TAX-NEW"
+        assert vendor.country == "ETH"  # truncated to 3 chars
+        assert vendor.contact_name == "Abebe"
+        assert vendor.email == "a@b.et"
+        assert vendor.phone == "+251"
+        assert vendor.address == "Addis"
+        assert vendor.default_payment_terms == "Net 45"
+        assert vendor.default_currency == "USD"
+        assert vendor.verification_status == "verified"
+        assert vendor.notes == "preferred supplier"
+        assert res.verification_status == "verified"
+
+    def test_currency_uppercased_without_payment_terms(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        v = create_vendor(CreateVendorInput(context=ctx, name="Currency Vendor"))
+        update_vendor(UpdateVendorInput(context=ctx, vendor_id=v.vendor_id, default_currency="  eur  "))
+        assert Vendor.objects.get(id=v.vendor_id).default_currency == "EUR"
+
+    def test_tax_id_dedup_and_clearing(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        create_vendor(CreateVendorInput(context=ctx, name="Tax Vendor A", tax_id="DUPE-TAX"))
+        b = create_vendor(CreateVendorInput(context=ctx, name="Tax Vendor B"))
+
+        update_vendor(UpdateVendorInput(context=ctx, vendor_id=b.vendor_id, tax_id="  UNIQUE-TAX  "))
+        assert Vendor.objects.get(id=b.vendor_id).tax_id == "UNIQUE-TAX"
+
+        with pytest.raises(ProcurementError, match="tax ID 'DUPE-TAX' already exists"):
+            update_vendor(UpdateVendorInput(context=ctx, vendor_id=b.vendor_id, tax_id="DUPE-TAX"))
+
+        # A blank tax id short-circuits the duplicate check and clears the field.
+        update_vendor(UpdateVendorInput(context=ctx, vendor_id=b.vendor_id, tax_id="   "))
+        assert Vendor.objects.get(id=b.vendor_id).tax_id == ""
+
+    def test_empty_name_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        v = create_vendor(CreateVendorInput(context=ctx, name="Named Vendor"))
+        with pytest.raises(ProcurementError, match="Vendor name cannot be empty"):
+            update_vendor(UpdateVendorInput(context=ctx, vendor_id=v.vendor_id, name="   "))
+
+    def test_duplicate_name_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        create_vendor(CreateVendorInput(context=ctx, name="Taken Name"))
+        other = create_vendor(CreateVendorInput(context=ctx, name="Free Name"))
+        with pytest.raises(ProcurementError, match="already exists"):
+            update_vendor(UpdateVendorInput(context=ctx, vendor_id=other.vendor_id, name="Taken Name"))
+
+    def test_invalid_vendor_type_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        v = create_vendor(CreateVendorInput(context=ctx, name="Type Vendor"))
+        with pytest.raises(ProcurementError, match="Invalid vendor type"):
+            update_vendor(UpdateVendorInput(context=ctx, vendor_id=v.vendor_id, vendor_type="bogus"))
+
+    def test_invalid_verification_status_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        v = create_vendor(CreateVendorInput(context=ctx, name="Verify Vendor"))
+        with pytest.raises(ProcurementError, match="Invalid verification status"):
+            update_vendor(UpdateVendorInput(context=ctx, vendor_id=v.vendor_id, verification_status="bogus"))
+
+    def test_unknown_vendor_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(VendorNotFoundError):
+            update_vendor(UpdateVendorInput(context=ctx, vendor_id=uuid.uuid4(), name="x"))
+
+    def test_foreign_vendor_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        foreign = create_vendor(CreateVendorInput(context=_second_org_context(), name="Foreign Vendor"))
+        with pytest.raises(VendorNotFoundError):
+            update_vendor(UpdateVendorInput(context=ctx, vendor_id=foreign.vendor_id, name="x"))
+
+    def test_missing_org_context_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        v = create_vendor(CreateVendorInput(context=ctx, name="No Org Vendor"))
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            update_vendor(UpdateVendorInput(context=_no_org_context(), vendor_id=v.vendor_id, name="x"))
+
+    def test_permission_denied_for_member(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        v = create_vendor(CreateVendorInput(context=ctx, name="Perm Vendor"))
+        member_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=ctx.organization_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="member",
+        )
+        with pytest.raises(PermissionDenied):
+            update_vendor(UpdateVendorInput(context=member_ctx, vendor_id=v.vendor_id, name="x"))
+
+
+@pytest.mark.django_db
+class TestUpdateDraftRequisition:
+    """Covers update_draft_requisition field/item branches and failure modes."""
+
+    def _draft(self, ctx: ExecutionContext) -> uuid.UUID:
+        req = create_purchase_requisition(
+            CreatePurchaseRequisitionInput(
+                context=ctx,
+                title="Draft Req",
+                items=[
+                    CreateRequisitionItemInput(
+                        description="Item",
+                        quantity=Decimal("5"),
+                        unit="pcs",
+                        estimated_unit_price=Decimal("2.00"),
+                    )
+                ],
+            )
+        )
+        return req.requisition_id
+
+    def test_currency_and_notes_without_title_or_items(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        res = update_draft_requisition(
+            UpdateDraftRequisitionInput(context=ctx, requisition_id=req_id, currency="  usd  ", notes="  hello  ")
+        )
+        req = PurchaseRequisition.objects.get(id=req_id)
+        assert req.currency == "USD"
+        assert req.notes == "hello"
+        assert res.title == "Draft Req"  # title left untouched
+
+    def test_title_update(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        res = update_draft_requisition(
+            UpdateDraftRequisitionInput(context=ctx, requisition_id=req_id, title="  New Title  ")
+        )
+        assert res.title == "New Title"
+        assert PurchaseRequisition.objects.get(id=req_id).title == "New Title"
+
+    def test_empty_title_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        with pytest.raises(ProcurementError, match="title cannot be empty"):
+            update_draft_requisition(UpdateDraftRequisitionInput(context=ctx, requisition_id=req_id, title="  "))
+
+    def test_unknown_requisition_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(RequisitionNotFoundError):
+            update_draft_requisition(UpdateDraftRequisitionInput(context=ctx, requisition_id=uuid.uuid4(), title="x"))
+
+    def test_missing_org_context_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            update_draft_requisition(
+                UpdateDraftRequisitionInput(context=_no_org_context(), requisition_id=req_id, title="x")
+            )
+
+    def test_empty_item_description_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        with pytest.raises(ProcurementError, match="description cannot be empty"):
+            update_draft_requisition(
+                UpdateDraftRequisitionInput(
+                    context=ctx,
+                    requisition_id=req_id,
+                    items=[CreateRequisitionItemInput(description="  ", quantity=Decimal("1"))],
+                )
+            )
+
+    def test_non_positive_item_quantity_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        with pytest.raises(ProcurementError, match="quantity must be greater than zero"):
+            update_draft_requisition(
+                UpdateDraftRequisitionInput(
+                    context=ctx,
+                    requisition_id=req_id,
+                    items=[CreateRequisitionItemInput(description="Zero", quantity=Decimal("0"))],
+                )
+            )
+
+    def test_negative_item_price_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        with pytest.raises(ProcurementError, match="unit price cannot be negative"):
+            update_draft_requisition(
+                UpdateDraftRequisitionInput(
+                    context=ctx,
+                    requisition_id=req_id,
+                    items=[
+                        CreateRequisitionItemInput(
+                            description="Negative", quantity=Decimal("1"), estimated_unit_price=Decimal("-1")
+                        )
+                    ],
+                )
+            )
+
+    def test_item_with_program_activity_and_department(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        prog = create_program(CreateProgramInput(context=ctx, name="Prog", description=""))
+        project = create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="Project"))
+        act = create_project_activity(
+            CreateProjectActivityInput(context=ctx, project_id=project.project_id, name="Activity")
+        )
+        dept = create_department(CreateDepartmentInput(context=ctx, name="Dept", code="D1"))
+
+        update_draft_requisition(
+            UpdateDraftRequisitionInput(
+                context=ctx,
+                requisition_id=req_id,
+                items=[
+                    CreateRequisitionItemInput(
+                        description="Linked Item",
+                        quantity=Decimal("3"),
+                        unit="pcs",
+                        estimated_unit_price=Decimal("1.00"),
+                        program_id=prog.program_id,
+                        activity_id=act.activity_id,
+                        department_id=dept.department_id,
+                    )
+                ],
+            )
+        )
+        item = RequisitionItem.objects.get(requisition_id=req_id)
+        assert item.program_id == prog.program_id
+        assert item.activity_id == act.activity_id
+        assert item.department_id == dept.department_id
+
+    def test_item_program_from_other_org_rejected(
+        self, org_context: tuple[uuid.UUID, ExecutionContext], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        # The public lookup is org-scoped, so the defensive mismatch guard is only reachable
+        # when the dependency reports a foreign organization.
+        monkeypatch.setattr(
+            "abren_one.modules.procurement.application.commands.update_draft_requisition.get_program",
+            lambda **_: SimpleNamespace(organization_id=uuid.uuid4()),
+        )
+        with pytest.raises(ProcurementError, match="Referenced program does not belong to this organization"):
+            update_draft_requisition(
+                UpdateDraftRequisitionInput(
+                    context=ctx,
+                    requisition_id=req_id,
+                    items=[
+                        CreateRequisitionItemInput(
+                            description="Foreign Program",
+                            quantity=Decimal("1"),
+                            estimated_unit_price=Decimal("1.00"),
+                            program_id=uuid.uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_item_activity_from_other_org_rejected(
+        self, org_context: tuple[uuid.UUID, ExecutionContext], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        monkeypatch.setattr(
+            "abren_one.modules.procurement.application.commands.update_draft_requisition.get_project_activity",
+            lambda **_: SimpleNamespace(organization_id=uuid.uuid4()),
+        )
+        with pytest.raises(ProcurementError, match="Referenced activity does not belong to this organization"):
+            update_draft_requisition(
+                UpdateDraftRequisitionInput(
+                    context=ctx,
+                    requisition_id=req_id,
+                    items=[
+                        CreateRequisitionItemInput(
+                            description="Foreign Activity",
+                            quantity=Decimal("1"),
+                            estimated_unit_price=Decimal("1.00"),
+                            activity_id=uuid.uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_item_department_from_other_org_rejected(
+        self, org_context: tuple[uuid.UUID, ExecutionContext], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        monkeypatch.setattr(
+            "abren_one.modules.procurement.application.commands.update_draft_requisition.get_department",
+            lambda **_: SimpleNamespace(organization_id=uuid.uuid4()),
+        )
+        with pytest.raises(ProcurementError, match="Referenced department does not belong to this organization"):
+            update_draft_requisition(
+                UpdateDraftRequisitionInput(
+                    context=ctx,
+                    requisition_id=req_id,
+                    items=[
+                        CreateRequisitionItemInput(
+                            description="Foreign Department",
+                            quantity=Decimal("1"),
+                            estimated_unit_price=Decimal("1.00"),
+                            department_id=uuid.uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_permission_denied_for_member(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req_id = self._draft(ctx)
+        member_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=ctx.organization_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="member",
+        )
+        with pytest.raises(PermissionDenied):
+            update_draft_requisition(UpdateDraftRequisitionInput(context=member_ctx, requisition_id=req_id, title="x"))
+
+
+@pytest.mark.django_db
+class TestCreatePurchaseRequisitionValidation:
+    """Covers create_purchase_requisition guard clauses and soft-reference checks."""
+
+    def test_missing_org_context_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            create_purchase_requisition(CreatePurchaseRequisitionInput(context=_no_org_context(), title="T"))
+
+    def test_missing_actor_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        no_actor_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=None,
+            organization_id=ctx.organization_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(ProcurementError, match="Actor ID is required"):
+            create_purchase_requisition(CreatePurchaseRequisitionInput(context=no_actor_ctx, title="T"))
+
+    def test_inactive_organization_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        _set_org_status(org_id, "suspended")
+        with pytest.raises(ProcurementError, match="inactive organization"):
+            create_purchase_requisition(CreatePurchaseRequisitionInput(context=ctx, title="T"))
+
+    def test_empty_title_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(ProcurementError, match="title cannot be empty"):
+            create_purchase_requisition(CreatePurchaseRequisitionInput(context=ctx, title="   "))
+
+    def test_empty_item_description_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(ProcurementError, match="Item description cannot be empty"):
+            create_purchase_requisition(
+                CreatePurchaseRequisitionInput(
+                    context=ctx,
+                    title="T",
+                    items=[CreateRequisitionItemInput(description="  ", quantity=Decimal("1"))],
+                )
+            )
+
+    def test_non_positive_item_quantity_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(ProcurementError, match="Item quantity must be greater than zero"):
+            create_purchase_requisition(
+                CreatePurchaseRequisitionInput(
+                    context=ctx,
+                    title="T",
+                    items=[CreateRequisitionItemInput(description="Zero", quantity=Decimal("0"))],
+                )
+            )
+
+    def test_negative_item_price_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(ProcurementError, match="Item estimated unit price cannot be negative"):
+            create_purchase_requisition(
+                CreatePurchaseRequisitionInput(
+                    context=ctx,
+                    title="T",
+                    items=[
+                        CreateRequisitionItemInput(
+                            description="Negative", quantity=Decimal("1"), estimated_unit_price=Decimal("-1")
+                        )
+                    ],
+                )
+            )
+
+    def test_item_with_activity_and_department(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        prog = create_program(CreateProgramInput(context=ctx, name="Prog", description=""))
+        project = create_project(CreateProjectInput(context=ctx, program_id=prog.program_id, name="Project"))
+        act = create_project_activity(
+            CreateProjectActivityInput(context=ctx, project_id=project.project_id, name="Activity")
+        )
+        dept = create_department(CreateDepartmentInput(context=ctx, name="Dept", code="DC1"))
+
+        res = create_purchase_requisition(
+            CreatePurchaseRequisitionInput(
+                context=ctx,
+                title="Linked Requisition",
+                items=[
+                    CreateRequisitionItemInput(
+                        description="Linked",
+                        quantity=Decimal("1"),
+                        estimated_unit_price=Decimal("1.00"),
+                        activity_id=act.activity_id,
+                        department_id=dept.department_id,
+                    )
+                ],
+            )
+        )
+        item = RequisitionItem.objects.get(requisition_id=res.requisition_id)
+        assert item.activity_id == act.activity_id
+        assert item.department_id == dept.department_id
+
+    def test_item_program_from_other_org_rejected(
+        self, org_context: tuple[uuid.UUID, ExecutionContext], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, ctx = org_context
+        # The public lookup is org-scoped, so the defensive mismatch guard is only reachable
+        # when the dependency reports a foreign organization.
+        monkeypatch.setattr(
+            "abren_one.modules.procurement.application.commands.create_purchase_requisition.get_program",
+            lambda **_: SimpleNamespace(organization_id=uuid.uuid4()),
+        )
+        with pytest.raises(ProcurementError, match="Referenced program does not belong to this organization"):
+            create_purchase_requisition(
+                CreatePurchaseRequisitionInput(
+                    context=ctx,
+                    title="Foreign Program",
+                    items=[
+                        CreateRequisitionItemInput(
+                            description="Item",
+                            quantity=Decimal("1"),
+                            estimated_unit_price=Decimal("1.00"),
+                            program_id=uuid.uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_item_activity_from_other_org_rejected(
+        self, org_context: tuple[uuid.UUID, ExecutionContext], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, ctx = org_context
+        monkeypatch.setattr(
+            "abren_one.modules.procurement.application.commands.create_purchase_requisition.get_project_activity",
+            lambda **_: SimpleNamespace(organization_id=uuid.uuid4()),
+        )
+        with pytest.raises(ProcurementError, match="Referenced activity does not belong to this organization"):
+            create_purchase_requisition(
+                CreatePurchaseRequisitionInput(
+                    context=ctx,
+                    title="Foreign Activity",
+                    items=[
+                        CreateRequisitionItemInput(
+                            description="Item",
+                            quantity=Decimal("1"),
+                            estimated_unit_price=Decimal("1.00"),
+                            activity_id=uuid.uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_item_department_from_other_org_rejected(
+        self, org_context: tuple[uuid.UUID, ExecutionContext], monkeypatch: pytest.MonkeyPatch
+    ):
+        _, ctx = org_context
+        monkeypatch.setattr(
+            "abren_one.modules.procurement.application.commands.create_purchase_requisition.get_department",
+            lambda **_: SimpleNamespace(organization_id=uuid.uuid4()),
+        )
+        with pytest.raises(ProcurementError, match="Referenced department does not belong to this organization"):
+            create_purchase_requisition(
+                CreatePurchaseRequisitionInput(
+                    context=ctx,
+                    title="Foreign Department",
+                    items=[
+                        CreateRequisitionItemInput(
+                            description="Item",
+                            quantity=Decimal("1"),
+                            estimated_unit_price=Decimal("1.00"),
+                            department_id=uuid.uuid4(),
+                        )
+                    ],
+                )
+            )
+
+
+@pytest.mark.django_db
+class TestRecordGoodsReceiptBranches:
+    """Covers record_goods_receipt guard clauses, correction path, and item mismatch branches."""
+
+    def _issued_order(self, ctx: ExecutionContext, quantity: Decimal = Decimal("100")):
+        vendor_res = create_vendor(CreateVendorInput(context=ctx, name=f"Vendor {uuid.uuid4().hex[:6]}"))
+        po_res = create_purchase_order(
+            CreatePurchaseOrderInput(
+                context=ctx,
+                vendor_id=vendor_res.vendor_id,
+                items=[
+                    CreatePurchaseOrderItemInput(
+                        description=f"Item {uuid.uuid4().hex[:4]}",
+                        quantity=quantity,
+                        unit="pcs",
+                        unit_price=Decimal("1.00"),
+                    )
+                ],
+            )
+        )
+        issue_purchase_order(IssuePurchaseOrderInput(context=ctx, order_id=po_res.order_id))
+        order = PurchaseOrder.objects.get(id=po_res.order_id)
+        item = order.items.first()
+        assert item is not None
+        return order, item
+
+    def test_missing_org_context_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order, item = self._issued_order(ctx)
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=_no_org_context(),
+                    purchase_order_id=order.id,
+                    received_date=date.today(),
+                    items=[RecordReceiptItemInput(po_item_id=item.id, quantity_received=Decimal("1"))],
+                )
+            )
+
+    def test_missing_actor_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order, item = self._issued_order(ctx)
+        no_actor_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=None,
+            organization_id=ctx.organization_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(ProcurementError, match="Actor ID is required"):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=no_actor_ctx,
+                    purchase_order_id=order.id,
+                    received_date=date.today(),
+                    items=[RecordReceiptItemInput(po_item_id=item.id, quantity_received=Decimal("1"))],
+                )
+            )
+
+    def test_inactive_organization_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        order, item = self._issued_order(ctx)
+        _set_org_status(org_id, "suspended")
+        with pytest.raises(ProcurementError, match="inactive organization"):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order.id,
+                    received_date=date.today(),
+                    items=[RecordReceiptItemInput(po_item_id=item.id, quantity_received=Decimal("1"))],
+                )
+            )
+
+    def test_unknown_purchase_order_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(PurchaseOrderNotFoundError):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=uuid.uuid4(),
+                    received_date=date.today(),
+                    items=[RecordReceiptItemInput(po_item_id=uuid.uuid4(), quantity_received=Decimal("1"))],
+                )
+            )
+
+    def test_foreign_purchase_order_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order, item = self._issued_order(_second_org_context())
+        with pytest.raises(OrganizationMismatchError):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order.id,
+                    received_date=date.today(),
+                    items=[RecordReceiptItemInput(po_item_id=item.id, quantity_received=Decimal("1"))],
+                )
+            )
+
+    def test_invalid_receipt_type_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order, item = self._issued_order(ctx)
+        with pytest.raises(ProcurementError, match="Invalid receipt type"):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order.id,
+                    received_date=date.today(),
+                    receipt_type="bogus",
+                    items=[RecordReceiptItemInput(po_item_id=item.id, quantity_received=Decimal("1"))],
+                )
+            )
+
+    def test_no_items_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order, _ = self._issued_order(ctx)
+        with pytest.raises(ProcurementError, match="at least one item"):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order.id,
+                    received_date=date.today(),
+                    items=[],
+                )
+            )
+
+    def test_unknown_po_item_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order, _ = self._issued_order(ctx)
+        with pytest.raises(ProcurementError, match="Purchase order item not found"):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order.id,
+                    received_date=date.today(),
+                    items=[RecordReceiptItemInput(po_item_id=uuid.uuid4(), quantity_received=Decimal("1"))],
+                )
+            )
+
+    def test_po_item_from_other_order_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_a, _ = self._issued_order(ctx)
+        _, item_b = self._issued_order(ctx)
+        with pytest.raises(OrganizationMismatchError):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order_a.id,
+                    received_date=date.today(),
+                    items=[RecordReceiptItemInput(po_item_id=item_b.id, quantity_received=Decimal("1"))],
+                )
+            )
+
+    def test_correction_paths(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        order_a, item_a = self._issued_order(ctx)
+        order_b, item_b = self._issued_order(ctx)
+
+        original = record_goods_receipt(
+            RecordGoodsReceiptInput(
+                context=ctx,
+                purchase_order_id=order_a.id,
+                received_date=date.today(),
+                items=[RecordReceiptItemInput(po_item_id=item_a.id, quantity_received=Decimal("5"))],
+            )
+        )
+
+        # Happy path: correction referencing a GRN of the same order.
+        correction = record_goods_receipt(
+            RecordGoodsReceiptInput(
+                context=ctx,
+                purchase_order_id=order_a.id,
+                received_date=date.today(),
+                is_correction=True,
+                corrects_id=original.receipt_id,
+                items=[RecordReceiptItemInput(po_item_id=item_a.id, quantity_received=Decimal("1"))],
+            )
+        )
+        grn = GoodsReceiptNote.objects.get(id=correction.receipt_id)
+        assert grn.is_correction is True
+        assert grn.corrects_id == original.receipt_id
+
+        # A correction that points at a different order's GRN is rejected.
+        with pytest.raises(ProcurementError, match="same purchase order"):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order_b.id,
+                    received_date=date.today(),
+                    is_correction=True,
+                    corrects_id=original.receipt_id,
+                    items=[RecordReceiptItemInput(po_item_id=item_b.id, quantity_received=Decimal("1"))],
+                )
+            )
+
+        # A correction that points at an unknown GRN is rejected.
+        with pytest.raises(GoodsReceiptNotFoundError):
+            record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order_a.id,
+                    received_date=date.today(),
+                    is_correction=True,
+                    corrects_id=uuid.uuid4(),
+                    items=[RecordReceiptItemInput(po_item_id=item_a.id, quantity_received=Decimal("1"))],
                 )
             )

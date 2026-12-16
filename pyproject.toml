@@ -28,6 +28,7 @@ dev = [
     "django-types>=0.25.0",
     "djangorestframework-types>=0.9.0",
     "pre-commit>=4.7.0",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -78,6 +79,20 @@ addopts = "--strict-markers -q"
 markers = [
     "concurrency: exercises PostgreSQL row-level locking; requires --ds=config.settings.test_postgres",
     "postgres: exercises PostgreSQL-only database objects (e.g. immutability triggers); requires --ds=config.settings.test_postgres",
+]
+
+# ---------------------------------------------------------------------------
+# Coverage
+# ---------------------------------------------------------------------------
+# Measured package-only with branch coverage, and enforced by a ratchet in
+# scripts/verify.sh (gate 8: --cov-fail-under). Raise the floor as tests land.
+[tool.coverage.run]
+source = ["abren_one"]
+branch = true
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "*/__pycache__/*",
 ]
 
 # ---------------------------------------------------------------------------

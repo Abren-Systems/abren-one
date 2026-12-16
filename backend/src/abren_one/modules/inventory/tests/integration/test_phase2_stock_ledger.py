@@ -24,6 +24,12 @@ from abren_one.modules.inventory.application.commands.create_item_category impor
 from abren_one.modules.inventory.application.commands.create_item_category import (
     execute as create_item_category,
 )
+from abren_one.modules.inventory.application.commands.create_storage_location import (
+    CreateStorageLocationInput,
+)
+from abren_one.modules.inventory.application.commands.create_storage_location import (
+    execute as create_storage_location,
+)
 from abren_one.modules.inventory.application.commands.create_warehouse import (
     CreateWarehouseInput,
 )
@@ -57,10 +63,16 @@ from abren_one.modules.inventory.application.queries.reconcile_balances import (
     execute as reconcile_balances,
 )
 from abren_one.modules.inventory.domain.exceptions import (
+    BatchNotFoundError,
     ImmutableStockTransactionError,
     InactiveItemError,
     InactiveWarehouseError,
     InvalidBatchRequirementError,
+    InventoryError,
+    ItemNotFoundError,
+    LocationNotFoundError,
+    OrganizationMismatchError,
+    WarehouseNotFoundError,
 )
 from abren_one.modules.inventory.models import (
     Item,
@@ -425,3 +437,294 @@ class TestPhase2StockLedger:
                     ],
                 )
             )
+
+    def _no_org_ctx(self) -> ExecutionContext:
+        return ExecutionContext(
+            organization_id=None,
+            actor_type=ActorType.USER,
+            actor_id=uuid4(),
+            actor_role=Role.ADMIN.value,
+            correlation_id=uuid4(),
+        )
+
+    # ── Opening stock guard branches ─────────────────────────────────
+    def test_opening_stock_org_context_required(self) -> None:
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            receive_opening_stock(
+                ReceiveOpeningStockInput(
+                    context=self._no_org_ctx(),
+                    warehouse_id=self.warehouse_id,
+                    transaction_date=date(2026, 11, 20),
+                    lines=[OpeningStockLineInput(item_id=self.item_id, quantity=Decimal("5.00"))],
+                )
+            )
+
+    def test_opening_stock_requires_lines(self) -> None:
+        with pytest.raises(InventoryError, match="at least one item line"):
+            receive_opening_stock(
+                ReceiveOpeningStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    transaction_date=date(2026, 11, 20),
+                    lines=[],
+                )
+            )
+
+    def test_opening_stock_warehouse_not_found(self) -> None:
+        with pytest.raises(WarehouseNotFoundError):
+            receive_opening_stock(
+                ReceiveOpeningStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=uuid4(),
+                    transaction_date=date(2026, 11, 20),
+                    lines=[OpeningStockLineInput(item_id=self.item_id, quantity=Decimal("5.00"))],
+                )
+            )
+
+    def test_opening_stock_item_not_found(self) -> None:
+        with pytest.raises(ItemNotFoundError):
+            receive_opening_stock(
+                ReceiveOpeningStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    transaction_date=date(2026, 11, 20),
+                    lines=[OpeningStockLineInput(item_id=uuid4(), quantity=Decimal("5.00"))],
+                )
+            )
+
+    def test_opening_stock_batch_not_found(self) -> None:
+        with pytest.raises(BatchNotFoundError):
+            receive_opening_stock(
+                ReceiveOpeningStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    transaction_date=date(2026, 11, 20),
+                    lines=[
+                        OpeningStockLineInput(
+                            item_id=self.batch_item_id,
+                            quantity=Decimal("5.00"),
+                            batch_id=uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_opening_stock_batch_item_mismatch(self) -> None:
+        with pytest.raises(OrganizationMismatchError, match="does not belong to item"):
+            receive_opening_stock(
+                ReceiveOpeningStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    transaction_date=date(2026, 11, 20),
+                    lines=[
+                        OpeningStockLineInput(
+                            item_id=self.item_id,
+                            quantity=Decimal("5.00"),
+                            batch_id=self.batch_id,
+                        )
+                    ],
+                )
+            )
+
+    def test_opening_stock_location_not_found(self) -> None:
+        with pytest.raises(LocationNotFoundError):
+            receive_opening_stock(
+                ReceiveOpeningStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    transaction_date=date(2026, 11, 20),
+                    lines=[
+                        OpeningStockLineInput(
+                            item_id=self.item_id,
+                            quantity=Decimal("5.00"),
+                            location_id=uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_opening_stock_with_valid_location(self) -> None:
+        loc = create_storage_location(
+            CreateStorageLocationInput(
+                context=self.admin_ctx,
+                warehouse_id=self.warehouse_id,
+                name="Aisle A",
+                code="A-01",
+            )
+        )
+        res = receive_opening_stock(
+            ReceiveOpeningStockInput(
+                context=self.admin_ctx,
+                warehouse_id=self.warehouse_id,
+                transaction_date=date(2026, 11, 20),
+                lines=[
+                    OpeningStockLineInput(
+                        item_id=self.item_id,
+                        quantity=Decimal("5.00"),
+                        location_id=loc.location_id,
+                    )
+                ],
+            )
+        )
+        assert res.total_quantity == Decimal("5.00")
+
+    # ── In-kind donation guard branches ──────────────────────────────
+    def test_donation_org_context_required(self) -> None:
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            receive_in_kind_donation(
+                ReceiveDonationInput(
+                    context=self._no_org_ctx(),
+                    warehouse_id=self.warehouse_id,
+                    donor_name="Global Health Foundation",
+                    transaction_date=date(2026, 11, 20),
+                    lines=[DonationReceiptLineInput(item_id=self.item_id, quantity=Decimal("5.00"))],
+                )
+            )
+
+    def test_donation_requires_lines(self) -> None:
+        with pytest.raises(InventoryError, match="at least one item line"):
+            receive_in_kind_donation(
+                ReceiveDonationInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    donor_name="Global Health Foundation",
+                    transaction_date=date(2026, 11, 20),
+                    lines=[],
+                )
+            )
+
+    def test_donation_requires_donor_name(self) -> None:
+        with pytest.raises(InventoryError, match="Donor name is required"):
+            receive_in_kind_donation(
+                ReceiveDonationInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    donor_name="   ",
+                    transaction_date=date(2026, 11, 20),
+                    lines=[DonationReceiptLineInput(item_id=self.item_id, quantity=Decimal("5.00"))],
+                )
+            )
+
+    def test_donation_warehouse_not_found(self) -> None:
+        with pytest.raises(WarehouseNotFoundError):
+            receive_in_kind_donation(
+                ReceiveDonationInput(
+                    context=self.admin_ctx,
+                    warehouse_id=uuid4(),
+                    donor_name="Global Health Foundation",
+                    transaction_date=date(2026, 11, 20),
+                    lines=[DonationReceiptLineInput(item_id=self.item_id, quantity=Decimal("5.00"))],
+                )
+            )
+
+    def test_donation_item_not_found(self) -> None:
+        with pytest.raises(ItemNotFoundError):
+            receive_in_kind_donation(
+                ReceiveDonationInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    donor_name="Global Health Foundation",
+                    transaction_date=date(2026, 11, 20),
+                    lines=[DonationReceiptLineInput(item_id=uuid4(), quantity=Decimal("5.00"))],
+                )
+            )
+
+    def test_donation_batch_not_found(self) -> None:
+        with pytest.raises(BatchNotFoundError):
+            receive_in_kind_donation(
+                ReceiveDonationInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    donor_name="Global Health Foundation",
+                    transaction_date=date(2026, 11, 20),
+                    lines=[
+                        DonationReceiptLineInput(
+                            item_id=self.batch_item_id,
+                            quantity=Decimal("5.00"),
+                            batch_id=uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_donation_batch_item_mismatch(self) -> None:
+        with pytest.raises(OrganizationMismatchError, match="does not belong to item"):
+            receive_in_kind_donation(
+                ReceiveDonationInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    donor_name="Global Health Foundation",
+                    transaction_date=date(2026, 11, 20),
+                    lines=[
+                        DonationReceiptLineInput(
+                            item_id=self.item_id,
+                            quantity=Decimal("5.00"),
+                            batch_id=self.batch_id,
+                        )
+                    ],
+                )
+            )
+
+    def test_donation_location_not_found(self) -> None:
+        with pytest.raises(LocationNotFoundError):
+            receive_in_kind_donation(
+                ReceiveDonationInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.warehouse_id,
+                    donor_name="Global Health Foundation",
+                    transaction_date=date(2026, 11, 20),
+                    lines=[
+                        DonationReceiptLineInput(
+                            item_id=self.item_id,
+                            quantity=Decimal("5.00"),
+                            location_id=uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_donation_with_batch_and_location(self) -> None:
+        loc = create_storage_location(
+            CreateStorageLocationInput(
+                context=self.admin_ctx,
+                warehouse_id=self.warehouse_id,
+                name="Cold Room",
+                code="COLD-01",
+            )
+        )
+        res = receive_in_kind_donation(
+            ReceiveDonationInput(
+                context=self.admin_ctx,
+                warehouse_id=self.warehouse_id,
+                donor_name="Medicines Sans Frontieres",
+                transaction_date=date(2026, 11, 20),
+                lines=[
+                    DonationReceiptLineInput(
+                        item_id=self.batch_item_id,
+                        quantity=Decimal("30.00"),
+                        unit_cost=Decimal("12.00"),
+                        batch_id=self.batch_id,
+                        location_id=loc.location_id,
+                    )
+                ],
+            )
+        )
+        assert res.total_quantity == Decimal("30.00")
+
+    def test_donation_zero_fair_value_skips_gl_bridge(self) -> None:
+        res = receive_in_kind_donation(
+            ReceiveDonationInput(
+                context=self.admin_ctx,
+                warehouse_id=self.warehouse_id,
+                donor_name="Anonymous Donor",
+                transaction_date=date(2026, 11, 20),
+                lines=[
+                    DonationReceiptLineInput(
+                        item_id=self.item_id,
+                        quantity=Decimal("5.00"),
+                        unit_cost=Decimal("0.00"),
+                    )
+                ],
+            )
+        )
+        assert res.total_quantity == Decimal("5.00")

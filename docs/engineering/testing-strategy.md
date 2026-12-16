@@ -35,7 +35,16 @@ modules/<name>/tests/             # Module-specific tests
 
 ```bash
 uv run pytest                                              # All tests
+uv run pytest --cov=abren_one --cov-report=term-missing    # All tests with coverage
 uv run pytest backend/tests/architecture/ -p no:django     # Architecture only
 uv run pytest backend/src/abren_one/modules/organizations/ # One module
 uv run lint-imports                                        # Import contracts
 ```
+
+## Coverage
+
+Coverage is measured over the production package only — migrations and test
+modules are omitted (see `[tool.coverage.run]` in `pyproject.toml`), and branch
+coverage is on so untested error/negative paths are visible. The `verify.sh full`
+gate (gate 8) runs pytest with coverage on every CI/build and enforces a floor
+(`--cov-fail-under=92`). Raise the floor as coverage grows.

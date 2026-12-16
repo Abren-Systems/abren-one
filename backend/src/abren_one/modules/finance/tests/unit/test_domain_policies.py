@@ -1,6 +1,7 @@
 """Unit tests for Finance domain policies and invariants."""
 
 from decimal import Decimal
+from typing import cast
 
 import pytest
 
@@ -18,8 +19,23 @@ from abren_one.modules.finance.domain.policies import (
 from abren_one.modules.finance.domain.value_objects import (
     GLAccountType,
     JournalEntryStatus,
+    Money,
     NormalBalance,
 )
+
+
+class TestMoneyValueObject:
+    def test_coerces_non_decimal_amount(self):
+        money = Money(amount=cast(Decimal, "12.50"), currency="USD")
+        assert money.amount == Decimal("12.50")
+
+    def test_rejects_lowercase_currency(self):
+        with pytest.raises(ValueError, match="Invalid currency code"):
+            Money(amount=Decimal("1.00"), currency="usd")
+
+    def test_rejects_wrong_length_currency(self):
+        with pytest.raises(ValueError, match="Invalid currency code"):
+            Money(amount=Decimal("1.00"), currency="US")
 
 
 class TestGLAccountTypeNormals:

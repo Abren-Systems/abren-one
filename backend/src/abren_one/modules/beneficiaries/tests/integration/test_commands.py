@@ -45,6 +45,7 @@ from abren_one.modules.beneficiaries.domain.value_objects import (
     BeneficiaryType,
     ServiceType,
 )
+from abren_one.modules.beneficiaries.models import Beneficiary
 from abren_one.modules.organizations.public import (
     CreateOrganizationInput,
     create_organization,
@@ -309,3 +310,83 @@ class TestBeneficiaryCommandsAndQueries:
 
         with pytest.raises(ServiceDeliveryNotFoundError):
             get_service_delivery(organization_id=org.organization_id, delivery_id=uuid.uuid4())
+
+
+@pytest.fixture
+def org_context() -> tuple[uuid.UUID, ExecutionContext]:
+    init_ctx = ExecutionContext(
+        actor_type=ActorType.SYSTEM,
+        actor_id=None,
+        organization_id=None,
+        correlation_id=uuid.uuid4(),
+    )
+    org = create_organization(
+        CreateOrganizationInput(
+            context=init_ctx,
+            name=f"Aide Org {uuid.uuid4().hex[:6]}",
+            slug=f"aide-org-{uuid.uuid4().hex[:6]}",
+        )
+    )
+    ctx = ExecutionContext(
+        actor_type=ActorType.USER,
+        actor_id=uuid.uuid4(),
+        organization_id=org.organization_id,
+        correlation_id=uuid.uuid4(),
+        actor_role="admin",
+    )
+    return org.organization_id, ctx
+
+
+@pytest.mark.django_db
+class TestUpdateBeneficiaryCommand:
+    """Covers every branch of the update-beneficiary command."""
+
+    def test_missing_org_context_rejected(self) -> None:
+        ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(BeneficiaryError, match="Organization context is required"):
+            update_beneficiary(UpdateBeneficiaryInput(context=ctx, beneficiary_id=uuid.uuid4(), first_name="Ghost"))
+
+    def test_beneficiary_not_found_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        with pytest.raises(BeneficiaryNotFoundError, match="not found"):
+            update_beneficiary(UpdateBeneficiaryInput(context=ctx, beneficiary_id=uuid.uuid4(), first_name="Ghost"))
+
+    def test_updates_optional_fields(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        ben = register_beneficiary(RegisterBeneficiaryInput(context=ctx, first_name="Original", last_name="Name"))
+
+        update_beneficiary(
+            UpdateBeneficiaryInput(
+                context=ctx,
+                beneficiary_id=ben.beneficiary_id,
+                first_name="Updated",
+                last_name="Person",
+                household_name="Updated Household",
+                vulnerability_level="high",
+                contact_phone="+251911000111",
+                contact_address="Addis Ababa",
+                notes="Follow-up scheduled",
+            )
+        )
+
+        stored = Beneficiary.objects.get(id=ben.beneficiary_id)
+        assert stored.first_name == "Updated"
+        assert stored.last_name == "Person"
+        assert stored.household_name == "Updated Household"
+        assert stored.vulnerability_level == "high"
+        assert stored.contact_phone == "+251911000111"
+        assert stored.contact_address == "Addis Ababa"
+        assert stored.notes == "Follow-up scheduled"
+
+    def test_invalid_status_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        _, ctx = org_context
+        ben = register_beneficiary(RegisterBeneficiaryInput(context=ctx, first_name="Status"))
+
+        with pytest.raises(BeneficiaryError, match="Invalid beneficiary status"):
+            update_beneficiary(UpdateBeneficiaryInput(context=ctx, beneficiary_id=ben.beneficiary_id, status="bogus"))

@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.apps import apps
 from django.db import IntegrityError
 from django.utils import timezone
 
@@ -12,10 +13,11 @@ from abren_one.modules.finance.domain.exceptions import (
     FiscalPeriodNotClosedError,
     GLAccountNotFoundError,
     ImmutableJournalEntryError,
+    InvalidGLAccountTypeError,
     UnbalancedJournalEntryError,
 )
 from abren_one.modules.finance.domain.fiscal_calendar import resolve_fiscal_period
-from abren_one.modules.finance.models import FiscalPeriodClose, JournalEntry, JournalLine
+from abren_one.modules.finance.models import FiscalPeriodClose, GLAccount, JournalEntry, JournalLine
 from abren_one.modules.finance.public import (
     CloseFiscalPeriodInput,
     CreateGLAccountInput,
@@ -34,6 +36,7 @@ from abren_one.modules.finance.public import (
     get_journal_entry,
     get_trial_balance,
     list_fiscal_periods,
+    list_gl_accounts,
     post_journal_entry,
     reopen_fiscal_period,
     reverse_journal_entry,
@@ -116,6 +119,130 @@ class TestAccountCommands:
                     account_type=GLAccountType.ASSET.value,
                 )
             )
+
+
+@pytest.mark.django_db
+class TestCreateGLAccountBranches:
+    """Covers every failure branch of the create_gl_account command."""
+
+    def test_rejects_missing_organization_context(self):
+        ctx = ExecutionContext(
+            actor_type=ActorType.SYSTEM,
+            actor_id=None,
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+        )
+        with pytest.raises(FinanceDomainError, match="Organization context is required"):
+            create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash"))
+
+    def test_rejects_inactive_organization(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        organization_model = apps.get_model("organizations", "Organization")
+        organization_model.objects.filter(id=org_id).update(status="suspended")
+
+        with pytest.raises(FinanceDomainError, match="inactive or suspended"):
+            create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash"))
+
+        assert not GLAccount.objects.filter(organization_id=org_id, code="1010").exists()
+
+    def test_rejects_invalid_account_type(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(InvalidGLAccountTypeError, match="Invalid account type"):
+            create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash", account_type="bogus"))
+
+    def test_rejects_blank_code(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(FinanceDomainError, match="Account code cannot be empty"):
+            create_gl_account(CreateGLAccountInput(context=ctx, code="   ", name="Cash"))
+        assert not GLAccount.objects.filter(organization_id=ctx.organization_id).exists()
+
+    def test_rejects_blank_name(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(FinanceDomainError, match="Account name cannot be empty"):
+            create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="   "))
+
+    def test_creates_child_account_with_valid_parent(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        _, ctx = org_context
+        parent = create_gl_account(
+            CreateGLAccountInput(context=ctx, code="1000", name="Current Assets", account_type="asset")
+        )
+        child = create_gl_account(
+            CreateGLAccountInput(
+                context=ctx,
+                code="1010",
+                name="Cash",
+                account_type="asset",
+                parent_id=parent.account_id,
+            )
+        )
+        persisted = GLAccount.objects.get(id=child.account_id)
+        assert persisted.parent_id == parent.account_id
+
+    def test_rejects_unknown_parent(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(FinanceDomainError, match="Parent account not found"):
+            create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash", parent_id=uuid.uuid4()))
+
+
+@pytest.mark.django_db
+class TestGetAndListGLAccountQueries:
+    """Covers the organisation-context, not-found, filter and search branches."""
+
+    def test_get_requires_organization_context(self):
+        ctx = ExecutionContext(
+            actor_type=ActorType.SYSTEM,
+            actor_id=None,
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+        )
+        with pytest.raises(FinanceDomainError, match="Organization context is required"):
+            get_gl_account(uuid.uuid4(), ctx)
+
+    def test_get_not_found_in_organization(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(GLAccountNotFoundError, match="Account not found in this organization"):
+            get_gl_account(uuid.uuid4(), ctx)
+
+    def test_list_requires_organization_context(self):
+        ctx = ExecutionContext(
+            actor_type=ActorType.SYSTEM,
+            actor_id=None,
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+        )
+        with pytest.raises(FinanceDomainError, match="Organization context is required"):
+            list_gl_accounts(ctx)
+
+    def test_list_filters_by_type_active_flag_and_search(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        _, ctx = org_context
+        cash = create_gl_account(
+            CreateGLAccountInput(context=ctx, code="1010", name="Operating Cash", account_type="asset")
+        )
+        create_gl_account(
+            CreateGLAccountInput(context=ctx, code="4010", name="Donation Revenue", account_type="revenue")
+        )
+        GLAccount.objects.filter(id=cash.account_id).update(is_active=False)
+
+        assert [a.code for a in list_gl_accounts(ctx)] == ["1010", "4010"]
+
+        # account_type filter branch
+        assert [a.code for a in list_gl_accounts(ctx, account_type="revenue")] == ["4010"]
+
+        # is_active filter branches (True and False)
+        assert [a.code for a in list_gl_accounts(ctx, is_active=True)] == ["4010"]
+        assert [a.code for a in list_gl_accounts(ctx, is_active=False)] == ["1010"]
+
+        # search branch matches either code or name (case-insensitive)
+        assert [a.code for a in list_gl_accounts(ctx, search="1010")] == ["1010"]
+        assert [a.code for a in list_gl_accounts(ctx, search="donation")] == ["4010"]
+        # whitespace-only search is treated as no search term
+        assert [a.code for a in list_gl_accounts(ctx, search="   ")] == ["1010", "4010"]
 
 
 @pytest.mark.django_db

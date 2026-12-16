@@ -49,12 +49,16 @@ from abren_one.modules.inventory.application.queries.list_items import (
 from abren_one.modules.inventory.application.queries.list_warehouses import (
     execute as list_warehouses,
 )
+from abren_one.modules.inventory.domain.exceptions import InventoryError
 from abren_one.modules.inventory.domain.value_objects import (
     ItemType,
     WarehouseType,
 )
+from abren_one.modules.inventory.models import Warehouse
 from abren_one.modules.organizations.public import (
+    CreateBranchInput,
     CreateOrganizationInput,
+    create_branch,
     create_organization,
 )
 from abren_one.platform.common.context import ActorType, ExecutionContext
@@ -207,3 +211,63 @@ class TestMasterDataQueries:
         assert detail.code == "WH-HAW"
         assert len(detail.locations) == 2
         assert {loc.code for loc in detail.locations} == {"R1", "R2"}
+
+
+@pytest.mark.django_db
+class TestListWarehouseFilters:
+    """Covers every filter branch of the warehouse list query."""
+
+    def test_org_context_required(self):
+        no_org_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            list_warehouses(no_org_ctx)
+
+    def test_filters_by_branch_type_active_and_search(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        branch = create_branch(CreateBranchInput(context=ctx, name="Search Branch", code="SRCH-BR"))
+
+        wh_branch = create_warehouse(
+            CreateWarehouseInput(
+                context=ctx,
+                name="Malaria Treatment Depot",
+                code="WH-MAL",
+                warehouse_type=WarehouseType.REGIONAL_DEPOT.value,
+                branch_id=branch.branch_id,
+            )
+        )
+        create_warehouse(
+            CreateWarehouseInput(
+                context=ctx,
+                name="Cholera Response Depot",
+                code="WH-CHO",
+                warehouse_type=WarehouseType.TRANSIT.value,
+            )
+        )
+
+        # branch_id filter
+        by_branch = list_warehouses(ctx, branch_id=branch.branch_id)
+        assert [w.code for w in by_branch] == ["WH-MAL"]
+
+        # warehouse_type filter
+        by_type = list_warehouses(ctx, warehouse_type=WarehouseType.TRANSIT.value)
+        assert [w.code for w in by_type] == ["WH-CHO"]
+
+        # search filter (case-insensitive name substring)
+        by_search = list_warehouses(ctx, search="malaria")
+        assert [w.code for w in by_search] == ["WH-MAL"]
+
+        # blank search is ignored
+        assert len(list_warehouses(ctx, search="   ")) == 2
+
+        # is_active filter
+        Warehouse.objects.filter(id=wh_branch.warehouse_id).update(is_active=False)
+        inactive = list_warehouses(ctx, is_active=False)
+        assert [w.code for w in inactive] == ["WH-MAL"]
+        active = list_warehouses(ctx, is_active=True)
+        assert [w.code for w in active] == ["WH-CHO"]

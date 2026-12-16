@@ -14,11 +14,23 @@ from abren_one.modules.inventory.application.commands.create_item import (
 from abren_one.modules.inventory.application.commands.create_item import (
     execute as create_item,
 )
+from abren_one.modules.inventory.application.commands.create_item_batch import (
+    CreateItemBatchInput,
+)
+from abren_one.modules.inventory.application.commands.create_item_batch import (
+    execute as create_item_batch,
+)
 from abren_one.modules.inventory.application.commands.create_item_category import (
     CreateItemCategoryInput,
 )
 from abren_one.modules.inventory.application.commands.create_item_category import (
     execute as create_item_category,
+)
+from abren_one.modules.inventory.application.commands.create_storage_location import (
+    CreateStorageLocationInput,
+)
+from abren_one.modules.inventory.application.commands.create_storage_location import (
+    execute as create_storage_location,
 )
 from abren_one.modules.inventory.application.commands.create_warehouse import (
     CreateWarehouseInput,
@@ -42,7 +54,14 @@ from abren_one.modules.inventory.application.queries.get_stock_ledger import (
 from abren_one.modules.inventory.application.queries.list_pending_grns import (
     execute as list_pending_grns,
 )
-from abren_one.modules.inventory.domain.exceptions import InventoryError
+from abren_one.modules.inventory.domain.exceptions import (
+    BatchNotFoundError,
+    InventoryError,
+    ItemNotFoundError,
+    LocationNotFoundError,
+    OrganizationMismatchError,
+    WarehouseNotFoundError,
+)
 from abren_one.modules.inventory.domain.value_objects import StockTransactionType
 from abren_one.modules.inventory.models import StockTransaction
 from abren_one.modules.organizations.public import (
@@ -517,3 +536,324 @@ class TestProcurementToInventoryIntake:
         assert isinstance(post_res.data, dict)
         assert post_res.data["total_quantity"] == "25.00"
         assert post_res.data["goods_receipt_id"] == str(self.grn_id)
+
+    # ── Intake guard branches ────────────────────────────────────────
+    def _no_org_ctx(self) -> ExecutionContext:
+        return ExecutionContext(
+            organization_id=None,
+            actor_type=ActorType.USER,
+            actor_id=uuid4(),
+            actor_role=Role.ADMIN.value,
+            correlation_id=uuid4(),
+        )
+
+    def _record_extra_grn(self, *, receipt_type: str = "goods"):
+        return record_goods_receipt(
+            RecordGoodsReceiptInput(
+                context=self.admin_ctx,
+                purchase_order_id=self.po_id,
+                received_date=date(2026, 11, 25),
+                receipt_type=receipt_type,
+                items=[
+                    RecordReceiptItemInput(
+                        po_item_id=self.tarp_po.po_item_id,
+                        quantity_received=Decimal("10.00"),
+                    )
+                ],
+            )
+        )
+
+    def test_receive_purchase_org_context_required(self) -> None:
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self._no_org_ctx(),
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=self.grn_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_requires_lines(self) -> None:
+        with pytest.raises(InventoryError, match="at least one item line"):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=self.grn_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[],
+                )
+            )
+
+    def test_receive_purchase_warehouse_not_found(self) -> None:
+        with pytest.raises(WarehouseNotFoundError):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=uuid4(),
+                    goods_receipt_id=self.grn_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_rejects_non_goods_receipt(self) -> None:
+        services_grn = self._record_extra_grn(receipt_type="services")
+        with pytest.raises(InventoryError, match="Must be 'goods'"):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=services_grn.receipt_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_po_item_not_in_grn(self) -> None:
+        with pytest.raises(InventoryError, match="is not part of goods receipt"):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=self.grn_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=uuid4(),
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_item_not_inspected(self) -> None:
+        grn = self._record_extra_grn()
+        with pytest.raises(InventoryError, match="has not been inspected"):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=grn.receipt_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_no_accepted_quantity(self) -> None:
+        from abren_one.modules.procurement.public import get_grn_details
+
+        grn = self._record_extra_grn()
+        line = get_grn_details(self.org_id, grn.receipt_id).items[0]
+        inspect_goods_receipt(
+            InspectGoodsReceiptInput(
+                context=self.admin_ctx,
+                receipt_id=grn.receipt_id,
+                inspections=[
+                    InspectReceiptItemInput(
+                        grn_item_id=line.grn_item_id,
+                        quantity_accepted=Decimal("0.00"),
+                        quantity_rejected=Decimal("10.00"),
+                    )
+                ],
+            )
+        )
+        with pytest.raises(InventoryError, match="no accepted quantity"):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=grn.receipt_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_item_not_found(self) -> None:
+        with pytest.raises(ItemNotFoundError):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=self.grn_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=uuid4(),
+                            quantity=Decimal("1.00"),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_batch_not_found(self) -> None:
+        with pytest.raises(BatchNotFoundError):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=self.grn_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                            batch_id=uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_batch_item_mismatch(self) -> None:
+        med_batch = create_item_batch(
+            CreateItemBatchInput(
+                context=self.admin_ctx,
+                item_id=self.item_medical.item_id,
+                batch_number=f"LOT-MED-{uuid4().hex[:6]}",
+                expiry_date=date(2027, 12, 31),
+            )
+        )
+        with pytest.raises(OrganizationMismatchError):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=self.grn_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                            batch_id=med_batch.batch_id,
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_with_valid_batch_id(self) -> None:
+        med_batch = create_item_batch(
+            CreateItemBatchInput(
+                context=self.admin_ctx,
+                item_id=self.item_medical.item_id,
+                batch_number=f"LOT-MED-{uuid4().hex[:6]}",
+                expiry_date=date(2027, 12, 31),
+            )
+        )
+        res = receive_purchased_stock(
+            ReceivePurchasedStockInput(
+                context=self.admin_ctx,
+                warehouse_id=self.wh_central.warehouse_id,
+                goods_receipt_id=self.grn_id,
+                transaction_date=date(2026, 11, 21),
+                lines=[
+                    ReceivePurchasedStockLineInput(
+                        po_item_id=self.hyg_po.po_item_id,
+                        item_id=self.item_medical.item_id,
+                        quantity=Decimal("10.00"),
+                        batch_id=med_batch.batch_id,
+                    )
+                ],
+            )
+        )
+        assert res.total_quantity == Decimal("10.00")
+
+    def test_receive_purchase_location_not_found(self) -> None:
+        with pytest.raises(LocationNotFoundError):
+            receive_purchased_stock(
+                ReceivePurchasedStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_central.warehouse_id,
+                    goods_receipt_id=self.grn_id,
+                    transaction_date=date(2026, 11, 21),
+                    lines=[
+                        ReceivePurchasedStockLineInput(
+                            po_item_id=self.tarp_po.po_item_id,
+                            item_id=self.item_tarpaulin.item_id,
+                            quantity=Decimal("1.00"),
+                            location_id=uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_receive_purchase_with_valid_location(self) -> None:
+        loc = create_storage_location(
+            CreateStorageLocationInput(
+                context=self.admin_ctx,
+                warehouse_id=self.wh_central.warehouse_id,
+                name="Bay 1",
+                code="BAY-1",
+            )
+        )
+        res = receive_purchased_stock(
+            ReceivePurchasedStockInput(
+                context=self.admin_ctx,
+                warehouse_id=self.wh_central.warehouse_id,
+                goods_receipt_id=self.grn_id,
+                transaction_date=date(2026, 11, 21),
+                lines=[
+                    ReceivePurchasedStockLineInput(
+                        po_item_id=self.tarp_po.po_item_id,
+                        item_id=self.item_tarpaulin.item_id,
+                        quantity=Decimal("1.00"),
+                        location_id=loc.location_id,
+                    )
+                ],
+            )
+        )
+        assert res.total_quantity == Decimal("1.00")
+
+    def test_receive_purchase_zero_value_skips_gl_bridge(self) -> None:
+        res = receive_purchased_stock(
+            ReceivePurchasedStockInput(
+                context=self.admin_ctx,
+                warehouse_id=self.wh_central.warehouse_id,
+                goods_receipt_id=self.grn_id,
+                transaction_date=date(2026, 11, 21),
+                lines=[
+                    ReceivePurchasedStockLineInput(
+                        po_item_id=self.tarp_po.po_item_id,
+                        item_id=self.item_tarpaulin.item_id,
+                        quantity=Decimal("1.00"),
+                        unit_cost=Decimal("0.00"),
+                    )
+                ],
+            )
+        )
+        assert res.total_quantity == Decimal("1.00")

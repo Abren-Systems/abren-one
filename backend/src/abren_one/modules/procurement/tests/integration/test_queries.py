@@ -79,13 +79,23 @@ from abren_one.modules.procurement.application.queries.get_requisition_fulfillme
 from abren_one.modules.procurement.application.queries.get_vendor import (
     execute as get_vendor,
 )
+from abren_one.modules.procurement.application.queries.list_goods_receipts import (
+    execute as list_goods_receipts,
+)
+from abren_one.modules.procurement.application.queries.list_purchase_orders import (
+    execute as list_purchase_orders,
+)
+from abren_one.modules.procurement.application.queries.list_purchase_requisitions import (
+    execute as list_purchase_requisitions,
+)
 from abren_one.modules.procurement.application.queries.list_vendors import (
     execute as list_vendors,
 )
+from abren_one.modules.procurement.domain.exceptions import ProcurementError
 from abren_one.modules.procurement.domain.value_objects import (
     VendorType,
 )
-from abren_one.modules.procurement.models import PurchaseOrder
+from abren_one.modules.procurement.models import PurchaseOrder, Vendor
 from abren_one.modules.procurement.public import (
     get_accepted_receipts_for_order,
     get_commitment_detail,
@@ -771,3 +781,200 @@ class TestPublicInterface:
         assert updated_detail.total_committed == Decimal("475.00")
         assert updated_detail.total_delivered == Decimal("285.00")
         assert updated_detail.total_outstanding == Decimal("190.00")  # 475 - 285
+
+
+def _no_org_context() -> ExecutionContext:
+    """A USER context missing an organization scope."""
+    return ExecutionContext(
+        actor_type=ActorType.USER,
+        actor_id=uuid.uuid4(),
+        organization_id=None,
+        correlation_id=uuid.uuid4(),
+        actor_role="admin",
+    )
+
+
+@pytest.mark.django_db
+class TestListQueries:
+    """Covers list query filters, search, and org guard for vendors, orders, requisitions, receipts."""
+
+    def test_list_vendors_filters_and_search(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        alpha = create_vendor(
+            CreateVendorInput(
+                context=ctx,
+                name="Alpha General",
+                vendor_type=VendorType.GOODS.value,
+                tax_id="T-ALPHA",
+            )
+        )
+        beta = create_vendor(
+            CreateVendorInput(context=ctx, name="Beta Services", vendor_type=VendorType.SERVICES.value)
+        )
+        Vendor.objects.filter(id=alpha.vendor_id).update(verification_status="verified")
+        Vendor.objects.filter(id=beta.vendor_id).update(is_active=False)
+
+        assert len(list_vendors(ctx)) == 2
+        inactive = list_vendors(ctx, is_active=False)
+        assert [v.name for v in inactive] == ["Beta Services"]
+        verified = list_vendors(ctx, verification_status="verified")
+        assert [v.name for v in verified] == ["Alpha General"]
+        searched = list_vendors(ctx, search="T-ALPHA")
+        assert [v.name for v in searched] == ["Alpha General"]
+
+    def test_list_vendors_requires_org(self):
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            list_vendors(_no_org_context())
+
+    def test_list_purchase_orders_filters_and_search(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        vendor = create_vendor(CreateVendorInput(context=ctx, name="Acme Supplies"))
+        po_draft = create_purchase_order(
+            CreatePurchaseOrderInput(
+                context=ctx,
+                vendor_id=vendor.vendor_id,
+                items=[
+                    CreatePurchaseOrderItemInput(
+                        description="Item", quantity=Decimal("1"), unit="pcs", unit_price=Decimal("1.00")
+                    )
+                ],
+            )
+        )
+        po_issued = create_purchase_order(
+            CreatePurchaseOrderInput(
+                context=ctx,
+                vendor_id=vendor.vendor_id,
+                items=[
+                    CreatePurchaseOrderItemInput(
+                        description="Item", quantity=Decimal("1"), unit="pcs", unit_price=Decimal("1.00")
+                    )
+                ],
+            )
+        )
+        issue_purchase_order(IssuePurchaseOrderInput(context=ctx, order_id=po_issued.order_id))
+
+        assert len(list_purchase_orders(ctx)) == 2
+        issued = list_purchase_orders(ctx, status="issued")
+        assert [o.id for o in issued] == [po_issued.order_id]
+        by_vendor = list_purchase_orders(ctx, vendor_id=vendor.vendor_id)
+        assert len(by_vendor) == 2
+        by_requisition = list_purchase_orders(ctx, requisition_id=uuid.uuid4())
+        assert by_requisition == []
+        by_vendor_name = list_purchase_orders(ctx, search="Acme")
+        assert {o.id for o in by_vendor_name} == {po_draft.order_id, po_issued.order_id}
+        by_order_number = list_purchase_orders(ctx, search=po_draft.order_number)
+        assert [o.id for o in by_order_number] == [po_draft.order_id]
+
+    def test_list_purchase_orders_requires_org(self):
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            list_purchase_orders(_no_org_context())
+
+    def test_list_purchase_requisitions_filters_and_search(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        req = create_purchase_requisition(
+            CreatePurchaseRequisitionInput(
+                context=ctx,
+                title="Filterable Requisition",
+                notes="searchable note",
+                items=[
+                    CreateRequisitionItemInput(
+                        description="Item", quantity=Decimal("1"), estimated_unit_price=Decimal("1.00")
+                    )
+                ],
+            )
+        )
+
+        all_reqs = list_purchase_requisitions(ctx)
+        assert [r.id for r in all_reqs] == [req.requisition_id]
+        draft = list_purchase_requisitions(ctx, authorization_status="draft")
+        assert [r.id for r in draft] == [req.requisition_id]
+        own = list_purchase_requisitions(ctx, requested_by=ctx.actor_id)
+        assert [r.id for r in own] == [req.requisition_id]
+        by_number = list_purchase_requisitions(ctx, search=req.requisition_number)
+        assert [r.id for r in by_number] == [req.requisition_id]
+        by_note = list_purchase_requisitions(ctx, search="searchable")
+        assert [r.id for r in by_note] == [req.requisition_id]
+        no_match = list_purchase_requisitions(ctx, search="   ")
+        assert len(no_match) == 1
+
+    def test_list_purchase_requisitions_requires_org(self):
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            list_purchase_requisitions(_no_org_context())
+
+    def test_list_goods_receipts_filters_and_search(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        vendor = create_vendor(CreateVendorInput(context=ctx, name="Receipt Supplier"))
+        po = create_purchase_order(
+            CreatePurchaseOrderInput(
+                context=ctx,
+                vendor_id=vendor.vendor_id,
+                items=[
+                    CreatePurchaseOrderItemInput(
+                        description="Item", quantity=Decimal("100"), unit="pcs", unit_price=Decimal("1.00")
+                    )
+                ],
+            )
+        )
+        issue_purchase_order(IssuePurchaseOrderInput(context=ctx, order_id=po.order_id))
+        order = PurchaseOrder.objects.get(id=po.order_id)
+        po_item = order.items.first()
+        assert po_item is not None
+
+        def _receive(amount: Decimal):
+            return record_goods_receipt(
+                RecordGoodsReceiptInput(
+                    context=ctx,
+                    purchase_order_id=order.id,
+                    received_date=date.today(),
+                    items=[RecordReceiptItemInput(po_item_id=po_item.id, quantity_received=amount)],
+                )
+            )
+
+        grn_pending = _receive(Decimal("10"))
+        grn_inspected = _receive(Decimal("10"))
+        grn_partial = _receive(Decimal("10"))
+
+        inspected_obj = get_goods_receipt(ctx, grn_inspected.receipt_id)
+        inspect_goods_receipt(
+            InspectGoodsReceiptInput(
+                context=ctx,
+                receipt_id=grn_inspected.receipt_id,
+                inspections=[
+                    InspectReceiptItemInput(
+                        grn_item_id=inspected_obj.items[0].id,
+                        quantity_accepted=Decimal("10"),
+                        quantity_rejected=Decimal("0"),
+                    )
+                ],
+            )
+        )
+        partial_obj = get_goods_receipt(ctx, grn_partial.receipt_id)
+        inspect_goods_receipt(
+            InspectGoodsReceiptInput(
+                context=ctx,
+                receipt_id=grn_partial.receipt_id,
+                inspections=[
+                    InspectReceiptItemInput(
+                        grn_item_id=partial_obj.items[0].id,
+                        quantity_accepted=Decimal("8"),
+                        quantity_rejected=Decimal("2"),
+                    )
+                ],
+            )
+        )
+
+        assert len(list_goods_receipts(ctx)) == 3
+        by_order = list_goods_receipts(ctx, purchase_order_id=order.id)
+        assert len(by_order) == 3
+        pending = list_goods_receipts(ctx, inspection_state="pending_inspection")
+        assert [r.id for r in pending] == [grn_pending.receipt_id]
+        inspected = list_goods_receipts(ctx, inspection_state="inspected")
+        assert [r.id for r in inspected] == [grn_inspected.receipt_id]
+        partial = list_goods_receipts(ctx, inspection_state="partial")
+        assert [r.id for r in partial] == [grn_partial.receipt_id]
+        by_number = list_goods_receipts(ctx, search=grn_pending.receipt_number)
+        assert [r.id for r in by_number] == [grn_pending.receipt_id]
+
+    def test_list_goods_receipts_requires_org(self):
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            list_goods_receipts(_no_org_context())

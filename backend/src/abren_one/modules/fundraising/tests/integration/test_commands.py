@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.utils import timezone
 
 from abren_one.modules.fundraising.application.commands.activate_grant import (
     ActivateGrantInput,
@@ -69,7 +70,7 @@ from abren_one.modules.fundraising.domain.value_objects import (
     DonorStatus,
     GrantStatus,
 )
-from abren_one.modules.fundraising.models import Donor
+from abren_one.modules.fundraising.models import Donation, Donor, Grant
 from abren_one.modules.organizations.public import (
     CreateOrganizationInput,
     create_organization,
@@ -375,3 +376,100 @@ class TestFundraisingCommandsAndQueries:
         # Closed -> cannot award or activate again
         with pytest.raises(InvalidStateTransitionError, match="Cannot transition"):
             award_grant(AwardGrantInput(context=self.context, grant_id=grant.grant_id))
+
+    def test_list_donations_supports_all_filters_and_search(self) -> None:
+        donor_a = create_donor(CreateDonorInput(context=self.context, name="Alpha Donor"))
+        donor_b = create_donor(CreateDonorInput(context=self.context, name="Beta Donor"))
+        grant = Grant.objects.create(
+            organization_id=self.org_id,
+            donor_id=donor_a.donor_id,
+            title="Filter Grant",
+            reference_code="FILT-1",
+            total_amount=Decimal("1000.00"),
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+        )
+        received_at = timezone.now()
+        Donation.objects.create(
+            organization_id=self.org_id,
+            donor_id=donor_a.donor_id,
+            grant_id=grant.id,
+            amount=Decimal("100.00"),
+            received_at=received_at,
+            payment_method="cash",
+            status="confirmed",
+            reference="REF-ALPHA",
+        )
+        Donation.objects.create(
+            organization_id=self.org_id,
+            donor_id=donor_b.donor_id,
+            amount=Decimal("200.00"),
+            received_at=received_at,
+            payment_method="check",
+            status="received",
+            reference="REF-BETA",
+        )
+
+        by_donor = list_donations(organization_id=self.org_id, donor_id=donor_a.donor_id)
+        assert len(by_donor) == 1
+        assert by_donor[0].donor_name == "Alpha Donor"
+
+        by_grant = list_donations(organization_id=self.org_id, grant_id=grant.id)
+        assert len(by_grant) == 1
+        assert by_grant[0].grant_id == grant.id
+
+        by_method = list_donations(organization_id=self.org_id, payment_method="check")
+        assert len(by_method) == 1
+        assert by_method[0].payment_method == "check"
+
+        by_status = list_donations(organization_id=self.org_id, status="confirmed")
+        assert len(by_status) == 1
+        assert by_status[0].status == "confirmed"
+
+        by_donor_name = list_donations(organization_id=self.org_id, search="Alpha")
+        assert len(by_donor_name) == 1
+        assert by_donor_name[0].donor_name == "Alpha Donor"
+
+        by_reference = list_donations(organization_id=self.org_id, search="REF-BETA")
+        assert len(by_reference) == 1
+        assert by_reference[0].amount == Decimal("200.00")
+
+    def test_list_grants_supports_all_filters_and_search(self) -> None:
+        donor_a = create_donor(CreateDonorInput(context=self.context, name="Grant Alpha Donor"))
+        donor_b = create_donor(CreateDonorInput(context=self.context, name="Grant Beta Donor"))
+        grant_a = Grant.objects.create(
+            organization_id=self.org_id,
+            donor_id=donor_a.donor_id,
+            title="Alpha Grant",
+            reference_code="GR-ALPHA",
+            total_amount=Decimal("5000.00"),
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+            status="active",
+        )
+        Grant.objects.create(
+            organization_id=self.org_id,
+            donor_id=donor_b.donor_id,
+            title="Beta Grant",
+            reference_code="GR-BETA",
+            total_amount=Decimal("7000.00"),
+            start_date=date(2026, 2, 1),
+            end_date=date(2026, 11, 30),
+            status="proposed",
+        )
+
+        by_donor = list_grants(organization_id=self.org_id, donor_id=donor_a.donor_id)
+        assert len(by_donor) == 1
+        assert by_donor[0].id == grant_a.id
+
+        by_status = list_grants(organization_id=self.org_id, status="proposed")
+        assert len(by_status) == 1
+        assert by_status[0].title == "Beta Grant"
+
+        by_title = list_grants(organization_id=self.org_id, search="Alpha")
+        assert len(by_title) == 1
+        assert by_title[0].title == "Alpha Grant"
+
+        by_reference = list_grants(organization_id=self.org_id, search="GR-BETA")
+        assert len(by_reference) == 1
+        assert by_reference[0].title == "Beta Grant"

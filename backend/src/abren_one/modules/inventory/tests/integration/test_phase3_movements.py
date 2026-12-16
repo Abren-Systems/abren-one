@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -20,6 +21,7 @@ from abren_one.modules.inventory.application.commands.create_item import (
 )
 from abren_one.modules.inventory.application.commands.create_item_batch import (
     CreateItemBatchInput,
+    CreateItemBatchResult,
 )
 from abren_one.modules.inventory.application.commands.create_item_batch import (
     execute as create_item_batch,
@@ -80,10 +82,15 @@ from abren_one.modules.inventory.application.queries.reconcile_balances import (
     execute as reconcile_balances,
 )
 from abren_one.modules.inventory.domain.exceptions import (
+    BatchNotFoundError,
     ExpiredStockIssueError,
     InsufficientStockError,
     InventoryError,
+    ItemNotFoundError,
+    LocationNotFoundError,
+    OrganizationMismatchError,
     SameWarehouseTransferError,
+    WarehouseNotFoundError,
 )
 from abren_one.modules.organizations.public import (
     CreateOrganizationInput,
@@ -525,4 +532,297 @@ class TestPhase3OperationalMovements:
                     transaction_date=date(2026, 11, 22),
                     lines=[IssueLineInput(item_id=self.item_id, quantity=Decimal("1.00"))],
                 )
+            )
+
+    def _no_org_ctx(self) -> ExecutionContext:
+        return ExecutionContext(
+            organization_id=None,
+            actor_type=ActorType.USER,
+            actor_id=uuid4(),
+            actor_role=Role.ADMIN.value,
+            correlation_id=uuid4(),
+        )
+
+    def _batch_for(self, item_id) -> CreateItemBatchResult:
+        return create_item_batch(
+            CreateItemBatchInput(
+                context=self.admin_ctx,
+                item_id=item_id,
+                batch_number=f"LOT-BRANCH-{uuid4().hex[:6]}",
+                expiry_date=date(2027, 12, 31),
+            )
+        )
+
+    # ── Adjust-stock guard branches ──────────────────────────────────
+    def test_adjust_org_context_required(self) -> None:
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            adjust_stock(
+                AdjustStockInput(
+                    context=self._no_org_ctx(),
+                    warehouse_id=self.wh_a_id,
+                    transaction_date=date(2026, 11, 22),
+                    justification="count",
+                    lines=[AdjustmentLineInput(item_id=self.item_id, actual_quantity_counted=Decimal("1.00"))],
+                )
+            )
+
+    def test_adjust_requires_justification(self) -> None:
+        with pytest.raises(InventoryError, match="justification is required"):
+            adjust_stock(
+                AdjustStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_a_id,
+                    transaction_date=date(2026, 11, 22),
+                    justification="   ",
+                    lines=[AdjustmentLineInput(item_id=self.item_id, actual_quantity_counted=Decimal("1.00"))],
+                )
+            )
+
+    def test_adjust_requires_lines(self) -> None:
+        with pytest.raises(InventoryError, match="at least one count line"):
+            adjust_stock(
+                AdjustStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_a_id,
+                    transaction_date=date(2026, 11, 22),
+                    justification="count",
+                    lines=[],
+                )
+            )
+
+    def test_adjust_warehouse_not_found(self) -> None:
+        with pytest.raises(WarehouseNotFoundError):
+            adjust_stock(
+                AdjustStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=uuid4(),
+                    transaction_date=date(2026, 11, 22),
+                    justification="count",
+                    lines=[AdjustmentLineInput(item_id=self.item_id, actual_quantity_counted=Decimal("1.00"))],
+                )
+            )
+
+    def test_adjust_item_not_found(self) -> None:
+        with pytest.raises(ItemNotFoundError):
+            adjust_stock(
+                AdjustStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_a_id,
+                    transaction_date=date(2026, 11, 22),
+                    justification="count",
+                    lines=[AdjustmentLineInput(item_id=uuid4(), actual_quantity_counted=Decimal("1.00"))],
+                )
+            )
+
+    def test_adjust_batch_not_found(self) -> None:
+        with pytest.raises(BatchNotFoundError):
+            adjust_stock(
+                AdjustStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_a_id,
+                    transaction_date=date(2026, 11, 22),
+                    justification="count",
+                    lines=[
+                        AdjustmentLineInput(
+                            item_id=self.item_id,
+                            actual_quantity_counted=Decimal("1.00"),
+                            batch_id=uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    def test_adjust_batch_item_mismatch(self) -> None:
+        foreign_batch = self._batch_for(self.batch_item_id)
+        with pytest.raises(OrganizationMismatchError):
+            adjust_stock(
+                AdjustStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_a_id,
+                    transaction_date=date(2026, 11, 22),
+                    justification="count",
+                    lines=[
+                        AdjustmentLineInput(
+                            item_id=self.item_id,
+                            actual_quantity_counted=Decimal("1.00"),
+                            batch_id=foreign_batch.batch_id,
+                        )
+                    ],
+                )
+            )
+
+    def test_adjust_location_not_found(self) -> None:
+        with pytest.raises(LocationNotFoundError):
+            adjust_stock(
+                AdjustStockInput(
+                    context=self.admin_ctx,
+                    warehouse_id=self.wh_a_id,
+                    transaction_date=date(2026, 11, 22),
+                    justification="count",
+                    lines=[
+                        AdjustmentLineInput(
+                            item_id=self.item_id,
+                            actual_quantity_counted=Decimal("1.00"),
+                            location_id=uuid4(),
+                        )
+                    ],
+                )
+            )
+
+    # ── Transfer-stock guard branches ────────────────────────────────
+    def _transfer(self, **overrides):
+        kwargs: dict[str, Any] = {
+            "context": self.staff_ctx,
+            "source_warehouse_id": self.wh_a_id,
+            "destination_warehouse_id": self.wh_b_id,
+            "transaction_date": date(2026, 11, 22),
+            "lines": [TransferLineInput(item_id=self.item_id, quantity=Decimal("5.00"))],
+        }
+        kwargs.update(overrides)
+        return transfer_stock(TransferStockInput(**kwargs))
+
+    def test_transfer_org_context_required(self) -> None:
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            self._transfer(context=self._no_org_ctx())
+
+    def test_transfer_requires_lines(self) -> None:
+        with pytest.raises(InventoryError, match="at least one item line"):
+            self._transfer(lines=[])
+
+    def test_transfer_source_warehouse_not_found(self) -> None:
+        with pytest.raises(WarehouseNotFoundError):
+            self._transfer(source_warehouse_id=uuid4())
+
+    def test_transfer_destination_warehouse_not_found(self) -> None:
+        with pytest.raises(WarehouseNotFoundError):
+            self._transfer(destination_warehouse_id=uuid4())
+
+    def test_transfer_item_not_found(self) -> None:
+        with pytest.raises(ItemNotFoundError):
+            self._transfer(lines=[TransferLineInput(item_id=uuid4(), quantity=Decimal("5.00"))])
+
+    def test_transfer_batch_not_found(self) -> None:
+        with pytest.raises(BatchNotFoundError):
+            self._transfer(lines=[TransferLineInput(item_id=self.item_id, quantity=Decimal("5.00"), batch_id=uuid4())])
+
+    def test_transfer_batch_item_mismatch(self) -> None:
+        foreign_batch = self._batch_for(self.batch_item_id)
+        with pytest.raises(OrganizationMismatchError):
+            self._transfer(
+                lines=[
+                    TransferLineInput(
+                        item_id=self.item_id,
+                        quantity=Decimal("5.00"),
+                        batch_id=foreign_batch.batch_id,
+                    )
+                ]
+            )
+
+    def test_transfer_expired_batch_blocked(self) -> None:
+        expired = create_item_batch(
+            CreateItemBatchInput(
+                context=self.admin_ctx,
+                item_id=self.batch_item_id,
+                batch_number=f"LOT-EXP-BRANCH-{uuid4().hex[:6]}",
+                expiry_date=date(2026, 1, 1),  # Before the 2026-11-22 transfer date
+            )
+        )
+        with pytest.raises(ExpiredStockIssueError):
+            self._transfer(
+                lines=[
+                    TransferLineInput(
+                        item_id=self.batch_item_id,
+                        quantity=Decimal("5.00"),
+                        batch_id=expired.batch_id,
+                    )
+                ]
+            )
+
+    def test_transfer_source_location_not_found(self) -> None:
+        with pytest.raises(LocationNotFoundError):
+            self._transfer(
+                lines=[
+                    TransferLineInput(
+                        item_id=self.item_id,
+                        quantity=Decimal("5.00"),
+                        source_location_id=uuid4(),
+                    )
+                ]
+            )
+
+    def test_transfer_destination_location_not_found(self) -> None:
+        with pytest.raises(LocationNotFoundError):
+            self._transfer(
+                lines=[
+                    TransferLineInput(
+                        item_id=self.item_id,
+                        quantity=Decimal("5.00"),
+                        destination_location_id=uuid4(),
+                    )
+                ]
+            )
+
+    # ── Write-off guard branches ─────────────────────────────────────
+    def _write_off(self, **overrides):
+        kwargs: dict[str, Any] = {
+            "context": self.admin_ctx,
+            "warehouse_id": self.wh_a_id,
+            "transaction_date": date(2026, 11, 22),
+            "approval_reference": "WO-AUTH",
+            "justification": "damaged",
+            "lines": [WriteOffLineInput(item_id=self.item_id, quantity=Decimal("2.00"), reason="damaged")],
+        }
+        kwargs.update(overrides)
+        return write_off_stock(WriteOffStockInput(**kwargs))
+
+    def test_write_off_org_context_required(self) -> None:
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            self._write_off(context=self._no_org_ctx())
+
+    def test_write_off_requires_lines(self) -> None:
+        with pytest.raises(InventoryError, match="at least one item line"):
+            self._write_off(lines=[])
+
+    def test_write_off_requires_approval_reference(self) -> None:
+        with pytest.raises(InventoryError, match="approval reference is required"):
+            self._write_off(approval_reference="   ")
+
+    def test_write_off_requires_justification(self) -> None:
+        with pytest.raises(InventoryError, match="justification is required"):
+            self._write_off(justification="   ")
+
+    def test_write_off_warehouse_not_found(self) -> None:
+        with pytest.raises(WarehouseNotFoundError):
+            self._write_off(warehouse_id=uuid4())
+
+    def test_write_off_item_not_found(self) -> None:
+        with pytest.raises(ItemNotFoundError):
+            self._write_off(lines=[WriteOffLineInput(item_id=uuid4(), quantity=Decimal("1.00"), reason="x")])
+
+    def test_write_off_batch_not_found(self) -> None:
+        with pytest.raises(BatchNotFoundError):
+            self._write_off(
+                lines=[WriteOffLineInput(item_id=self.item_id, quantity=Decimal("1.00"), reason="x", batch_id=uuid4())]
+            )
+
+    def test_write_off_batch_item_mismatch(self) -> None:
+        foreign_batch = self._batch_for(self.batch_item_id)
+        with pytest.raises(OrganizationMismatchError):
+            self._write_off(
+                lines=[
+                    WriteOffLineInput(
+                        item_id=self.item_id,
+                        quantity=Decimal("1.00"),
+                        reason="x",
+                        batch_id=foreign_batch.batch_id,
+                    )
+                ]
+            )
+
+    def test_write_off_location_not_found(self) -> None:
+        with pytest.raises(LocationNotFoundError):
+            self._write_off(
+                lines=[
+                    WriteOffLineInput(item_id=self.item_id, quantity=Decimal("1.00"), reason="x", location_id=uuid4())
+                ]
             )
