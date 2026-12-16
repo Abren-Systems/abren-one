@@ -33,7 +33,7 @@ Abren One employs a decoupled containerized deployment pattern:
                                               │ PostgreSQL Wire Protocol (5432)
                                               ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────────┐
-│ Database (abren-one-db / Managed Cloud PostgreSQL 18+)                                   │
+│ Database (abren-one-db / Managed Cloud PostgreSQL 19+)                                   │
 │ - Isolated internal network                                                               │
 │ - Connection validation via pg_isready and /ready/ probe                                  │
 └───────────────────────────────────────────────────────────────────────────────────────────┘
@@ -181,5 +181,5 @@ Before activating production traffic, ensure the following environment variables
 | `SECURE_SSL_REDIRECT` | `True` | Forces HTTPS redirection behind TLS termination |
 | `SESSION_COOKIE_SECURE`| `True` | Restricts session cookie transmission to HTTPS |
 | `CSRF_COOKIE_SECURE`   | `True` | Restricts CSRF cookie transmission to HTTPS |
-| `DATABASE_HOST` | `db` or managed RDS/Cloud SQL | PostgreSQL 18+ endpoint |
+| `DATABASE_HOST` | `db` or managed RDS/Cloud SQL | PostgreSQL 19+ endpoint |
 | `DATABASE_PASSWORD` | *(Secure DB password)* | Credentials for PostgreSQL user |

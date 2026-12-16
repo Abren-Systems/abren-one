@@ -2,13 +2,13 @@
 
 ## Local PostgreSQL Service
 
-Abren One targets **PostgreSQL 18+** (with forward-compatibility for 19+) for development and production deployment. While SQLite in-memory is used for fast, zero-dependency unit and architecture test suites, local development, staging, and production environments utilize containerized PostgreSQL.
+Abren One targets **PostgreSQL 19+** for development and production deployment. While SQLite in-memory is used for fast, zero-dependency unit and architecture test suites, local development, staging, and production environments utilize containerized PostgreSQL.
 
 The database service lives in the root [`docker-compose.yml`](../docker-compose.yml). For local development, layer [`docker-compose.dev.yml`](../docker-compose.dev.yml) to publish PostgreSQL to the host so a host-run Django can reach it.
 
-### Architecture Note on PostgreSQL 18+
+### Architecture Note on the PostgreSQL Data Directory
 
-Starting in PostgreSQL 18+, official Docker images structure data under `/var/lib/postgresql` (major-version specific subdirectories) for seamless `pg_upgrade --link` support. The compose service mounts to `/var/lib/postgresql` accordingly.
+Since PostgreSQL 18, official Docker images structure data under `/var/lib/postgresql` (major-version specific subdirectories) for seamless `pg_upgrade --link` support. The compose service mounts to `/var/lib/postgresql` accordingly.
 
 ### Starting PostgreSQL
 
@@ -20,9 +20,9 @@ make dev
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
 ```
 
-To specify a custom or development image (e.g. PostgreSQL 19 when available):
+To pin a custom or preview image (e.g. PostgreSQL 20 when available):
 ```bash
-POSTGRES_IMAGE=postgres:19-alpine make dev
+POSTGRES_IMAGE=postgres:20-alpine make dev
 ```
 
 To use a non-default host port:

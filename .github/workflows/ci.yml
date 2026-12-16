@@ -18,9 +18,11 @@ jobs:
     # Gate 9 (“PostgreSQL concurrency suite”) needs a real PostgreSQL: SQLite
     # treats SELECT ... FOR UPDATE as a no-op, so the ledger's row-locking
     # guarantees can only be proven here. Credentials mirror docker-compose.yml.
+    # The image tracks the POSTGRES_IMAGE repository variable so it can never
+    # drift from the compose default.
     services:
       postgres:
-        image: postgres:18-alpine
+        image: ${{ vars.POSTGRES_IMAGE || 'postgres:19-alpine' }}
         env:
           POSTGRES_DB: abren_one
           POSTGRES_USER: abren

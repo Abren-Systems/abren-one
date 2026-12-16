@@ -9,7 +9,7 @@
 | Python | 3.15 |
 | Django | 6.1.4 |
 | Django REST Framework | 3.18.3 |
-| PostgreSQL | 15+ |
+| PostgreSQL | 19+ |
 | Vue 3 + TypeScript | (frontend) |
 | uv | Package management |
 
