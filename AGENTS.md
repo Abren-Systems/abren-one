@@ -27,6 +27,14 @@ See [backend/AGENTS.md](backend/AGENTS.md) for Django-specific conventions.
 
 ## Tooling
 
+The `Makefile` is the single command surface — local dev, agents, and CI all invoke the same verbs:
+
+- `make check` — fast gates: `ruff` + `ty` (mirrors the pre-commit hooks)
+- `make verify` — full CI-parity gates (lint, types, imports, tests, frontend, E2E)
+- `make stack` — build and boot the prod-parity Docker stack locally and probe it
+
+Underlying tools:
+
 - **Package manager:** `uv` (never use pip directly)
 - **Python:** 3.15 via uv
 - **Linting:** `uv run ruff check .`

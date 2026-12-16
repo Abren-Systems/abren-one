@@ -1,6 +1,6 @@
 # Pre-commit hooks — catch the ruff/ty gates locally before CI.
 # Install once with: uv run pre-commit install
-# The hooks mirror the Python gates in .github/workflows/ci.yml and scripts/validate.sh.
+# The hooks mirror the Python gates in .github/workflows/ci.yml and scripts/verify.sh.
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     # Keep in sync with the ruff pin in pyproject.toml.

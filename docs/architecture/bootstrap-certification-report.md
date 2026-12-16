@@ -40,7 +40,7 @@ The Abren One architectural foundation has been audited and verified against the
 ==> 6. Pytest Test Suite:    178 passed in 0.59s
 ```
 
-Both local development and CI execute this identical 6-stage validation pipeline via [`scripts/validate.sh`](file:///Users/yuma/djprojects/abren-one/scripts/validate.sh) and [`.github/workflows/ci.yml`](file:///Users/yuma/djprojects/abren-one/.github/workflows/ci.yml).
+Both local development and CI execute the same validation pipeline via [`scripts/verify.sh`](file:///Users/yuma/djprojects/abren-one/scripts/verify.sh) and [`.github/workflows/ci.yml`](file:///Users/yuma/djprojects/abren-one/.github/workflows/ci.yml).
 
 ---
 

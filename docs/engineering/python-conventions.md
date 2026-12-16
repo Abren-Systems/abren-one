@@ -158,7 +158,7 @@ uv run ruff format .
 uv run ty check
 
 # Full gate parity with CI (lint, format check, types, imports, tests)
-./scripts/validate.sh
+make verify
 
 # Tests
 uv run pytest

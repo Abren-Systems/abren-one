@@ -4,12 +4,15 @@
 #   - db: PostgreSQL 18 Alpine
 #   - backend: Django 6.0 + Gunicorn + WhiteNoise (Python 3.15)
 #   - frontend: Vue 3 SPA + Nginx 1.27 Alpine (Reverse Proxy & Static Server)
+#
+# Container names are intentionally Compose-derived (<project>-<service>-1) so
+# that parallel stacks (e.g. one per git worktree) never collide. For local
+# development, layer docker-compose.dev.yml on top (see the Makefile).
 # ==============================================================================
 
 services:
   db:
     image: ${POSTGRES_IMAGE:-postgres:18-alpine}
-    container_name: abren-one-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DATABASE_NAME:-abren_one}
@@ -30,7 +33,6 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    container_name: abren-one-backend
     restart: unless-stopped
     depends_on:
       db:
@@ -66,7 +68,6 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: abren-one-frontend
     restart: unless-stopped
     depends_on:
       backend:

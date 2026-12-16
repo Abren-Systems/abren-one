@@ -1,0 +1,16 @@
+# ==============================================================================
+# Abren One — Local Development Overlay
+#
+# Applied explicitly (never auto-loaded), so production commands that run
+# `docker compose up` from this repo stay on the prod-parity base file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+#
+# This overlay publishes PostgreSQL to the host so a host-run Django
+# (config.settings.local with USE_POSTGRES=1) can reach it.
+# ==============================================================================
+
+services:
+  db:
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"

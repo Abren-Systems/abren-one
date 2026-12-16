@@ -49,12 +49,15 @@ All production images are built by `.github/workflows/release.yml` and published
 
 ### Tag Taxonomy
 
-| Tag Type | Format / Example | Trigger | Intended Use |
+Images are published to GHCR on every push to `main` and on every version tag:
+
+| Ref | Image tags | Environment | `latest` moves? |
 | :--- | :--- | :--- | :--- |
-| **Semantic Version** | `v1.2.0`, `1.2.0`, `1.2` | Git tag `v*.*.*` | Production release deployments |
-| **Branch Head** | `main` | Push to `main` branch | Staging / continuous integration |
-| **Commit SHA** | `sha-7a1b3c4` | Every build | Immutable tracking & rollbacks |
-| **Latest** | `latest` | Tagged releases & `main` | Default convenience pointer |
+| Push to `main` | `:main`, `:sha-<sha>` | Staging / continuous integration | No |
+| Prerelease tag `v0.1.0-alpha.1` | `:0.1.0-alpha.1`, `:0.1` | Alpha / preview | No |
+| Release tag `v0.1.0` | `:0.1.0`, `:0.1`, `:latest` | Production | Yes |
+
+`latest` is applied only to non-prerelease semantic-version tags; branch pushes and prereleases never move it.
 
 ---
 
@@ -72,15 +75,27 @@ Abren One follows the **Expand-and-Contract** pattern to achieve zero-downtime r
    - Never rename or drop columns in the same release as code changes that stop using them (see `docs/engineering/migrations.md`).
 
 ### Phase B: Automated Release Cut
-Execute the release helper to validate, bump versions, and tag:
-```bash
-# Example: cut a patch release
-./scripts/release.sh patch
 
-# Push release commit and tag to GitHub
-git push origin main && git push origin v0.1.1
+Releases are cut as **tags from `main`** — not branches. `main` is protected and already gated by CI, so `release.sh` runs the full gate suite locally, writes a single version into `pyproject.toml` and `frontend/package.json`, and creates the annotated tag.
+
+```bash
+# Prerelease (alpha / beta / rc)
+make release VERSION=0.1.0-alpha.1
+
+# Stable release
+make release VERSION=0.1.0
+
+# Push the release commit and tag to GitHub
+git push origin main && git push origin v0.1.0-alpha.1
 ```
-GitHub Actions will automatically run the 10 quality gates, build the Docker images with Buildx layer caching, push to GHCR, and generate GitHub Release notes.
+
+GitHub Actions then:
+
+1. **verifies the tagged commit is an ancestor of `main`** (refuses to publish otherwise);
+2. builds both images with Buildx layer caching and pushes them to GHCR;
+3. creates a GitHub Release with generated notes — marked **prerelease** automatically when the tag contains a hyphen.
+
+> **Prerequisite:** protect `main` (require a pull request and the CI `validate` check, block direct pushes). The release pipeline trusts `main` and does not re-run the test suite, so this protection is what guarantees released commits are green.
 
 ### Phase C: Production Rolling Update Sequence
 On the production orchestrator (Docker Compose, ECS, Kubernetes, or Nomad):
