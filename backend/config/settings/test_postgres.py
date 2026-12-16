@@ -2,11 +2,12 @@
 PostgreSQL test settings for Abren One.
 
 Mirrors ``config.settings.test`` but swaps the in-memory SQLite database for the
-PostgreSQL instance started by ``make dev``. Row-level locking
-(``SELECT ... FOR UPDATE``) is a silent no-op on SQLite, so the inventory
-ledger's concurrency guarantees can only be exercised against PostgreSQL::
+PostgreSQL instance started by ``make dev``. SQLite treats ``SELECT ... FOR
+UPDATE`` as a no-op and has no procedural triggers, so the inventory and
+journal ledgers' locking and immutability guarantees can only be exercised
+against PostgreSQL::
 
-    uv run pytest -m concurrency --ds=config.settings.test_postgres
+    uv run pytest -m "concurrency or postgres" --ds=config.settings.test_postgres
 
 ``DATABASE_*`` environment variables override the defaults, which match the
 credentials baked into ``docker-compose.yml``.

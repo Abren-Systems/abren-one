@@ -20,3 +20,11 @@ class NotFoundError(DomainError):
     Subclass this in each module so the global exception handler can map
     them to HTTP 404 without per-view try/except.
     """
+
+
+class ImmutableRecordError(DomainError):
+    """Raised when an append-only ledger row is mutated through the bulk ORM API.
+
+    Modules override this with their own domain exception by declaring
+    ``immutable_error_class`` on the model.
+    """

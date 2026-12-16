@@ -12,11 +12,18 @@ from abren_one.modules.inventory.models.item_batch import ItemBatch
 from abren_one.modules.inventory.models.stock_transaction import StockTransaction
 from abren_one.modules.inventory.models.storage_location import StorageLocation
 from abren_one.modules.inventory.models.warehouse import Warehouse
-from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+from abren_one.platform.common.models import (
+    ImmutableRecordMixin,
+    OrgOwnedMixin,
+    TimestampMixin,
+)
 
 
-class StockLedgerEntry(OrgOwnedMixin, TimestampMixin, models.Model):
+class StockLedgerEntry(OrgOwnedMixin, TimestampMixin, ImmutableRecordMixin):
     """Immutable record of an individual item quantity movement."""
+
+    immutable_error_class = ImmutableStockTransactionError
+    immutable_bulk_delete = True
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     transaction = models.ForeignKey(

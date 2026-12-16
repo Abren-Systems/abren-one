@@ -77,6 +77,7 @@ testpaths = [
 addopts = "--strict-markers -q"
 markers = [
     "concurrency: exercises PostgreSQL row-level locking; requires --ds=config.settings.test_postgres",
+    "postgres: exercises PostgreSQL-only database objects (e.g. immutability triggers); requires --ds=config.settings.test_postgres",
 ]
 
 # ---------------------------------------------------------------------------

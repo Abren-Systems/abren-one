@@ -27,7 +27,7 @@ check: ## Fast local gates: ruff + ty (pre-commit)
 verify: ## Full CI-parity gates (lint, types, imports, tests, frontend, E2E)
 	./scripts/verify.sh full
 
-test-postgres: ## PostgreSQL concurrency lane (row-level locking; requires `make dev`)
+test-postgres: ## PostgreSQL lane (row locking + DB triggers; requires `make dev`)
 	./scripts/verify.sh postgres
 
 stack: ## Pre-flight the release stack locally (build images, boot, probe)

@@ -10,12 +10,12 @@ set -euo pipefail
 #
 # Usage:
 #   ./scripts/verify.sh fast      ruff + ty                                       (seconds)
-#   ./scripts/verify.sh postgres  PostgreSQL concurrency lane (run `make dev`)    (seconds)
+#   ./scripts/verify.sh postgres  PostgreSQL lane (row locking + DB triggers)     (seconds)
 #   ./scripts/verify.sh full      all Python + frontend gates (CI parity)         (minutes)
 #   ./scripts/verify.sh stack     build images, boot the stack, probe endpoints   (Docker)
 #
-# The `full` suite includes the PostgreSQL concurrency lane, so it requires the
-# development database (`make dev`) in addition to Node.js and Docker.
+# The `full` suite includes the PostgreSQL lane, so it requires the development
+# database (`make dev`) in addition to Node.js and Docker.
 # ==============================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,12 +38,16 @@ run_fast() {
 }
 
 # ------------------------------------------------------------------------------
-# postgres — the row-level-locking lane (SQLite treats select_for_update as a no-op)
+# postgres — the PostgreSQL-only lane
+#
+# SQLite treats `select_for_update` as a no-op and has no procedural triggers,
+# so the ledger's row-locking and immutability guarantees can only be proven on
+# a real PostgreSQL. Marked tests carry `concurrency` or `postgres`.
 # ------------------------------------------------------------------------------
 run_postgres() {
-  echo "==> PostgreSQL concurrency suite"
-  uv run pytest -m concurrency --ds=config.settings.test_postgres
-  echo "==> postgres concurrency lane passed."
+  echo "==> PostgreSQL lane"
+  uv run pytest -m "concurrency or postgres" --ds=config.settings.test_postgres
+  echo "==> postgres lane passed."
 }
 
 # ------------------------------------------------------------------------------
@@ -66,8 +70,8 @@ run_full() {
   uv run lint-imports
   echo "==> 8. Pytest test suite"
   uv run pytest
-  echo "==> 9. PostgreSQL concurrency suite"
-  uv run pytest -m concurrency --ds=config.settings.test_postgres
+  echo "==> 9. PostgreSQL lane (row locking + immutability triggers)"
+  uv run pytest -m "concurrency or postgres" --ds=config.settings.test_postgres
   echo "==> 10. OpenAPI TypeScript types sync check"
   ./scripts/generate_api_types.sh --check
   echo "==> 11. Frontend lint (Oxlint + ESLint Vue SFC)"

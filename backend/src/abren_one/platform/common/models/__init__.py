@@ -1,5 +1,11 @@
 from django.db import models
 
+from abren_one.platform.common.models.immutable import (  # noqa: F401  (re-exported)
+    ImmutableManager,
+    ImmutableQuerySet,
+    ImmutableRecordMixin,
+)
+
 
 class TimestampMixin(models.Model):
     """Base mixin providing automatic created_at and updated_at timestamps."""
@@ -30,4 +36,10 @@ class OrgOwnedMixin(models.Model):
         abstract = True
 
 
-__all__ = ["OrgOwnedMixin", "TimestampMixin"]
+__all__ = [
+    "ImmutableManager",
+    "ImmutableQuerySet",
+    "ImmutableRecordMixin",
+    "OrgOwnedMixin",
+    "TimestampMixin",
+]

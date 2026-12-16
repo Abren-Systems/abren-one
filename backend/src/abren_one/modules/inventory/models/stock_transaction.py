@@ -11,7 +11,11 @@ from abren_one.modules.inventory.domain.value_objects import (
     StockTransactionType,
 )
 from abren_one.modules.inventory.models.warehouse import Warehouse
-from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+from abren_one.platform.common.models import (
+    ImmutableRecordMixin,
+    OrgOwnedMixin,
+    TimestampMixin,
+)
 
 if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
@@ -19,10 +23,12 @@ if TYPE_CHECKING:
     from abren_one.modules.inventory.models.stock_ledger_entry import StockLedgerEntry
 
 
-class StockTransaction(OrgOwnedMixin, TimestampMixin, models.Model):
+class StockTransaction(OrgOwnedMixin, TimestampMixin, ImmutableRecordMixin):
     """Business document representing a stock movement event."""
 
     NUMBER_FIELD = "transaction_number"
+
+    immutable_error_class = ImmutableStockTransactionError
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     transaction_number = models.CharField(max_length=50, db_index=True)

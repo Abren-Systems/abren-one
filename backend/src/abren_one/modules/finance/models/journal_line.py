@@ -6,10 +6,13 @@ from django.db.models import Q
 
 from abren_one.modules.finance.domain.exceptions import ImmutableJournalEntryError
 from abren_one.modules.finance.domain.value_objects import JournalEntryStatus
+from abren_one.platform.common.models import ImmutableRecordMixin
 
 
-class JournalLine(models.Model):
+class JournalLine(ImmutableRecordMixin):
     """An individual debit or credit leg of a journal entry (§4.1, §4.4)."""
+
+    immutable_error_class = ImmutableJournalEntryError
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     journal_entry = models.ForeignKey(

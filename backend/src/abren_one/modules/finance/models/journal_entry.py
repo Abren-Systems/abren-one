@@ -5,7 +5,11 @@ from django.db import models
 
 from abren_one.modules.finance.domain.exceptions import ImmutableJournalEntryError
 from abren_one.modules.finance.domain.value_objects import JournalEntryStatus
-from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+from abren_one.platform.common.models import (
+    ImmutableRecordMixin,
+    OrgOwnedMixin,
+    TimestampMixin,
+)
 
 if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
@@ -13,8 +17,10 @@ if TYPE_CHECKING:
     from abren_one.modules.finance.models.journal_line import JournalLine
 
 
-class JournalEntry(OrgOwnedMixin, TimestampMixin, models.Model):
+class JournalEntry(OrgOwnedMixin, TimestampMixin, ImmutableRecordMixin):
     """A balanced accounting journal entry in the general ledger (§4.1, §4.4)."""
+
+    immutable_error_class = ImmutableJournalEntryError
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     entry_number = models.CharField(max_length=100)
