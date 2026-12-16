@@ -447,7 +447,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.goto("/procurement/orders");
     await page.locator("button:has-text('+ New Order')").click();
     modal = page.locator("dialog[open]");
-    await modal.locator("select").nth(0).selectOption({ label: "Sahel Logistics Ltd (USD)" });
+    await modal.locator("select").nth(0).selectOption({ label: "Sahel Logistics Ltd (ETB)" });
     await modal.locator("select").nth(1).selectOption({ index: 1 });
     await modal.locator("input[placeholder='Description']").fill("Water Filter Unit");
     await modal.locator("input[placeholder='Qty']").fill("10");
