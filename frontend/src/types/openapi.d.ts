@@ -178,6 +178,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/fiscal-periods/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List the fiscal periods of the active organization's current fiscal year (§7.2). */
+        get: operations["v1_finance_fiscal_periods_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/fiscal-periods/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Close a monthly fiscal period, locking it against new postings (§7.2). */
+        post: operations["v1_finance_fiscal_periods_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/fiscal-periods/reopen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reopen a closed monthly fiscal period, allowing postings into it again (§7.2). */
+        post: operations["v1_finance_fiscal_periods_reopen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/gl-accounts/": {
         parameters: {
             query?: never;
@@ -1565,6 +1616,15 @@ export interface components {
         ChangePasswordResponse: {
             detail: string;
         };
+        CloseFiscalPeriodRequestRequest: {
+            fiscal_year: string;
+            fiscal_period: number;
+        };
+        CloseFiscalPeriodResponse: {
+            fiscal_year: string;
+            fiscal_period: number;
+            is_closed: boolean;
+        };
         CloseGrantRequestRequest: {
             /** @default  */
             reason?: string;
@@ -2001,6 +2061,15 @@ export interface components {
             /** Format: decimal */
             quantity_on_hand: string;
             is_already_expired: boolean;
+        };
+        FiscalPeriodSummaryResponse: {
+            fiscal_year: string;
+            fiscal_period: number;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            is_closed: boolean;
         };
         GLAccountDetailResponse: {
             /** Format: uuid */
@@ -3036,6 +3105,15 @@ export interface components {
             authorization_status: string;
             rejection_reason: string;
         };
+        ReopenFiscalPeriodRequestRequest: {
+            fiscal_year: string;
+            fiscal_period: number;
+        };
+        ReopenFiscalPeriodResponse: {
+            fiscal_year: string;
+            fiscal_period: number;
+            is_closed: boolean;
+        };
         ReorderAlertResponse: {
             /** Format: uuid */
             item_id: string;
@@ -4019,6 +4097,75 @@ export interface operations {
             };
         };
     };
+    v1_finance_fiscal_periods_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalPeriodSummaryResponse"][];
+                };
+            };
+        };
+    };
+    v1_finance_fiscal_periods_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseFiscalPeriodRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CloseFiscalPeriodRequestRequest"];
+                "multipart/form-data": components["schemas"]["CloseFiscalPeriodRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseFiscalPeriodResponse"];
+                };
+            };
+        };
+    };
+    v1_finance_fiscal_periods_reopen_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenFiscalPeriodRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReopenFiscalPeriodRequestRequest"];
+                "multipart/form-data": components["schemas"]["ReopenFiscalPeriodRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReopenFiscalPeriodResponse"];
+                };
+            };
+        };
+    };
     v1_finance_gl_accounts_list: {
         parameters: {
             query?: {
@@ -4212,6 +4359,8 @@ export interface operations {
         parameters: {
             query?: {
                 currency?: string;
+                fiscal_period?: number;
+                fiscal_year?: string;
             };
             header?: never;
             path?: never;
