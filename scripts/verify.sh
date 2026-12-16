@@ -9,9 +9,13 @@ set -euo pipefail
 # here and can never drift between environments.
 #
 # Usage:
-#   ./scripts/verify.sh fast    ruff + ty                                        (seconds)
-#   ./scripts/verify.sh full    all Python + frontend gates (CI parity)          (minutes)
-#   ./scripts/verify.sh stack   build images, boot the stack, probe endpoints    (Docker)
+#   ./scripts/verify.sh fast      ruff + ty                                       (seconds)
+#   ./scripts/verify.sh postgres  PostgreSQL concurrency lane (run `make dev`)    (seconds)
+#   ./scripts/verify.sh full      all Python + frontend gates (CI parity)         (minutes)
+#   ./scripts/verify.sh stack     build images, boot the stack, probe endpoints   (Docker)
+#
+# The `full` suite includes the PostgreSQL concurrency lane, so it requires the
+# development database (`make dev`) in addition to Node.js and Docker.
 # ==============================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,6 +38,15 @@ run_fast() {
 }
 
 # ------------------------------------------------------------------------------
+# postgres — the row-level-locking lane (SQLite treats select_for_update as a no-op)
+# ------------------------------------------------------------------------------
+run_postgres() {
+  echo "==> PostgreSQL concurrency suite"
+  uv run pytest -m concurrency --ds=config.settings.test_postgres
+  echo "==> postgres concurrency lane passed."
+}
+
+# ------------------------------------------------------------------------------
 # full — the CI-parity suite
 # ------------------------------------------------------------------------------
 run_full() {
@@ -53,20 +66,22 @@ run_full() {
   uv run lint-imports
   echo "==> 8. Pytest test suite"
   uv run pytest
-  echo "==> 9. OpenAPI TypeScript types sync check"
+  echo "==> 9. PostgreSQL concurrency suite"
+  uv run pytest -m concurrency --ds=config.settings.test_postgres
+  echo "==> 10. OpenAPI TypeScript types sync check"
   ./scripts/generate_api_types.sh --check
-  echo "==> 10. Frontend lint (Oxlint + ESLint Vue SFC)"
+  echo "==> 11. Frontend lint (Oxlint + ESLint Vue SFC)"
   (cd frontend && pnpm run lint)
-  echo "==> 11. Frontend unit tests"
+  echo "==> 12. Frontend unit tests"
   (cd frontend && pnpm test)
-  echo "==> 12. Frontend build"
+  echo "==> 13. Frontend build"
   (cd frontend && pnpm run build)
-  echo "==> 13. Frontend E2E tests"
+  echo "==> 14. Frontend E2E tests"
   (cd frontend && PLAYWRIGHT_PORT="${PLAYWRIGHT_PORT:-15174}" pnpm run test:e2e)
-  echo "==> 14. Live-backend E2E smoke tests"
+  echo "==> 15. Live-backend E2E smoke tests"
   ./scripts/run_live_e2e.sh
   echo "=============================================================================="
-  echo " All 14 gates passed successfully!"
+  echo " All 15 gates passed successfully!"
   echo "=============================================================================="
 }
 
@@ -141,10 +156,11 @@ run_stack() {
 
 case "$MODE" in
   fast) run_fast ;;
+  postgres) run_postgres ;;
   full) run_full ;;
   stack) run_stack ;;
   *)
-    echo "Unknown mode: '$MODE'. Use: fast | full | stack" >&2
+    echo "Unknown mode: '$MODE'. Use: fast | postgres | full | stack" >&2
     exit 1
     ;;
 esac

@@ -120,6 +120,30 @@ def seed() -> None:
             account_type="revenue",
         )
     )
+
+    # Standard chart-of-accounts codes required by the automated GL bridges so the
+    # live smoke flows (donation, GRN intake, issue, in-kind, write-off) post their
+    # double-entry journals instead of hard-failing on a missing account.
+    standard_accounts = [
+        ("1010", "Cash and Bank Balances", "asset"),
+        ("1200", "Inventory Asset", "asset"),
+        ("2010", "Accounts Payable - Goods Clearing", "liability"),
+        ("3100", "Donor Revenue - Temporarily Restricted", "revenue"),
+        ("3200", "In-Kind Donation Revenue", "revenue"),
+        ("5000", "General Operational Expenditure", "expense"),
+        ("5100", "Program Relief Expenditure", "expense"),
+        ("5800", "Inventory Shrinkage and Spoilage", "expense"),
+    ]
+    for code, name, account_type in standard_accounts:
+        create_gl_account.execute(
+            create_gl_account.CreateGLAccountInput(
+                context=primary_ctx,
+                code=code,
+                name=name,
+                account_type=account_type,
+            )
+        )
+
     create_journal_entry.execute(
         create_journal_entry.CreateJournalEntryInput(
             context=primary_ctx,

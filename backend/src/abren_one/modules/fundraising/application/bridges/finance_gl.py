@@ -8,8 +8,13 @@ Standard Chart of Accounts codes used:
     1010  Cash / Bank
     3100  Donor Revenue – Temporarily Restricted
 
-Failure strategy: graceful degradation — if GL accounts are not configured,
-the donation is still recorded but no GL entry is created.
+Failure strategy (graduated):
+    * The organization has a chart of accounts but is missing a required code —
+      a configuration error — so the bridge raises and the operational
+      transaction rolls back (nothing is committed without its accounting entry).
+    * The organization has no chart of accounts at all — the GL is not yet
+      adopted — so the bridge logs a warning, returns None, and the operational
+      transaction proceeds.
 """
 
 from __future__ import annotations
@@ -28,6 +33,7 @@ from abren_one.modules.finance.public import (
     JournalLineInput,
     create_journal_entry,
     get_gl_account_by_code,
+    has_chart_of_accounts,
 )
 from abren_one.platform.common.context import ActorType, ExecutionContext
 
@@ -44,14 +50,26 @@ DONOR_REVENUE_RESTRICTED_CODE = "3100"
 
 
 def _resolve_account(organization_id: UUID, account_code: str) -> GLAccountByCodeResult | None:
-    """Resolve a GL account by code, returning None if not found."""
+    """Resolve a GL account by code, applying the graduated failure policy.
+
+    Returns None only when the organization has no chart of accounts at all (the
+    GL is not in use). If the organization *has* a chart of accounts but is
+    missing this required code, the bridge raises so the caller's transaction
+    rolls back rather than committing an unaccounted operation.
+    """
     try:
         return get_gl_account_by_code(organization_id, account_code)
-    except GLAccountNotFoundError:
+    except GLAccountNotFoundError as exc:
+        if has_chart_of_accounts(organization_id):
+            raise GLAccountNotFoundError(
+                f"GL bridge cannot post: required account code '{account_code}' is "
+                f"missing from this organization's chart of accounts."
+            ) from exc
         logger.warning(
-            "GL bridge: account code '%s' not found for org %s — skipping automatic journal entry.",
-            account_code,
+            "GL bridge: organization %s has no chart of accounts — skipping automatic "
+            "journal entry (account code '%s').",
             organization_id,
+            account_code,
         )
         return None
 

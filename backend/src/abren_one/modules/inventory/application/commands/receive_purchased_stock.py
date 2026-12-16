@@ -49,6 +49,7 @@ from abren_one.modules.procurement.public import (
     GoodsReceiptNotFoundError,
     ProcurementError,
     get_grn_details,
+    lock_goods_receipt,
 )
 from abren_one.platform.audit.service import record_audit_event
 from abren_one.platform.authorization.evaluator import check_permission
@@ -124,6 +125,13 @@ def execute(input_data: ReceivePurchasedStockInput) -> ReceivePurchasedStockResu
     grn_items_by_po_item = {item.po_item_id: item for item in grn.items}
 
     # 3. Guard against over-intake across transactions
+    #
+    # Lock the goods receipt first so concurrent intakes of the *same* receipt
+    # serialize. The aggregation below reads prior ledger entries but locks
+    # nothing on its own, so without this two intakes could both pass the guard.
+    # Under READ COMMITTED the second caller then sees the first's committed rows.
+    lock_goods_receipt(ctx.organization_id, input_data.goods_receipt_id)
+
     current_requested_totals: dict[UUID, Decimal] = defaultdict(lambda: Decimal("0.00"))
     for line in input_data.lines:
         validate_positive_quantity(line.quantity)

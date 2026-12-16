@@ -9,7 +9,7 @@ COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev check verify stack release clean
+.PHONY: help setup dev check verify test-postgres stack release clean
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -26,6 +26,9 @@ check: ## Fast local gates: ruff + ty (pre-commit)
 
 verify: ## Full CI-parity gates (lint, types, imports, tests, frontend, E2E)
 	./scripts/verify.sh full
+
+test-postgres: ## PostgreSQL concurrency lane (row-level locking; requires `make dev`)
+	./scripts/verify.sh postgres
 
 stack: ## Pre-flight the release stack locally (build images, boot, probe)
 	./scripts/verify.sh stack

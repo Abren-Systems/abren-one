@@ -309,6 +309,36 @@ class TestSupplyChainLifecycleWorkflow:
             )
         ).account_id
 
+        # Standard accounts required by the automated GL bridges so inventory
+        # movements (receipt, program issue) post their double-entry journals.
+        create_gl_account(
+            CreateGLAccountInput(
+                context=director_ctx,
+                code="1200",
+                name="Inventory Asset",
+                account_type=GLAccountType.ASSET.value,
+                currency="ETB",
+            )
+        )
+        create_gl_account(
+            CreateGLAccountInput(
+                context=director_ctx,
+                code="2010",
+                name="Accounts Payable - Goods Clearing",
+                account_type=GLAccountType.LIABILITY.value,
+                currency="ETB",
+            )
+        )
+        create_gl_account(
+            CreateGLAccountInput(
+                context=director_ctx,
+                code="5100",
+                name="Program Relief Expenditure",
+                account_type=GLAccountType.EXPENSE.value,
+                currency="ETB",
+            )
+        )
+
         # Post grant funding journal entry
         je_res = create_journal_entry(
             CreateJournalEntryInput(

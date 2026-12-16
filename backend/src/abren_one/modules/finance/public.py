@@ -84,6 +84,9 @@ from abren_one.modules.finance.application.queries.get_trial_balance import (
 from abren_one.modules.finance.application.queries.get_trial_balance import (
     execute as get_trial_balance,
 )
+from abren_one.modules.finance.application.queries.has_chart_of_accounts import (
+    execute as has_chart_of_accounts,
+)
 from abren_one.modules.finance.application.queries.list_fiscal_periods import (
     FiscalPeriodSummaryResult,
 )
@@ -148,6 +151,7 @@ __all__ = [
     # Queries
     "get_gl_account",
     "get_gl_account_by_code",
+    "has_chart_of_accounts",
     "list_gl_accounts",
     "get_journal_entry",
     "list_journal_entries",

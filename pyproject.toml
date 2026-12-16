@@ -75,6 +75,9 @@ testpaths = [
     "backend/src/abren_one",
 ]
 addopts = "--strict-markers -q"
+markers = [
+    "concurrency: exercises PostgreSQL row-level locking; requires --ds=config.settings.test_postgres",
+]
 
 # ---------------------------------------------------------------------------
 # Import Linter

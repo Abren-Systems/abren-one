@@ -57,7 +57,14 @@ def post_ledger_entries(
         created_entries: list[StockLedgerEntry] = []
 
         for line in sorted_lines:
-            # Fetch or create balance with row locking
+            # Fetch the balance with a row lock.
+            #
+            # `SELECT ... FOR UPDATE` cannot lock a row that does not yet exist,
+            # so a plain lock-then-create races: two concurrent first-receipts of
+            # the same item both miss the lock, then both INSERT, and the loser
+            # aborts on the partial unique constraints. get_or_create() is
+            # race-safe (Django retries the read on IntegrityError); we then take
+            # the row lock so the read-modify-write below is serialized.
             balance_qs = StockBalance.objects.select_for_update().filter(
                 organization_id=org_id,
                 warehouse=line.warehouse,
@@ -72,15 +79,21 @@ def post_ledger_entries(
                     raise InsufficientStockError(
                         f"Insufficient stock for {line.item.name}: available 0.00, requested {-line.quantity:.2f}"
                     )
-                balance = StockBalance.objects.create(
+                balance, created = StockBalance.objects.get_or_create(
                     organization_id=org_id,
                     warehouse=line.warehouse,
                     location=line.location,
                     item=line.item,
                     batch=line.batch,
-                    quantity_on_hand=Decimal("0.00"),
-                    quantity_reserved=Decimal("0.00"),
+                    defaults={
+                        "quantity_on_hand": Decimal("0.00"),
+                        "quantity_reserved": Decimal("0.00"),
+                    },
                 )
+                if not created:
+                    # A concurrent transaction created the row between our lock
+                    # miss and the get_or_create; lock the now-existing row.
+                    balance = StockBalance.objects.select_for_update().get(pk=balance.pk)
 
             if line.quantity < 0:
                 validate_sufficient_stock(

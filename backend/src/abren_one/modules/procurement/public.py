@@ -406,6 +406,27 @@ def get_grn_details(
     )
 
 
+def lock_goods_receipt(
+    organization_id: UUID,
+    grn_id: UUID,
+) -> None:
+    """Take a row lock on a goods receipt for the current transaction.
+
+    Cross-module callers (notably inventory intake) invoke this inside an active
+    transaction to serialize concurrent processing of the *same* goods receipt.
+    Without it, guards that aggregate previously-received quantities lock nothing
+    and can race past each other. Raises ``GoodsReceiptNotFoundError`` if the
+    receipt does not exist in the organization.
+    """
+    try:
+        GoodsReceiptNote.objects.select_for_update().get(
+            id=grn_id,
+            organization_id=organization_id,
+        )
+    except GoodsReceiptNote.DoesNotExist as exc:
+        raise GoodsReceiptNotFoundError("Goods receipt note not found in this organization.") from exc
+
+
 def list_inspected_goods_receipts(
     organization_id: UUID,
     *,
@@ -515,6 +536,7 @@ __all__ = [
     "inspect_goods_receipt",
     "issue_purchase_order",
     "list_inspected_goods_receipts",
+    "lock_goods_receipt",
     "record_goods_receipt",
     "submit_purchase_requisition",
 ]
