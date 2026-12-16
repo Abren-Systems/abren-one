@@ -34,7 +34,7 @@ if os.environ.get("USE_POSTGRES", "").lower() in {"1", "true", "yes"}:
             "ENGINE": "django.db.backends.postgresql",
             "NAME": os.environ.get("DATABASE_NAME", "abren_one"),
             "USER": os.environ.get("DATABASE_USER", "abren"),
-            "PASSWORD": os.environ.get("DATABASE_PASSWORD", "abren_secret_dev_pwd"),
+            "PASSWORD": os.environ.get("DATABASE_PASSWORD", "abren_secret"),
             "HOST": os.environ.get("DATABASE_HOST", "localhost"),
             "PORT": os.environ.get("DATABASE_PORT", "5432"),
         }

@@ -8,9 +8,20 @@
 #
 # This overlay publishes PostgreSQL to the host so a host-run Django
 # (config.settings.local with USE_POSTGRES=1) can reach it.
+#
+# The base `internal` network is marked internal: true, and Docker does not
+# create host port bindings for a container whose only network is internal —
+# the mapping below would be silently dropped. Attaching db to an additional,
+# published bridge is what makes the port mapping take effect.
 # ==============================================================================
 
 services:
   db:
+    networks:
+      internal:
+      host-access:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
+
+networks:
+  host-access:
