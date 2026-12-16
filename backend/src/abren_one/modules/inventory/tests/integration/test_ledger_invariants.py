@@ -20,9 +20,12 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from io import StringIO
 from uuid import UUID, uuid4
 
 import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Sum
 
@@ -246,3 +249,67 @@ def test_database_trigger_blocks_raw_sql_rewrites(
     assert StockLedgerEntry.objects.filter(organization_id=org_id).aggregate(total=Sum("quantity"))["total"] == Decimal(
         "15.00"
     )
+
+
+def test_verify_stock_ledger_integrity_command_confirms_a_consistent_ledger(
+    inventory_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """The runtime command reproduces the standing invariants on clean data."""
+    org_id, ctx, warehouse_id, item_id = inventory_org
+    receive_opening_stock(
+        ReceiveOpeningStockInput(
+            context=ctx,
+            warehouse_id=warehouse_id,
+            transaction_date=date(2026, 3, 1),
+            lines=[OpeningStockLineInput(item_id=item_id, quantity=Decimal("60.00"))],
+        )
+    )
+
+    out = StringIO()
+    call_command("verify_stock_ledger_integrity", organization=str(org_id), stdout=out)
+
+    assert "OK" in out.getvalue()
+
+
+def test_verify_stock_ledger_integrity_command_fails_on_a_drifting_balance(
+    inventory_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """A balance that no longer matches its ledger sum makes the command exit non-zero."""
+    org_id, ctx, warehouse_id, item_id = inventory_org
+    receive_opening_stock(
+        ReceiveOpeningStockInput(
+            context=ctx,
+            warehouse_id=warehouse_id,
+            transaction_date=date(2026, 3, 1),
+            lines=[OpeningStockLineInput(item_id=item_id, quantity=Decimal("50.00"))],
+        )
+    )
+    StockBalance.objects.filter(organization_id=org_id).update(quantity_on_hand=Decimal("999.00"))
+
+    err = StringIO()
+    with pytest.raises(CommandError):
+        call_command("verify_stock_ledger_integrity", organization=str(org_id), stdout=StringIO(), stderr=err)
+
+    assert "balance_mismatch" in err.getvalue()
+
+
+def test_verify_stock_ledger_integrity_command_fails_on_a_ledger_key_without_a_balance(
+    inventory_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """Ledger movements whose balance row has vanished are reported."""
+    org_id, ctx, warehouse_id, item_id = inventory_org
+    receive_opening_stock(
+        ReceiveOpeningStockInput(
+            context=ctx,
+            warehouse_id=warehouse_id,
+            transaction_date=date(2026, 3, 1),
+            lines=[OpeningStockLineInput(item_id=item_id, quantity=Decimal("20.00"))],
+        )
+    )
+    StockBalance.objects.filter(organization_id=org_id).delete()
+
+    err = StringIO()
+    with pytest.raises(CommandError):
+        call_command("verify_stock_ledger_integrity", organization=str(org_id), stdout=StringIO(), stderr=err)
+
+    assert "orphan_ledger_entry" in err.getvalue()
