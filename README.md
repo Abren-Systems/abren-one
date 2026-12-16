@@ -7,7 +7,7 @@
 | Component | Version |
 |-----------|---------|
 | Python | 3.15 |
-| Django | 6.1.3 |
+| Django | 6.1.4 |
 | Django REST Framework | 3.18.3 |
 | PostgreSQL | 15+ |
 | Vue 3 + TypeScript | (frontend) |
@@ -16,12 +16,14 @@
 ## Quick Start
 
 ```bash
-# Clone and install
+# Clone and install (backend + frontend)
 git clone <repo-url> && cd abren-one
-uv sync
+make setup
 
-# Run all validation gates (CI parity)
-./scripts/validate.sh
+# Local gates — the same verbs CI uses
+make check    # fast: ruff + ty
+make verify   # full CI parity (14 gates)
+make stack    # pre-flight the release stack with Docker and probe it
 
 # Or run individual checks
 uv run python backend/manage.py check --settings=config.settings.local

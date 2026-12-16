@@ -9,6 +9,7 @@ set -euo pipefail
 # Examples:
 #   ./scripts/release.sh patch
 #   ./scripts/release.sh 0.2.0
+#   ./scripts/release.sh 0.1.0-alpha.1          # prerelease (alpha/beta/rc)
 #   ./scripts/release.sh minor --dry-run
 # ==============================================================================
 
@@ -60,8 +61,9 @@ fi
 CURRENT_VERSION="$(grep -m1 '^version = ' "$REPO_ROOT/pyproject.toml" | sed -E 's/version = "([^"]+)"/\1/')"
 echo "==> Current version: $CURRENT_VERSION"
 
-# Calculate target version
-IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_VERSION"
+# Calculate target version (bump from the release core, ignoring any prerelease suffix)
+CURRENT_CORE="${CURRENT_VERSION%%-*}"
+IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_CORE"
 
 case "$BUMP_TYPE" in
     patch)
@@ -82,6 +84,12 @@ case "$BUMP_TYPE" in
         ;;
 esac
 
+# Validate the resolved version is well-formed semver (X.Y.Z or X.Y.Z-prerelease).
+if [[ ! "$TARGET_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+    echo "❌ Invalid version: '$TARGET_VERSION'. Expected X.Y.Z or X.Y.Z-prerelease (e.g. 0.1.0-alpha.1)."
+    exit 1
+fi
+
 TARGET_TAG="v$TARGET_VERSION"
 echo "==> Target release version: $TARGET_VERSION ($TARGET_TAG)"
 
@@ -95,8 +103,8 @@ fi
 # 3. Execute quality validation gates
 # ------------------------------------------------------------------------------
 if [ "$SKIP_TESTS" = false ]; then
-    echo "==> Running full 10-gate quality validation suite..."
-    ./scripts/validate.sh
+    echo "==> Running full quality validation suite (./scripts/verify.sh full)..."
+    ./scripts/verify.sh full
 else
     echo "⚠️ Skipping test validation as requested (--skip-tests)."
 fi
