@@ -126,8 +126,11 @@ sed -i '' -E "s/^version = \"$CURRENT_VERSION\"/version = \"$TARGET_VERSION\"/" 
 # Update frontend/package.json
 sed -i '' -E "s/\"version\": \"$CURRENT_VERSION\"/\"version\": \"$TARGET_VERSION\"/" "$REPO_ROOT/frontend/package.json"
 
+# Sync uv.lock to the new project version (uv normalises, e.g. 0.1.0-alpha.1 -> 0.1.0a1)
+uv lock
+
 # Commit version bump
-git add "$REPO_ROOT/pyproject.toml" "$REPO_ROOT/frontend/package.json"
+git add "$REPO_ROOT/pyproject.toml" "$REPO_ROOT/frontend/package.json" "$REPO_ROOT/uv.lock"
 git commit -m "chore(release): bump version to $TARGET_TAG"
 
 # Create annotated tag
