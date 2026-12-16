@@ -1,20 +1,28 @@
 import uuid
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django.db import models
 
+from abren_one.modules.procurement.domain.exceptions import ImmutableReceiptError
 from abren_one.modules.procurement.domain.value_objects import ReceiptType
-from abren_one.platform.common.models import OrgOwnedMixin, TimestampMixin
+from abren_one.platform.common.models import (
+    ImmutableRecordMixin,
+    OrgOwnedMixin,
+    TimestampMixin,
+)
 
 if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
 
 
-class GoodsReceiptNote(OrgOwnedMixin, TimestampMixin, models.Model):
+class GoodsReceiptNote(OrgOwnedMixin, TimestampMixin, ImmutableRecordMixin):
     """Evidence of physical delivery or service completion against a purchase order."""
 
     NUMBER_FIELD = "receipt_number"
+
+    immutable_error_class = ImmutableReceiptError
+    immutable_bulk_delete = True
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     receipt_number = models.CharField(max_length=100)
@@ -64,9 +72,30 @@ class GoodsReceiptNote(OrgOwnedMixin, TimestampMixin, models.Model):
     def has_rejections(self) -> bool:
         return self.items.filter(quantity_rejected__gt=0).exists()
 
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if not self._state.adding:
+            raise ImmutableReceiptError(
+                f"Goods receipt '{self.receipt_number}' is a recorded document and cannot be modified. "
+                "Record a correction receipt instead."
+            )
+        super().save(*args, **kwargs)
 
-class GoodsReceiptItem(TimestampMixin, models.Model):
-    """Line-level goods receipt with quantity reconciliation and inspection state."""
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        raise ImmutableReceiptError(
+            f"Goods receipt '{self.receipt_number}' is a recorded document and cannot be deleted."
+        )
+
+
+class GoodsReceiptItem(TimestampMixin, ImmutableRecordMixin):
+    """Line-level goods receipt with quantity reconciliation and inspection state.
+
+    Unlike the receipt note, a line item has a mutable phase: quantities are
+    reconciled by ``inspect_goods_receipt``. It freezes the moment inspection
+    reconciles it (``is_inspected``), after which it feeds the stock ledger and
+    must not move again.
+    """
+
+    immutable_error_class = ImmutableReceiptError
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     goods_receipt = models.ForeignKey(
@@ -114,3 +143,15 @@ class GoodsReceiptItem(TimestampMixin, models.Model):
             f"GRN Item {self.id}: received={self.quantity_received}, "
             f"accepted={self.quantity_accepted}, rejected={self.quantity_rejected}"
         )
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if not self._state.adding:
+            orig = GoodsReceiptItem.objects.filter(pk=self.pk).values("is_inspected").first()
+            if orig and orig["is_inspected"]:
+                raise ImmutableReceiptError("An inspected goods receipt item cannot be modified.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        if self.is_inspected:
+            raise ImmutableReceiptError("An inspected goods receipt item cannot be deleted.")
+        return super().delete(*args, **kwargs)

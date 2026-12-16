@@ -25,6 +25,15 @@ class InvalidStateTransitionError(FundraisingError):
     """Raised when an entity state transition is disallowed."""
 
 
+class ImmutableDonationError(FundraisingError):
+    """Raised when a recorded donation is rewritten or erased.
+
+    A donation is the source document behind a frozen general-ledger entry, so
+    it is written once: corrections are recorded as new documents, never by
+    editing the original.
+    """
+
+
 class InactiveDonorError(FundraisingError):
     """Raised when attempting to record a donation or grant against an inactive donor."""
 

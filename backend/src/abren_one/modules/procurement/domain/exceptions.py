@@ -63,3 +63,12 @@ class OverReceiptError(ProcurementError):
 
 class CancellationBlockedError(ProcurementError):
     """Raised when a PO cannot be cancelled due to accepted receipts."""
+
+
+class ImmutableReceiptError(ProcurementError):
+    """Raised when a recorded goods receipt, or an already-inspected receipt item, is rewritten.
+
+    The receipt note is the source document behind the stock ledger and is written
+    once. Its line items stay editable until inspection reconciles them, after
+    which they are frozen too.
+    """
