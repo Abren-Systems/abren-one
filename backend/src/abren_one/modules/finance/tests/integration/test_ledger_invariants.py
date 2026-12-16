@@ -10,6 +10,10 @@ enforce that are PostgreSQL-only; those checks carry the ``postgres`` marker and
 are skipped on SQLite:
 
     uv run pytest -m postgres --ds=config.settings.test_postgres
+
+The same invariants are exposed at runtime by the ``verify_ledger_integrity``
+management command, which is exercised here too.
+
 """
 
 from __future__ import annotations
@@ -17,9 +21,12 @@ from __future__ import annotations
 import uuid
 from datetime import date
 from decimal import Decimal
+from io import StringIO
 from uuid import UUID
 
 import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Sum
 
@@ -219,3 +226,38 @@ def test_database_trigger_allows_the_posted_to_reversed_transition(
     )
 
     assert JournalEntry.objects.get(id=posted.journal_entry_id).status == JournalEntryStatus.REVERSED.value
+
+
+def test_verify_ledger_integrity_command_confirms_a_balanced_ledger(
+    finance_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """The runtime command reproduces the standing invariants on clean data."""
+    org_id, ctx, cash_id, revenue_id = finance_org
+    _post_entry(ctx, cash_id, revenue_id, Decimal("120.00"))
+
+    out = StringIO()
+    call_command("verify_ledger_integrity", organization=str(org_id), stdout=out)
+
+    assert "OK" in out.getvalue()
+
+
+def test_verify_ledger_integrity_command_fails_on_an_unbalanced_ledger(
+    finance_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """A posted entry that does not balance makes the command exit non-zero."""
+    org_id, ctx, cash_id, revenue_id = finance_org
+    _post_entry(ctx, cash_id, revenue_id, Decimal("50.00"))
+
+    broken = JournalEntry.objects.create(
+        organization_id=org_id,
+        entry_number="BROKEN-1",
+        entry_date=date(2026, 3, 2),
+        status=JournalEntryStatus.POSTED.value,
+    )
+    JournalLine.objects.create(journal_entry=broken, account_id=cash_id, debit=Decimal("10.00"))
+
+    err = StringIO()
+    with pytest.raises(CommandError):
+        call_command("verify_ledger_integrity", organization=str(org_id), stdout=StringIO(), stderr=err)
+
+    assert "unbalanced_entry" in err.getvalue()

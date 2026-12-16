@@ -3,13 +3,24 @@ import uuid
 from django.core.exceptions import PermissionDenied
 from django.db import models
 
+from abren_one.platform.common.models import ImmutableRecordMixin
 
-class AuditEvent(models.Model):
+
+class AuditEvent(ImmutableRecordMixin):
     """Immutable audit trail event (§8.3, §8.4).
 
     Records structured, append-only security and business events.
     Audit records cannot be modified or deleted.
+
+    ``ImmutableRecordMixin`` closes the bulk ORM hole: ``QuerySet.update()``,
+    ``bulk_update()`` and ``delete()`` compile straight to SQL and never call
+    the instance overrides below. Those overrides keep the audit-specific
+    ``PermissionDenied`` semantics of §8.4, which the bulk guard reuses via
+    ``immutable_error_class``.
     """
+
+    immutable_error_class = PermissionDenied
+    immutable_bulk_delete = True
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     actor_type = models.CharField(max_length=50)
