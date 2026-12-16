@@ -27,7 +27,7 @@ def seed() -> None:
 
     from django.contrib.auth import get_user_model
 
-    from abren_one.modules.finance.application.commands import create_account, create_journal_entry
+    from abren_one.modules.finance.application.commands import create_gl_account, create_journal_entry
     from abren_one.modules.organizations.application.commands import add_member, create_organization
     from abren_one.modules.programs.application.commands import create_program
     from abren_one.platform.common.context import ActorType, ExecutionContext
@@ -61,7 +61,7 @@ def seed() -> None:
 
     root_ctx = ExecutionContext(
         actor_type=ActorType.USER,
-        actor_id=user.id,
+        actor_id=user.pk,
         organization_id=None,
         correlation_id=uuid.uuid4(),
     )
@@ -83,14 +83,14 @@ def seed() -> None:
 
     primary_ctx = ExecutionContext(
         actor_type=ActorType.USER,
-        actor_id=user.id,
+        actor_id=user.pk,
         organization_id=primary_org.organization_id,
         correlation_id=uuid.uuid4(),
         actor_role="owner",
     )
     secondary_ctx = ExecutionContext(
         actor_type=ActorType.USER,
-        actor_id=user.id,
+        actor_id=user.pk,
         organization_id=secondary_org.organization_id,
         correlation_id=uuid.uuid4(),
         actor_role="owner",
@@ -99,21 +99,21 @@ def seed() -> None:
     add_member.execute(
         add_member.AddMemberInput(
             context=primary_ctx,
-            user_id=staff_user.id,
+            user_id=staff_user.pk,
             role="staff",
         )
     )
 
-    bank_acc = create_account.execute(
-        create_account.CreateAccountInput(
+    bank_acc = create_gl_account.execute(
+        create_gl_account.CreateGLAccountInput(
             context=primary_ctx,
             code="1090",
             name="Seeded Operating Bank",
             account_type="asset",
         )
     )
-    income_acc = create_account.execute(
-        create_account.CreateAccountInput(
+    income_acc = create_gl_account.execute(
+        create_gl_account.CreateGLAccountInput(
             context=primary_ctx,
             code="4090",
             name="Seeded Grant Revenue",

@@ -60,7 +60,7 @@ python-platform = "all"
 root = ["./backend/src", "./backend"]
 
 [tool.ty.src]
-include = ["backend/src", "backend/config", "backend/tests", "backend/manage.py"]
+include = ["backend/src", "backend/config", "backend/tests", "backend/manage.py", "scripts"]
 exclude = ["**/migrations/"]
 
 # ---------------------------------------------------------------------------
