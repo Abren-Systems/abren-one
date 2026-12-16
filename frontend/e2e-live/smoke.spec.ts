@@ -13,6 +13,69 @@ async function loginAsE2eAdmin(page: Page) {
   await loginAs(page, "e2e_admin", "E2ePass123!");
 }
 
+/**
+ * Selects an active organization from the header switcher.
+ *
+ * Switching tenants triggers `window.location.reload()` (AppHeader.vue), so we
+ * must wait for that reload to settle before the test navigates again. Otherwise
+ * the next `page.goto()` races the in-flight reload and intermittently fails with
+ * `net::ERR_ABORTED`.
+ */
+async function selectOrg(page: Page, label: string) {
+  const select = page.locator("select#org-select");
+  await expect(select).toBeVisible();
+  const reloaded = page.waitForEvent("load", { timeout: 5000 }).catch(() => undefined);
+  await select.selectOption({ label });
+  await reloaded;
+  await page.waitForLoadState("networkidle");
+}
+
+type CreateOutcome = "created" | "existing";
+
+/**
+ * Submits an open create form and treats a duplicate/unique domain error as
+ * success. Playwright retries re-run a test against the same live database, so a
+ * record already created by a previous attempt must not hard-fail the retry —
+ * this keeps creation idempotent. Returns "created" when a new record was
+ * persisted, or "existing" when the record was already present (the modal is
+ * dismissed either way).
+ */
+async function submitCreateForm(
+  page: Page,
+  submitText: string,
+  duplicatePattern: RegExp = /already exists|already been taken|must be unique|duplicate/i
+): Promise<CreateOutcome> {
+  const modal = page.locator("dialog[open]");
+  await modal.locator("button", { hasText: submitText }).first().click();
+
+  let outcome: CreateOutcome = "existing";
+  await expect
+    .poll(
+      async () => {
+        if (!(await modal.isVisible())) {
+          outcome = "created";
+          return "settled";
+        }
+        if (await modal.getByText(duplicatePattern).count()) {
+          outcome = "existing";
+          return "settled";
+        }
+        return "pending";
+      },
+      { timeout: 15_000, message: `waiting for "${submitText}" to persist or report a duplicate` }
+    )
+    .toBe("settled");
+
+  if (outcome === "existing") {
+    await modal
+      .locator("button[aria-label='Close dialog'], button:has-text('Cancel'), button:has-text('Close')")
+      .first()
+      .click();
+    await expect(modal).not.toBeVisible();
+  }
+  return outcome;
+}
+
 test.describe("Live Backend E2E Smoke Suite", () => {
   test("authenticates via session+CSRF, switches tenant header, and logs out", async ({ page }) => {
     await page.goto("/");
@@ -25,15 +88,15 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await expect(orgSelect).toContainText("Sahel Health Network (owner)");
 
     // Select Al Makhtum explicitly (ensure known starting tenant)
-    await orgSelect.selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
     await expect(page.locator(".metric-val").first()).toHaveText("28");
 
     // Switching tenant updates X-Organization-ID and reloads real server KPI counts
-    await orgSelect.selectOption({ label: "Sahel Health Network (owner)" });
+    await selectOrg(page, "Sahel Health Network (owner)");
     await expect(page.locator(".metric-val").first()).toHaveText("1");
 
     // Switch back to Al Makhtum
-    await orgSelect.selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
     await expect(page.locator(".metric-val").first()).toHaveText("28");
 
     // Logout terminates server session cleanly
@@ -45,7 +108,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
 
   test("paginates, searches, creates, and persists programs against live DRF API", async ({ page }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     await page.goto("/programs");
     await expect(page.locator(".page-title")).toHaveText("Programs");
@@ -75,10 +138,12 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.locator("textarea#prog-desc").fill("Live E2E borehole & sanitation program");
     await page.locator("input#prog-start").fill("2026-03-01");
     await page.locator("input#prog-end").fill("2026-09-30");
-    await modal.locator("button:has-text('Create Program')").click();
-
-    await expect(modal).not.toBeVisible();
-    await expect(page.locator(".toast--success")).toContainText('Program "WASH Emergency Response" created successfully.');
+    const programOutcome = await submitCreateForm(page, "Create Program");
+    if (programOutcome === "created") {
+      await expect(page.locator(".toast--success")).toContainText(
+        'Program "WASH Emergency Response" created successfully.'
+      );
+    }
 
     // Reload browser and verify database persistence
     await page.reload();
@@ -105,7 +170,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
 
   test("creates a GL account, surfaces real 400 error on duplicate code, and persists", async ({ page }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     await page.goto("/finance");
     await expect(page.locator(".page-title")).toHaveText("Accounts");
@@ -118,10 +183,10 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.locator("input#acc-code").fill("1010");
     await page.locator("select#acc-type").selectOption("asset");
     await page.locator("input#acc-name").fill("Cash and Bank Balances");
-    await modal.locator("button:has-text('Create Account')").click();
-
-    await expect(modal).not.toBeVisible();
-    await expect(page.locator(".toast--success")).toContainText("Account 1010 created successfully.");
+    const accountOutcome = await submitCreateForm(page, "Create Account");
+    if (accountOutcome === "created") {
+      await expect(page.locator(".toast--success")).toContainText("Account 1010 created successfully.");
+    }
     await expect(page.locator("table")).toContainText("Cash and Bank Balances");
 
     // Submitting duplicate code surfaces real backend domain error in modal
@@ -145,7 +210,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
 
   test("displays tenant-scoped audit trail events and inspects metadata", async ({ page }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     await page.goto("/organizations/audit");
     await expect(page.locator(".page-title")).toHaveText("Audit Log");
@@ -209,7 +274,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.locator("button:has-text('Log Out')").click();
     await expect(page).toHaveURL(/.*\/login/);
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     await page.goto("/finance/journal");
     const adminDraftRow = page.locator("tbody tr", { hasText: "Seeded Draft Grant Receipt" });
@@ -235,7 +300,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
 
   test("registers, edits, delivers aid to, and inspects beneficiary service deliveries", async ({ page }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     await page.goto("/beneficiaries");
     await expect(page.locator(".page-title")).toHaveText("Profiles");
@@ -245,8 +310,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await modal.locator("input#first-name").fill("Amina");
     await modal.locator("input#last-name").fill("Yusuf");
     await modal.locator("input#id-number").fill("ID-LIVE-100");
-    await modal.locator("button:has-text('Save Beneficiary')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Save Beneficiary");
     await expect(page.locator("tbody tr", { hasText: "Amina Yusuf" })).toHaveCount(1);
 
     // Edit beneficiary profile via PATCH /api/v1/beneficiaries/{id}/
@@ -288,7 +352,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
 
   test("manages fundraising donor detail, grant lifecycle, and unrestricted donation", async ({ page }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     await page.goto("/fundraising");
     await page.locator("button:has-text('+ New Donor')").click();
@@ -296,8 +360,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await modal.locator("input#donor-name").fill("Horn Relief Foundation");
     await modal.locator("select#donor-type").selectOption("foundation");
     await modal.locator("input#donor-email").fill("info@hornrelief.org");
-    await modal.locator("button:has-text('Add Donor')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Add Donor");
 
     await page.locator("tbody tr", { hasText: "Horn Relief Foundation" }).locator("a").click();
     await expect(page).toHaveURL(/\/fundraising\/donors\/[0-9a-f-]+$/);
@@ -312,8 +375,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await modal.locator("input#grant-amount").fill("100000");
     await modal.locator("input#grant-start").fill("2026-01-01");
     await modal.locator("input#grant-end").fill("2026-12-31");
-    await modal.locator("button:has-text('Create Grant')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Create Grant");
 
     const grantRow = page.locator("tbody tr", { hasText: "GR-LIVE-01" });
     await grantRow.locator("button:has-text('Award')").click();
@@ -326,8 +388,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     modal = page.locator("dialog[open]");
     await modal.locator("select#don-donor").selectOption({ label: "Horn Relief Foundation (foundation)" });
     await modal.locator("input#don-amount").fill("5000");
-    await modal.locator("button:has-text('Record Donation')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Record Donation");
 
     // Confirm linked grants & donations appear inside DonorDetailView tabs
     await page.goto("/fundraising");
@@ -341,7 +402,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
   test("runs procurement-to-inventory workflow with PUT edits, org profile, and account inspect", async ({ page }) => {
     test.setTimeout(60000);
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     // 1. Organization profile & GL account detail inspection
     await page.goto("/organizations");
@@ -360,16 +421,14 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     modal = page.locator("dialog[open]");
     await modal.locator("input").nth(0).fill("WASH Supplies");
     await modal.locator("input").nth(1).fill("WASH");
-    await modal.locator("button:has-text('Create Category')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Create Category");
 
     await page.locator("button:has-text('+ New Item')").click();
     modal = page.locator("dialog[open]");
     await modal.locator("select").first().selectOption({ label: "WASH Supplies (WASH)" });
     await modal.locator("input").nth(0).fill("WF-01");
     await modal.locator("input").nth(1).fill("Water Filter Unit");
-    await modal.locator("button:has-text('Create Item')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Create Item");
 
     await page.locator("tbody tr", { hasText: "WF-01" }).locator("button:has-text('Edit')").click();
     modal = page.locator("dialog[open]");
@@ -383,8 +442,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     modal = page.locator("dialog[open]");
     await modal.locator("input").nth(0).fill("Dolo Regional Depot");
     await modal.locator("input").nth(1).fill("WH-DOLO");
-    await modal.locator("button:has-text('Create Warehouse')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Create Warehouse");
 
     await page.locator("button:has-text('Edit')").first().click();
     modal = page.locator("dialog[open]");
@@ -405,8 +463,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await modal.locator("input[placeholder='Item description']").fill("Water Filter Unit");
     await modal.locator("input[placeholder='Qty']").fill("10");
     await modal.locator("input[placeholder='Est. Price']").fill("120");
-    await modal.locator("button:has-text('Create Requisition')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Create Requisition");
 
     const reqRow = page.locator("tbody tr", { hasText: "Filter Procurement Req" });
     await reqRow.locator("button:has-text('Edit')").click();
@@ -423,14 +480,13 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.locator("button:has-text('Log Out')").click();
     await expect(page).toHaveURL(/.*\/login/);
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     await page.goto("/procurement/vendors");
     await page.locator("button:has-text('+ New Vendor')").click();
     modal = page.locator("dialog[open]");
     await modal.locator("input").nth(0).fill("Sahel Logistics Ltd");
-    await modal.locator("button:has-text('Save Vendor')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Save Vendor");
 
     await page.locator("tbody tr", { hasText: "Sahel Logistics Ltd" }).locator("button:has-text('Edit')").click();
     modal = page.locator("dialog[open]");
@@ -452,8 +508,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await modal.locator("input[placeholder='Description']").fill("Water Filter Unit");
     await modal.locator("input[placeholder='Qty']").fill("10");
     await modal.locator("input[placeholder='Unit Price']").fill("120");
-    await modal.locator("button:has-text('Save Draft Order')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Save Draft Order");
 
     const poRow = page.locator("tbody tr", { hasText: "Sahel Logistics Ltd" });
     const poNumber = (await poRow.locator("td").nth(0).innerText()).trim();
@@ -496,7 +551,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     page,
   }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     // Ensure a counterpart expense GL account exists alongside 1010 Cash and Bank Balances
     await page.goto("/finance");
@@ -505,8 +560,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.locator("input#acc-code").fill("5010");
     await page.locator("select#acc-type").selectOption("expense");
     await page.locator("input#acc-name").fill("Emergency Field Supplies");
-    await modal.locator("button:has-text('Create Account')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Create Account");
 
     // Record an unposted draft journal entry so detail-view Post + Reverse workflow is exercised
     await page.goto("/finance/journal");
@@ -559,7 +613,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     page,
   }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     // Create a second warehouse for inter-warehouse stock transfer
     await page.goto("/inventory/warehouses");
@@ -567,8 +621,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     let modal = page.locator("dialog[open]");
     await modal.locator("input").nth(0).fill("East Field Hub");
     await modal.locator("input").nth(1).fill("WH-EAST");
-    await modal.locator("button:has-text('Create Warehouse')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Create Warehouse");
     await expect(page.locator("main")).toContainText("East Field Hub");
 
     // 1. Opening Stock into WH-EAST (+50 units)
@@ -633,7 +686,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     page,
   }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     // 1. Branches: create operational branch under /organizations
     await page.goto("/organizations");
@@ -641,8 +694,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     let modal = page.locator("dialog[open]");
     await modal.locator("input#branch-name").fill("Dolo Field Hub");
     await modal.locator("input#branch-code").fill("FO-DOLO");
-    await modal.locator("button:has-text('Add Branch')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Add Branch");
     await expect(page.locator("tbody")).toContainText("Dolo Field Hub");
 
     // 2. Departments: create and inspect detail modal
@@ -651,8 +703,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     modal = page.locator("dialog[open]");
     await modal.locator("input#dept-name").fill("Supply & Logistics");
     await modal.locator("input#dept-code").fill("LOG");
-    await modal.locator("button:has-text('Add Department')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Add Department");
 
     const deptRow = page.locator("tbody tr", { hasText: "Supply & Logistics" });
     await expect(deptRow).toBeVisible();
@@ -686,8 +737,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     modal = page.locator("dialog[open]");
     await modal.locator("select#prj-prog").selectOption({ label: "Clean Water Access Initiative" });
     await modal.locator("input#prj-name").fill("Dolo Borehole Rehabilitation");
-    await modal.locator("button:has-text('Create Project')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Create Project");
 
     const prjRow = page.locator("tbody tr", { hasText: "Dolo Borehole Rehabilitation" });
     await prjRow.locator("button:has-text('Edit')").click();
@@ -702,8 +752,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     modal = page.locator("dialog[open]");
     await modal.locator("select#act-prj").selectOption({ label: "Dolo Borehole Rehabilitation" });
     await modal.locator("input#act-name").fill("Install Solar Submersible Pump");
-    await modal.locator("button:has-text('Add Activity')").click();
-    await expect(modal).not.toBeVisible();
+    await submitCreateForm(page, "Add Activity");
 
     const actRow = page.locator("tbody tr", { hasText: "Install Solar Submersible Pump" });
     await actRow.locator("button:has-text('Edit')").click();
@@ -718,7 +767,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     page,
   }) => {
     await loginAsE2eAdmin(page);
-    await page.locator("select#org-select").selectOption({ label: "Al Makhtum (owner)" });
+    await selectOrg(page, "Al Makhtum (owner)");
 
     // 1. Grant Detail View
     await page.goto("/fundraising/grants");
