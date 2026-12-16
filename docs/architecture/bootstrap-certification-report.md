@@ -5,6 +5,14 @@
 **Certification Scope:** Full Repository & Platform Foundation Bootstrap (Stages 0 through 4)  
 **Verdict:** **PASSED & CERTIFIED (17 / 17 criteria)**
 
+> **Superseded — status note (2026-12-16):** This is a point-in-time snapshot of
+> the Stage 0–4 bootstrap. Its proofs (file/test counts, tool versions) are frozen
+> as of the date above. The toolchain it cites has since moved on: type checking is
+> now **ty** (`uv run ty check`) rather than Pyright, the CI pipeline runs additional
+> gates beyond the six listed here, and a `.pre-commit-config.yaml` now enforces ruff
+> and ty locally. The framework-level claims and dependency-boundary rules below
+> remain accurate; treat the tooling and proof specifics as historical.
+
 ---
 
 ## Executive Summary
