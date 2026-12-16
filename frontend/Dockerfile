@@ -1,15 +1,18 @@
 # ==============================================================================
 # Abren One — Frontend Production Multi-Stage Dockerfile
-# Node 22 + pnpm + Nginx Alpine
+# Node 26 + pnpm + Nginx Alpine
 # ==============================================================================
 
 # Stage 1: Build production bundle
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 
 WORKDIR /app
 
-# Enable corepack and install pnpm (pinned to match local dev + CI)
-RUN corepack enable && corepack prepare pnpm@12.26.0 --activate
+# Install pnpm via its official standalone installer so the toolchain stays
+# pnpm-native (no npm bootstrap). Node.js 25+ no longer bundles corepack.
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME/bin:$PATH
+RUN wget -qO- https://get.pnpm.io/install.sh | env SHELL="$(command -v sh)" PNPM_VERSION=12.29.0 sh -
 
 # Copy dependency manifests and workspace settings for layer caching
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* ./
