@@ -1,6 +1,6 @@
 # Financial Architecture
 
-> **Status:** Finance core ledger implemented (chart of accounts, journal entries, posting, reversal, trial balance). Budgeting, funding-restriction controls, FX, and fiscal-period reporting are not yet implemented. The principles below are locked; changes require an ADR.
+> **Status:** Finance core ledger implemented (chart of accounts, journal entries, posting, reversal, trial balance). Fiscal period management implemented (period resolution/listing, period-close enforcement on posting/reversal, period-scoped trial balance). Budgeting, funding-restriction controls, and FX are not yet implemented. The principles below are locked; changes require an ADR.
 
 ## Non-Negotiable Principles
 
@@ -55,5 +55,13 @@ in `finance/domain/fiscal_calendar.py`.
 - Fiscal years and periods are the basis for period-based reporting.
 - Journal entry queries label each entry with its resolved fiscal year and
   period.
-- Period-close enforcement (blocking postings into closed periods) is a
-  future increment.
+- Period-close enforcement is implemented: closing a monthly period
+  (`FiscalPeriodClose` row, `finance:periods:manage`) locks it. Posting and
+  create-and-post are rejected with `FiscalPeriodClosedError` when the entry
+  date falls in a closed period; reversal is rejected when the reversal (current)
+  date falls in a closed period. Reopening removes the row.
+- Period transitions are captured as audit events (`finance.fiscal_period.closed`
+  / `finance.fiscal_period.reopened`), not as mutable column state.
+- Period-scoped reporting is available: `list_fiscal_periods` reports each
+  period's range and closed status, and `get_trial_balance` accepts
+  `fiscal_year`/`fiscal_period` for a period-end (closing-balance) view.

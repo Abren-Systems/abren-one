@@ -73,8 +73,8 @@ Deferred as a distinct layer; the base-currency anchor is its prerequisite.
   per-record configuration.
 - The ledger stays auditable: every amount is explicit and never silently
   converted.
-- The base-currency anchor and fiscal settings are exactly what a future FX
-  layer and period-close workflow will build on.
+- The base-currency anchor and fiscal settings are exactly what the period-close
+  workflow (now implemented) and a future FX layer build on.
 
 ### Negative / Deferred
 
@@ -84,4 +84,5 @@ Deferred as a distinct layer; the base-currency anchor is its prerequisite.
 - The base-currency / fiscal settings fallback is a convenience default; the
   ledger-posting boundary should not rely on it to mask omitted currencies.
 - Changing an organization's base currency after postings implies a restatement
-  and is not yet guarded; period-close enforcement is not yet implemented.
+  and is not yet guarded. (Period-close enforcement, by contrast, is now
+  implemented; see the Financial Architecture.)

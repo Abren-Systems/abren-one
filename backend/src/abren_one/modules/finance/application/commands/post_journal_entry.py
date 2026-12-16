@@ -5,6 +5,7 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
+from abren_one.modules.finance.application.fiscal_periods import ensure_period_open
 from abren_one.modules.finance.domain.exceptions import (
     FinanceDomainError,
     JournalEntryNotFoundError,
@@ -62,6 +63,8 @@ def execute(data: PostJournalEntryInput) -> PostJournalEntryResult:
         total_debits=total_debits,
         total_credits=total_credits,
     )
+
+    ensure_period_open(organization=org, on_date=entry.entry_date)
 
     now = timezone.now()
     entry.status = JournalEntryStatus.POSTED.value

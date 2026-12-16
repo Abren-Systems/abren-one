@@ -1,6 +1,9 @@
 from django.urls import path
 
 from abren_one.modules.finance.interfaces.api.v1.views import (
+    FiscalPeriodCloseView,
+    FiscalPeriodListView,
+    FiscalPeriodReopenView,
     GLAccountDetailView,
     GLAccountListCreateView,
     JournalEntryDetailView,
@@ -22,4 +25,7 @@ urlpatterns = [
         name="journal-entry-reverse",
     ),
     path("trial-balance/", TrialBalanceView.as_view(), name="trial-balance"),
+    path("fiscal-periods/", FiscalPeriodListView.as_view(), name="fiscal-period-list"),
+    path("fiscal-periods/close/", FiscalPeriodCloseView.as_view(), name="fiscal-period-close"),
+    path("fiscal-periods/reopen/", FiscalPeriodReopenView.as_view(), name="fiscal-period-reopen"),
 ]

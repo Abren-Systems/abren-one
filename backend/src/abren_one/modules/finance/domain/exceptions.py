@@ -29,6 +29,19 @@ class CurrencyMismatchError(FinanceDomainError):
     """Raised when journal lines or accounts have incompatible currencies."""
 
 
+class FiscalPeriodClosedError(FinanceDomainError):
+    """Raised when a posting targets a fiscal period that has been closed.
+
+    Closed periods are locked: new journal entries cannot be posted into them.
+    Corrections to a closed period are made through adjusting entries in an open
+    period, never by reopening the closed period.
+    """
+
+
+class FiscalPeriodNotClosedError(FinanceDomainError):
+    """Raised when attempting to reopen a fiscal period that is not closed."""
+
+
 class GLAccountNotFoundError(NotFoundError, FinanceDomainError):
     """Raised when an account is not found in the current organization."""
 

@@ -44,6 +44,8 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     "finance:journal_entries:post": {Role.OWNER, Role.ADMIN},
     "finance:journal_entries:reverse": {Role.OWNER, Role.ADMIN},
     "finance:trial_balance:view": {Role.OWNER, Role.ADMIN, Role.STAFF, Role.MEMBER},
+    "finance:periods:view": {Role.OWNER, Role.ADMIN, Role.STAFF, Role.MEMBER},
+    "finance:periods:manage": {Role.OWNER, Role.ADMIN},
     # Procurement permissions
     "procurement:vendors:view": {Role.OWNER, Role.ADMIN, Role.STAFF, Role.MEMBER},
     "procurement:vendors:manage": {Role.OWNER, Role.ADMIN, Role.STAFF},

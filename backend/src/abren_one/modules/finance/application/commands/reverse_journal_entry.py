@@ -4,6 +4,7 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
+from abren_one.modules.finance.application.fiscal_periods import ensure_period_open
 from abren_one.modules.finance.domain.exceptions import (
     FinanceDomainError,
     JournalEntryNotFoundError,
@@ -65,6 +66,8 @@ def execute(data: ReverseJournalEntryInput) -> ReverseJournalEntryResult:
     )
 
     now = timezone.now()
+    ensure_period_open(organization=org, on_date=now.date())
+
     reversal_entry_num = f"REV-{original.entry_number}"
     reversal_memo = f"Reversal of {original.entry_number}: {reason}"
 

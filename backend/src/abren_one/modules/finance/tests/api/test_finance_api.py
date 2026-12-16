@@ -35,6 +35,17 @@ class TestFinanceAPI:
         )
         self.org_id = self.org_result.organization_id
 
+    def _create_account(self, code: str, name: str, account_type: str) -> str:
+        resp = self.client.post(
+            "/api/v1/finance/gl-accounts/",
+            {"code": code, "name": name, "account_type": account_type, "currency": "ETB"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(resp.data, dict)
+        return str(resp.data["account_id"])
+
     def test_account_creation_and_listing(self) -> None:
         # Create cash account
         resp = self.client.post(
@@ -206,6 +217,93 @@ class TestFinanceAPI:
         assert row["fiscal_year"] == "2026/27"
         assert row["fiscal_period"] == 5
 
+    def test_fiscal_period_close_list_and_reopen_api(self) -> None:
+        """Closing the current period blocks same-day postings; reopening restores them."""
+        from django.utils import timezone
+
+        from abren_one.modules.finance.domain.fiscal_calendar import resolve_fiscal_period
+
+        today = timezone.localdate()
+        current = resolve_fiscal_period(today, start_month=7, start_day=8)
+
+        list_resp = self.client.get(
+            "/api/v1/finance/fiscal-periods/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, list)
+        assert len(list_resp.data) == 12
+        assert all(item["is_closed"] is False for item in list_resp.data)
+
+        close_resp = self.client.post(
+            "/api/v1/finance/fiscal-periods/close/",
+            {"fiscal_year": current.fiscal_year_label, "fiscal_period": current.number},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert close_resp.status_code == status.HTTP_200_OK
+        assert isinstance(close_resp.data, dict)
+        assert close_resp.data["is_closed"] is True
+
+        cash_id = self._create_account("1010", "Cash", "asset")
+        revenue_id = self._create_account("4010", "Grant Revenue", "revenue")
+
+        blocked = self.client.post(
+            "/api/v1/finance/journal-entries/",
+            {
+                "entry_date": today.isoformat(),
+                "memo": "Blocked by closed period",
+                "currency": "ETB",
+                "lines": [
+                    {"account_id": cash_id, "debit": "100.00", "credit": "0.00"},
+                    {"account_id": revenue_id, "debit": "0.00", "credit": "100.00"},
+                ],
+                "post_immediately": True,
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert blocked.status_code == status.HTTP_400_BAD_REQUEST
+        assert isinstance(blocked.data, dict)
+        assert blocked.data["code"] == "domain_error"
+
+        listing = self.client.get(
+            "/api/v1/finance/fiscal-periods/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert listing.status_code == status.HTTP_200_OK
+        assert isinstance(listing.data, list)
+        closed = [item for item in listing.data if item["is_closed"]]
+        assert len(closed) == 1
+        assert closed[0]["fiscal_period"] == current.number
+
+        reopen_resp = self.client.post(
+            "/api/v1/finance/fiscal-periods/reopen/",
+            {"fiscal_year": current.fiscal_year_label, "fiscal_period": current.number},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert reopen_resp.status_code == status.HTTP_200_OK
+        assert isinstance(reopen_resp.data, dict)
+        assert reopen_resp.data["is_closed"] is False
+
+        allowed = self.client.post(
+            "/api/v1/finance/journal-entries/",
+            {
+                "entry_date": today.isoformat(),
+                "memo": "Allowed after reopen",
+                "currency": "ETB",
+                "lines": [
+                    {"account_id": cash_id, "debit": "100.00", "credit": "0.00"},
+                    {"account_id": revenue_id, "debit": "0.00", "credit": "100.00"},
+                ],
+                "post_immediately": True,
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert allowed.status_code == status.HTTP_201_CREATED
+
     def test_unauthorized_without_organization_context(self) -> None:
         resp = self.client.get("/api/v1/finance/gl-accounts/")
         assert resp.status_code == status.HTTP_403_FORBIDDEN
@@ -251,3 +349,18 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_create.status_code == status.HTTP_403_FORBIDDEN
+
+        # Member can view fiscal periods but cannot manage (close) them
+        resp_periods = member_client.get(
+            "/api/v1/finance/fiscal-periods/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp_periods.status_code == status.HTTP_200_OK
+
+        resp_close = member_client.post(
+            "/api/v1/finance/fiscal-periods/close/",
+            {"fiscal_year": "2026/27", "fiscal_period": 5},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert resp_close.status_code == status.HTTP_403_FORBIDDEN

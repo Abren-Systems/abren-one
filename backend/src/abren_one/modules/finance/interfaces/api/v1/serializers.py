@@ -19,6 +19,26 @@ class JournalEntryListQuerySerializer(SearchPaginationQuerySerializer):
 
 class TrialBalanceQuerySerializer(serializers.Serializer):
     currency = serializers.CharField(required=False, max_length=3)
+    fiscal_year = serializers.CharField(required=False, max_length=20, default=None)
+    fiscal_period = serializers.IntegerField(required=False, min_value=1, max_value=12, default=None)
+
+
+class FiscalPeriodSummaryResponseSerializer(serializers.Serializer):
+    fiscal_year = serializers.CharField()
+    fiscal_period = serializers.IntegerField()
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    is_closed = serializers.BooleanField()
+
+
+class CloseFiscalPeriodRequestSerializer(serializers.Serializer):
+    fiscal_year = serializers.CharField(max_length=20)
+    fiscal_period = serializers.IntegerField(min_value=1, max_value=12)
+
+
+class ReopenFiscalPeriodRequestSerializer(serializers.Serializer):
+    fiscal_year = serializers.CharField(max_length=20)
+    fiscal_period = serializers.IntegerField(min_value=1, max_value=12)
 
 
 class CreateGLAccountRequestSerializer(serializers.Serializer):

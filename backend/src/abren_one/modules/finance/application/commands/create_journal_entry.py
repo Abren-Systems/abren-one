@@ -7,6 +7,7 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
+from abren_one.modules.finance.application.fiscal_periods import ensure_period_open
 from abren_one.modules.finance.application.number_generation import (
     generate_journal_entry_number,
 )
@@ -113,6 +114,9 @@ def execute(data: CreateJournalEntryInput) -> CreateJournalEntryResult:
         raise FinanceDomainError(f"Journal entry number '{entry_num}' already exists.")
 
     status = JournalEntryStatus.POSTED.value if data.post_immediately else JournalEntryStatus.DRAFT.value
+    if data.post_immediately:
+        ensure_period_open(organization=org, on_date=data.entry_date)
+
     now = timezone.now() if data.post_immediately else None
     posted_by = data.context.actor_id if data.post_immediately else None
 

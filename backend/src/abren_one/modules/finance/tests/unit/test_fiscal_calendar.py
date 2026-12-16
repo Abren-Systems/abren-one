@@ -2,9 +2,14 @@
 
 from datetime import date
 
+import pytest
+
 from abren_one.modules.finance.domain.fiscal_calendar import (
+    fiscal_year_start_from_label,
+    iter_fiscal_periods,
     resolve_fiscal_period,
     resolve_fiscal_year,
+    resolve_period,
 )
 
 # Ethiopian fiscal year: 8 July -> 7 July (Hamle 1 -> Sene 30).
@@ -66,3 +71,46 @@ class TestResolveFiscalPeriod:
         assert period.number == 3
         assert period.start == date(2024, 3, 1)
         assert period.end == date(2024, 3, 31)
+
+
+class TestFiscalYearStartFromLabel:
+    def test_multi_year_label_returns_start_year(self):
+        assert fiscal_year_start_from_label("2025/26") == 2025
+
+    def test_single_year_label_returns_year(self):
+        assert fiscal_year_start_from_label("2024") == 2024
+
+    def test_invalid_label_raises(self):
+        with pytest.raises(ValueError, match="Invalid fiscal year label"):
+            fiscal_year_start_from_label("FY2025")
+
+
+class TestIterFiscalPeriods:
+    def test_returns_twelve_ordered_periods(self):
+        fiscal_year = resolve_fiscal_year(date(2024, 7, 8), **ETHIOPIA)
+        periods = iter_fiscal_periods(fiscal_year)
+        assert [p.number for p in periods] == list(range(1, 13))
+        assert periods[0].start == date(2024, 7, 8)
+        assert periods[0].end == date(2024, 8, 7)
+        assert periods[-1].start == date(2025, 6, 8)
+        assert periods[-1].end == date(2025, 7, 7)
+        assert all(p.fiscal_year_label == "2024/25" for p in periods)
+
+
+class TestResolvePeriodByLabel:
+    def test_resolves_first_period_of_label(self):
+        period = resolve_period("2025/26", 1, **ETHIOPIA)
+        assert period.number == 1
+        assert period.start == date(2025, 7, 8)
+        assert period.end == date(2025, 8, 7)
+        assert period.fiscal_year_label == "2025/26"
+
+    def test_resolves_last_period_of_label(self):
+        period = resolve_period("2025/26", 12, **ETHIOPIA)
+        assert period.number == 12
+        assert period.start == date(2026, 6, 8)
+        assert period.end == date(2026, 7, 7)
+
+    def test_out_of_range_period_raises(self):
+        with pytest.raises(ValueError, match="between 1 and 12"):
+            resolve_period("2025/26", 13, **ETHIOPIA)

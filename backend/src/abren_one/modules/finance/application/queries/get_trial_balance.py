@@ -1,10 +1,12 @@
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
 from django.db.models import Sum
 
 from abren_one.modules.finance.domain.exceptions import FinanceDomainError
+from abren_one.modules.finance.domain.fiscal_calendar import resolve_period
 from abren_one.modules.finance.domain.value_objects import (
     GLAccountType,
     JournalEntryStatus,
@@ -36,12 +38,38 @@ class TrialBalanceResult:
     currency: str
 
 
-def execute(context: ExecutionContext, currency: str | None = None) -> TrialBalanceResult:
-    """Calculate the Trial Balance from all posted journal entries for the active organization (§6.2)."""
+def execute(
+    context: ExecutionContext,
+    currency: str | None = None,
+    fiscal_year: str | None = None,
+    fiscal_period: int | None = None,
+) -> TrialBalanceResult:
+    """Calculate the Trial Balance from posted journal entries for the active organization (§6.2).
+
+    When ``fiscal_year`` and ``fiscal_period`` are supplied, the trial balance is
+    scoped as of that fiscal period's end date (a closing-balance view for the period).
+    """
     if context.organization_id is None:
         raise FinanceDomainError("Organization context is required.")
 
-    curr = (currency or get_organization(organization_id=context.organization_id).base_currency).upper()
+    org = get_organization(organization_id=context.organization_id)
+    curr = (currency or org.base_currency).upper()
+
+    cutoff: date | None = None
+    if fiscal_year is not None and fiscal_period is not None:
+        try:
+            period = resolve_period(
+                fiscal_year,
+                fiscal_period,
+                start_month=org.fiscal_year_start_month,
+                start_day=org.fiscal_year_start_day,
+            )
+        except ValueError as exc:
+            raise FinanceDomainError(str(exc)) from exc
+        cutoff = period.end
+    elif fiscal_year is not None or fiscal_period is not None:
+        raise FinanceDomainError("Both fiscal_year and fiscal_period are required to scope the trial balance.")
+
     accounts = GLAccount.objects.filter(
         organization_id=context.organization_id,
         currency=curr,
@@ -53,14 +81,18 @@ def execute(context: ExecutionContext, currency: str | None = None) -> TrialBala
 
     for acc in accounts:
         # Sum debits and credits from POSTED and REVERSED journal entries
-        aggregates = JournalLine.objects.filter(
+        line_qs = JournalLine.objects.filter(
             account=acc,
             journal_entry__organization_id=context.organization_id,
             journal_entry__status__in=[
                 JournalEntryStatus.POSTED.value,
                 JournalEntryStatus.REVERSED.value,
             ],
-        ).aggregate(
+        )
+        if cutoff is not None:
+            line_qs = line_qs.filter(journal_entry__entry_date__lte=cutoff)
+
+        aggregates = line_qs.aggregate(
             sum_debit=Sum("debit"),
             sum_credit=Sum("credit"),
         )

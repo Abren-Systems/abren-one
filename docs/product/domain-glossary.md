@@ -49,6 +49,7 @@ Key domain terms used throughout Abren One.
 | **Transaction Currency** | The explicit ISO 4217 currency carried by an individual financial record. |
 | **Fiscal Year** | The organization's 12-month reporting year, configured by a start month/day (default Ethiopian fiscal year, 8 July → 7 July). |
 | **Fiscal Period** | A monthly subdivision of a fiscal year, anchored to the fiscal-year start day. |
+| **Closed Period** | A fiscal period locked for an organization: journal entries cannot be posted into it. Corrections are made by posting an adjusting entry into an open period. Closing and reopening are recorded as audit events. |
 | **Journal Entry** | A balanced, immutable record of a financial transaction (debits equal credits). |
 | **Restricted Funding** | Donor funds that must be spent on a specific purpose or project. |
 | **Chart of Accounts** | The structured list of accounts used to classify financial transactions. |

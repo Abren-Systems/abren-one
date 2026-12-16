@@ -4,29 +4,38 @@ from decimal import Decimal
 
 import pytest
 from django.db import IntegrityError
+from django.utils import timezone
 
 from abren_one.modules.finance.domain.exceptions import (
     FinanceDomainError,
+    FiscalPeriodClosedError,
+    FiscalPeriodNotClosedError,
     GLAccountNotFoundError,
     ImmutableJournalEntryError,
     UnbalancedJournalEntryError,
 )
-from abren_one.modules.finance.models import JournalEntry, JournalLine
+from abren_one.modules.finance.domain.fiscal_calendar import resolve_fiscal_period
+from abren_one.modules.finance.models import FiscalPeriodClose, JournalEntry, JournalLine
 from abren_one.modules.finance.public import (
+    CloseFiscalPeriodInput,
     CreateGLAccountInput,
     CreateJournalEntryInput,
     GLAccountType,
     JournalEntryStatus,
     JournalLineInput,
     PostJournalEntryInput,
+    ReopenFiscalPeriodInput,
     ReverseJournalEntryInput,
+    close_fiscal_period,
     create_gl_account,
     create_journal_entry,
     get_gl_account,
     get_gl_account_by_code,
     get_journal_entry,
     get_trial_balance,
+    list_fiscal_periods,
     post_journal_entry,
+    reopen_fiscal_period,
     reverse_journal_entry,
 )
 from abren_one.modules.organizations.public import (
@@ -497,3 +506,224 @@ class TestGetAccountByCode:
         # Querying Org B for code '1200' must raise GLAccountNotFoundError
         with pytest.raises(GLAccountNotFoundError):
             get_gl_account_by_code(org_b_id, "1200")
+
+
+@pytest.mark.django_db
+class TestFiscalPeriodClose:
+    """The default organization fiscal year starts 8 July, so 2026-11-22 is FY2026/27 period 5."""
+
+    def _accounts(self, ctx: ExecutionContext):
+        cash = create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash"))
+        revenue = create_gl_account(
+            CreateGLAccountInput(context=ctx, code="4010", name="Revenue", account_type="revenue")
+        )
+        return cash, revenue
+
+    def test_close_period_records_close_and_audit(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        result = close_fiscal_period(
+            CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5)
+        )
+        assert result.fiscal_year == "2026/27"
+        assert result.fiscal_period == 5
+        assert result.is_closed is True
+        assert FiscalPeriodClose.objects.filter(fiscal_year_label="2026/27", period_number=5).exists()
+        assert AuditEvent.objects.filter(action="finance.fiscal_period.closed").exists()
+
+    def test_closing_an_already_closed_period_is_rejected(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        _, ctx = org_context
+        close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
+        with pytest.raises(FiscalPeriodClosedError, match="already closed"):
+            close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
+
+    def test_posting_into_a_closed_period_is_rejected(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        _, ctx = org_context
+        cash, revenue = self._accounts(ctx)
+        close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
+
+        # Immediate posting into the closed period is blocked.
+        with pytest.raises(FiscalPeriodClosedError, match="closed"):
+            create_journal_entry(
+                CreateJournalEntryInput(
+                    context=ctx,
+                    entry_date=date(2026, 11, 22),
+                    memo="Post into closed period",
+                    lines=[
+                        JournalLineInput(account_id=cash.account_id, debit=Decimal("100.00")),
+                        JournalLineInput(account_id=revenue.account_id, credit=Decimal("100.00")),
+                    ],
+                    post_immediately=True,
+                )
+            )
+
+        # Drafting into the closed period is allowed; posting the draft later is blocked.
+        draft = create_journal_entry(
+            CreateJournalEntryInput(
+                context=ctx,
+                entry_date=date(2026, 11, 22),
+                memo="Draft in closed period",
+                lines=[
+                    JournalLineInput(account_id=cash.account_id, debit=Decimal("100.00")),
+                    JournalLineInput(account_id=revenue.account_id, credit=Decimal("100.00")),
+                ],
+            )
+        )
+        with pytest.raises(FiscalPeriodClosedError, match="closed"):
+            post_journal_entry(PostJournalEntryInput(context=ctx, journal_entry_id=draft.journal_entry_id))
+
+    def test_reversal_into_a_closed_period_is_rejected(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        _, ctx = org_context
+        cash, revenue = self._accounts(ctx)
+        entry = create_journal_entry(
+            CreateJournalEntryInput(
+                context=ctx,
+                entry_date=date(2026, 11, 22),
+                memo="Posted before closing",
+                lines=[
+                    JournalLineInput(account_id=cash.account_id, debit=Decimal("100.00")),
+                    JournalLineInput(account_id=revenue.account_id, credit=Decimal("100.00")),
+                ],
+                post_immediately=True,
+            )
+        )
+
+        # Reversals post into the current period; close it and confirm reversal is blocked.
+        current = resolve_fiscal_period(timezone.localdate(), start_month=7, start_day=8)
+        close_fiscal_period(
+            CloseFiscalPeriodInput(
+                context=ctx,
+                fiscal_year=current.fiscal_year_label,
+                fiscal_period=current.number,
+            )
+        )
+        with pytest.raises(FiscalPeriodClosedError, match="closed"):
+            reverse_journal_entry(
+                ReverseJournalEntryInput(
+                    context=ctx,
+                    journal_entry_id=entry.journal_entry_id,
+                    reason="Attempt reversal into closed period",
+                )
+            )
+
+    def test_reopen_clears_close_and_audits(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
+
+        result = reopen_fiscal_period(
+            ReopenFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5)
+        )
+        assert result.is_closed is False
+        assert not FiscalPeriodClose.objects.filter(fiscal_year_label="2026/27", period_number=5).exists()
+        assert AuditEvent.objects.filter(action="finance.fiscal_period.reopened").exists()
+
+        # Posting is permitted again once the period is reopened.
+        cash, revenue = self._accounts(ctx)
+        je = create_journal_entry(
+            CreateJournalEntryInput(
+                context=ctx,
+                entry_date=date(2026, 11, 22),
+                memo="Allowed after reopen",
+                lines=[
+                    JournalLineInput(account_id=cash.account_id, debit=Decimal("50.00")),
+                    JournalLineInput(account_id=revenue.account_id, credit=Decimal("50.00")),
+                ],
+                post_immediately=True,
+            )
+        )
+        assert je.status == JournalEntryStatus.POSTED.value
+
+    def test_reopening_a_period_that_is_not_closed_is_rejected(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        _, ctx = org_context
+        with pytest.raises(FiscalPeriodNotClosedError, match="not closed"):
+            reopen_fiscal_period(ReopenFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
+
+    def test_list_fiscal_periods_reports_closed_status(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        _, ctx = org_context
+        close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
+
+        periods = list_fiscal_periods(ctx, reference_date=date(2026, 11, 22))
+        assert [p.fiscal_period for p in periods] == list(range(1, 13))
+        assert all(p.fiscal_year == "2026/27" for p in periods)
+
+        closed = [p for p in periods if p.is_closed]
+        assert len(closed) == 1
+        assert closed[0].fiscal_period == 5
+        assert closed[0].start_date == date(2026, 11, 8)
+        assert closed[0].end_date == date(2026, 12, 7)
+
+    def test_trial_balance_scoped_by_fiscal_period(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        _, ctx = org_context
+        cash, revenue = self._accounts(ctx)
+
+        # Period 5 entry (8 Nov - 7 Dec 2026).
+        create_journal_entry(
+            CreateJournalEntryInput(
+                context=ctx,
+                entry_date=date(2026, 11, 22),
+                memo="P5 entry",
+                lines=[
+                    JournalLineInput(account_id=cash.account_id, debit=Decimal("100.00")),
+                    JournalLineInput(account_id=revenue.account_id, credit=Decimal("100.00")),
+                ],
+                post_immediately=True,
+            )
+        )
+        # Period 6 entry (8 Dec 2026 - 7 Jan 2027).
+        create_journal_entry(
+            CreateJournalEntryInput(
+                context=ctx,
+                entry_date=date(2026, 12, 15),
+                memo="P6 entry",
+                lines=[
+                    JournalLineInput(account_id=cash.account_id, debit=Decimal("250.00")),
+                    JournalLineInput(account_id=revenue.account_id, credit=Decimal("250.00")),
+                ],
+                post_immediately=True,
+            )
+        )
+
+        full = get_trial_balance(ctx)
+        assert full.total_debits == Decimal("350.00")
+
+        scoped = get_trial_balance(ctx, fiscal_year="2026/27", fiscal_period=5)
+        assert scoped.is_balanced is True
+        assert scoped.total_debits == Decimal("100.00")
+        assert scoped.total_credits == Decimal("100.00")
+
+        with pytest.raises(FinanceDomainError, match="Both fiscal_year and fiscal_period"):
+            get_trial_balance(ctx, fiscal_year="2026/27")
+
+    def test_closing_a_period_for_a_member_role_is_denied(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        from django.core.exceptions import PermissionDenied
+
+        org_id, _ = org_context
+        member_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=org_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="member",
+        )
+        with pytest.raises(PermissionDenied, match="finance:periods:manage"):
+            close_fiscal_period(CloseFiscalPeriodInput(context=member_ctx, fiscal_year="2026/27", fiscal_period=5))

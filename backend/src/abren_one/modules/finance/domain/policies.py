@@ -7,10 +7,12 @@ from decimal import Decimal
 
 from abren_one.modules.finance.domain.exceptions import (
     CurrencyMismatchError,
+    FiscalPeriodClosedError,
     ImmutableJournalEntryError,
     InvalidJournalLineError,
     UnbalancedJournalEntryError,
 )
+from abren_one.modules.finance.domain.fiscal_calendar import FiscalPeriod
 from abren_one.modules.finance.domain.value_objects import (
     JournalEntryStatus,
 )
@@ -100,3 +102,15 @@ def validate_can_reverse_entry(
 
     if is_already_reversed:
         raise ImmutableJournalEntryError("This journal entry has already been reversed.")
+
+
+def validate_period_open(period: FiscalPeriod, *, is_closed: bool) -> None:
+    """Validate that a fiscal period is open to new postings.
+
+    Closed periods are locked: no journal entry may be posted into them.
+    """
+    if is_closed:
+        raise FiscalPeriodClosedError(
+            f"Fiscal period {period.number} of {period.fiscal_year_label} is closed "
+            "and cannot accept new postings."
+        )

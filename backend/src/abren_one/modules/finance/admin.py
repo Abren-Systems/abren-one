@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from abren_one.modules.finance.models.fiscal_period_close import FiscalPeriodClose
 from abren_one.modules.finance.models.gl_account import GLAccount
 from abren_one.modules.finance.models.journal_entry import JournalEntry
 from abren_one.modules.finance.models.journal_line import JournalLine
@@ -24,3 +25,10 @@ class JournalEntryAdmin(admin.ModelAdmin):
     list_filter = ("status", "entry_date", "currency")
     search_fields = ("entry_number", "memo", "source_document")
     inlines = [JournalLineInline]
+
+
+@admin.register(FiscalPeriodClose)
+class FiscalPeriodCloseAdmin(admin.ModelAdmin):
+    list_display = ("fiscal_year_label", "period_number", "organization", "created_at")
+    list_filter = ("fiscal_year_label",)
+    search_fields = ("fiscal_year_label",)

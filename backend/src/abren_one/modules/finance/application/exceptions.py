@@ -3,6 +3,8 @@
 from abren_one.modules.finance.domain.exceptions import (
     CurrencyMismatchError,
     FinanceDomainError,
+    FiscalPeriodClosedError,
+    FiscalPeriodNotClosedError,
     GLAccountNotFoundError,
     ImmutableJournalEntryError,
     InvalidGLAccountTypeError,
@@ -15,6 +17,8 @@ __all__ = [
     "GLAccountNotFoundError",
     "CurrencyMismatchError",
     "FinanceDomainError",
+    "FiscalPeriodClosedError",
+    "FiscalPeriodNotClosedError",
     "ImmutableJournalEntryError",
     "InvalidGLAccountTypeError",
     "InvalidJournalLineError",

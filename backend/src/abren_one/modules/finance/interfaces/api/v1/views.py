@@ -7,6 +7,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from abren_one.modules.finance.application.commands.close_fiscal_period import (
+    CloseFiscalPeriodInput,
+)
+from abren_one.modules.finance.application.commands.close_fiscal_period import (
+    execute as close_fiscal_period,
+)
 from abren_one.modules.finance.application.commands.create_gl_account import (
     CreateGLAccountInput,
 )
@@ -26,6 +32,12 @@ from abren_one.modules.finance.application.commands.post_journal_entry import (
 from abren_one.modules.finance.application.commands.post_journal_entry import (
     execute as post_journal_entry,
 )
+from abren_one.modules.finance.application.commands.reopen_fiscal_period import (
+    ReopenFiscalPeriodInput,
+)
+from abren_one.modules.finance.application.commands.reopen_fiscal_period import (
+    execute as reopen_fiscal_period,
+)
 from abren_one.modules.finance.application.commands.reverse_journal_entry import (
     ReverseJournalEntryInput,
 )
@@ -41,6 +53,9 @@ from abren_one.modules.finance.application.queries.get_journal_entry import (
 from abren_one.modules.finance.application.queries.get_trial_balance import (
     execute as get_trial_balance,
 )
+from abren_one.modules.finance.application.queries.list_fiscal_periods import (
+    execute as list_fiscal_periods,
+)
 from abren_one.modules.finance.application.queries.list_gl_accounts import (
     execute_paginated as list_gl_accounts,
 )
@@ -48,14 +63,17 @@ from abren_one.modules.finance.application.queries.list_journal_entries import (
     execute_paginated as list_journal_entries,
 )
 from abren_one.modules.finance.interfaces.api.v1.serializers import (
+    CloseFiscalPeriodRequestSerializer,
     CreateGLAccountRequestSerializer,
     CreateJournalEntryRequestSerializer,
+    FiscalPeriodSummaryResponseSerializer,
     GLAccountDetailResponseSerializer,
     GLAccountListQuerySerializer,
     JournalEntryDetailResponseSerializer,
     JournalEntryListQuerySerializer,
     PaginatedGLAccountSummaryResponseSerializer,
     PaginatedJournalEntrySummaryResponseSerializer,
+    ReopenFiscalPeriodRequestSerializer,
     ReverseJournalEntryRequestSerializer,
     TrialBalanceQuerySerializer,
     TrialBalanceResponseSerializer,
@@ -391,6 +409,123 @@ class TrialBalanceView(APIView):
     def get(self, request: Request) -> Response:
         ctx = build_execution_context(request)
         query = parse_query_params(TrialBalanceQuerySerializer, request)
-        tb = get_trial_balance(context=ctx, currency=query.get("currency"))
+        tb = get_trial_balance(
+            context=ctx,
+            currency=query.get("currency"),
+            fiscal_year=query.get("fiscal_year"),
+            fiscal_period=query.get("fiscal_period"),
+        )
         serializer = TrialBalanceResponseSerializer(tb)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class FiscalPeriodListView(APIView):
+    """List the fiscal periods of the active organization's current fiscal year (§7.2)."""
+
+    permission_classes = [
+        IsAuthenticated,
+        HasOrganizationContext,
+        require_permission("finance:periods:view"),
+    ]
+
+    @extend_schema(
+        tags=["Finance"],
+        responses={200: FiscalPeriodSummaryResponseSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        ctx = build_execution_context(request)
+        periods = list_fiscal_periods(context=ctx)
+        serializer = FiscalPeriodSummaryResponseSerializer(periods, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class FiscalPeriodCloseView(APIView):
+    """Close a monthly fiscal period, locking it against new postings (§7.2)."""
+
+    permission_classes = [
+        IsAuthenticated,
+        HasOrganizationContext,
+        require_permission("finance:periods:manage"),
+    ]
+
+    @extend_schema(
+        tags=["Finance"],
+        request=CloseFiscalPeriodRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "CloseFiscalPeriodResponse",
+                fields={
+                    "fiscal_year": serializers.CharField(),
+                    "fiscal_period": serializers.IntegerField(),
+                    "is_closed": serializers.BooleanField(),
+                },
+            )
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = CloseFiscalPeriodRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+
+        ctx = build_execution_context(request)
+        result = close_fiscal_period(
+            CloseFiscalPeriodInput(
+                context=ctx,
+                fiscal_year=validated["fiscal_year"],
+                fiscal_period=validated["fiscal_period"],
+            )
+        )
+        return Response(
+            {
+                "fiscal_year": result.fiscal_year,
+                "fiscal_period": result.fiscal_period,
+                "is_closed": result.is_closed,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class FiscalPeriodReopenView(APIView):
+    """Reopen a closed monthly fiscal period, allowing postings into it again (§7.2)."""
+
+    permission_classes = [
+        IsAuthenticated,
+        HasOrganizationContext,
+        require_permission("finance:periods:manage"),
+    ]
+
+    @extend_schema(
+        tags=["Finance"],
+        request=ReopenFiscalPeriodRequestSerializer,
+        responses={
+            200: inline_serializer(
+                "ReopenFiscalPeriodResponse",
+                fields={
+                    "fiscal_year": serializers.CharField(),
+                    "fiscal_period": serializers.IntegerField(),
+                    "is_closed": serializers.BooleanField(),
+                },
+            )
+        },
+    )
+    def post(self, request: Request) -> Response:
+        serializer = ReopenFiscalPeriodRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+
+        ctx = build_execution_context(request)
+        result = reopen_fiscal_period(
+            ReopenFiscalPeriodInput(
+                context=ctx,
+                fiscal_year=validated["fiscal_year"],
+                fiscal_period=validated["fiscal_period"],
+            )
+        )
+        return Response(
+            {
+                "fiscal_year": result.fiscal_year,
+                "fiscal_period": result.fiscal_period,
+                "is_closed": result.is_closed,
+            },
+            status=status.HTTP_200_OK,
+        )

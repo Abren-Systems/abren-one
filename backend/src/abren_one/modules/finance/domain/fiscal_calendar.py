@@ -97,3 +97,65 @@ def resolve_fiscal_period(
         end=period_end,
         fiscal_year_label=fiscal_year.label,
     )
+
+
+def fiscal_year_start_from_label(label: str) -> int:
+    """Return the Gregorian start year encoded in a fiscal-year label.
+
+    Labels produced by :func:`resolve_fiscal_year` are of the form ``"2025/26"``
+    (or ``"2025"`` when a fiscal year stays within one Gregorian year).
+    """
+    head = label.split("/", 1)[0].strip()
+    if not head.isdigit():
+        raise ValueError(f"Invalid fiscal year label: {label!r}")
+    return int(head)
+
+
+def iter_fiscal_periods(fiscal_year: FiscalYear) -> list[FiscalPeriod]:
+    """Return the 12 monthly fiscal periods of ``fiscal_year``, in order.
+
+    Periods are anchored to the fiscal-year start day (e.g. 8 July -> 7 August
+    for period 1 when the fiscal year starts on 8 July).
+    """
+    periods: list[FiscalPeriod] = []
+    for number in range(1, 13):
+        period_start = _add_months(fiscal_year.start, number - 1)
+        period_end = _add_months(period_start, 1) - timedelta(days=1)
+        periods.append(
+            FiscalPeriod(
+                number=number,
+                start=period_start,
+                end=period_end,
+                fiscal_year_label=fiscal_year.label,
+            )
+        )
+    return periods
+
+
+def resolve_period(
+    fiscal_year_label: str,
+    period_number: int,
+    *,
+    start_month: int,
+    start_day: int,
+) -> FiscalPeriod:
+    """Resolve the monthly fiscal period ``period_number`` of ``fiscal_year_label``.
+
+    ``period_number`` is 1..12 and ``fiscal_year_label`` is the label produced by
+    :func:`resolve_fiscal_year` (e.g. ``"2025/26"``).
+    """
+    if not 1 <= period_number <= 12:
+        raise ValueError(f"Fiscal period number must be between 1 and 12, got {period_number}.")
+
+    start_year = fiscal_year_start_from_label(fiscal_year_label)
+    fiscal_year_start = _fiscal_start_in(start_year, start_month, start_day)
+    period_start = _add_months(fiscal_year_start, period_number - 1)
+    period_end = _add_months(period_start, 1) - timedelta(days=1)
+    return FiscalPeriod(
+        number=period_number,
+        start=period_start,
+        end=period_end,
+        fiscal_year_label=resolve_fiscal_year(
+            period_start, start_month=start_month, start_day=start_day
+        ).label,
+    )
