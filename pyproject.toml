@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "abren-one"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 description = "Abren One — Nonprofit Operations Platform"
 requires-python = ">=3.15"
 dependencies = [
