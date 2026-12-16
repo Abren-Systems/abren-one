@@ -252,3 +252,23 @@ def test_database_trigger_freezes_only_inspected_receipt_items(receipt_org: tupl
         cursor.execute("DELETE FROM procurement_goods_receipt_item WHERE id = %s", [item_id])
 
     assert GoodsReceiptItem.objects.get(id=item_id).quantity_accepted == Decimal("18.00")
+
+
+@pytest.mark.postgres
+@requires_postgres
+def test_database_trigger_leaves_an_uninspected_receipt_item_removable(
+    receipt_org: tuple[UUID, ExecutionContext],
+) -> None:
+    """The item trigger must not over-block: an uninspected line is still removable.
+
+    Mirrors the update positive control above for the DELETE half of the trigger,
+    so the ``WHEN (OLD.is_inspected)`` guard is proven to freeze only what it should.
+    """
+    _org_id, ctx = receipt_org
+    _grn, item = _record_receipt(ctx)
+    item_id = item.id
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("DELETE FROM procurement_goods_receipt_item WHERE id = %s", [item_id])
+
+    assert not GoodsReceiptItem.objects.filter(id=item_id).exists()

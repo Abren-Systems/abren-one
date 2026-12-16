@@ -333,3 +333,56 @@ def test_concurrent_purchase_intakes_cannot_over_receive() -> None:
     ).aggregate(total=Sum("quantity"))["total"]
     assert received == requested
     assert StockLedgerEntry.objects.filter(transaction__goods_receipt_id=grn_id).count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_receipts_to_an_existing_balance_do_not_lose_updates() -> None:
+    """Two simultaneous postings to an existing balance must serialize on the row lock.
+
+    Covers the other half of the balance race in ``post_ledger_entries``: once the
+    row exists, dropping the ``select_for_update`` lock turns the read-modify-write
+    into a lost update — both writers read the same starting quantity and the
+    second overwrites the first. The command layer is bypassed for the same reason
+    as the first-receipt test above.
+    """
+    org_id, _ctx, warehouse_id, item_id = _provision_inventory_org()
+
+    item = Item.objects.get(id=item_id)
+    warehouse = Warehouse.objects.get(id=warehouse_id)
+
+    # Seed the balance row so both workers take the lock-the-existing-row path.
+    seed_txn = _create_posted_transaction(org_id, warehouse_id, f"TXN-SEED-{uuid4().hex[:6]}")
+    post_ledger_entries(
+        seed_txn,
+        [LedgerPostingLine(item=item, warehouse=warehouse, location=None, batch=None, quantity=Decimal("10.00"))],
+    )
+
+    txn_a = _create_posted_transaction(org_id, warehouse_id, f"TXN-EXIST-A-{uuid4().hex[:6]}")
+    txn_b = _create_posted_transaction(org_id, warehouse_id, f"TXN-EXIST-B-{uuid4().hex[:6]}")
+
+    qty_a = Decimal("30.00")
+    qty_b = Decimal("50.00")
+
+    def _post(transaction: StockTransaction, quantity: Decimal) -> None:
+        post_ledger_entries(
+            transaction,
+            [LedgerPostingLine(item=item, warehouse=warehouse, location=None, batch=None, quantity=quantity)],
+        )
+
+    errors = _race(lambda: _post(txn_a, qty_a), lambda: _post(txn_b, qty_b))
+    assert errors == [], f"concurrent postings raised: {errors!r}"
+
+    balance = StockBalance.objects.get(
+        organization_id=org_id,
+        warehouse_id=warehouse_id,
+        item_id=item_id,
+        location__isnull=True,
+        batch__isnull=True,
+    )
+    assert balance.quantity_on_hand == Decimal("10.00") + qty_a + qty_b
+
+    ledger_total = StockLedgerEntry.objects.filter(
+        organization_id=org_id, warehouse_id=warehouse_id, item_id=item_id
+    ).aggregate(total=Sum("quantity"))["total"]
+    assert ledger_total == balance.quantity_on_hand
+    assert StockLedgerEntry.objects.filter(organization_id=org_id).count() == 3

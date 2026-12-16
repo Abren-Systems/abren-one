@@ -30,7 +30,15 @@ from django.db import IntegrityError, connection, transaction
 from django.db.models import Sum
 
 from abren_one.modules.inventory.domain.exceptions import ImmutableStockTransactionError
-from abren_one.modules.inventory.models import StockBalance, StockLedgerEntry
+from abren_one.modules.inventory.domain.value_objects import (
+    StockTransactionStatus,
+    StockTransactionType,
+)
+from abren_one.modules.inventory.models import (
+    StockBalance,
+    StockLedgerEntry,
+    StockTransaction,
+)
 from abren_one.modules.inventory.public import (
     CreateItemCategoryInput,
     CreateItemInput,
@@ -249,6 +257,51 @@ def test_database_trigger_blocks_raw_sql_rewrites(
     assert StockLedgerEntry.objects.filter(organization_id=org_id).aggregate(total=Sum("quantity"))["total"] == Decimal(
         "15.00"
     )
+
+
+@pytest.mark.postgres
+@requires_postgres
+def test_database_trigger_freezes_only_posted_transactions(
+    inventory_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """The transaction trigger keys off status: posted is frozen, draft is not.
+
+    Complements the rewrite check above by covering the DELETE half of the
+    trigger and the ``WHEN (OLD.status = 'posted')`` guard: a draft transaction
+    must stay rewritable and removable, or the guard would over-block.
+    """
+    org_id, ctx, warehouse_id, item_id = inventory_org
+    received = receive_opening_stock(
+        ReceiveOpeningStockInput(
+            context=ctx,
+            warehouse_id=warehouse_id,
+            transaction_date=date(2026, 3, 1),
+            lines=[OpeningStockLineInput(item_id=item_id, quantity=Decimal("25.00"))],
+        )
+    )
+
+    with pytest.raises(IntegrityError), transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("DELETE FROM inventory_stock_transaction WHERE id = %s", [received.transaction_id])
+
+    draft = StockTransaction.objects.create(
+        organization_id=org_id,
+        transaction_number=f"DRAFT-{uuid4().hex[:6]}",
+        transaction_type=StockTransactionType.RECEIPT_OPENING.value,
+        status=StockTransactionStatus.DRAFT.value,
+        destination_warehouse_id=warehouse_id,
+        transaction_date=date(2026, 3, 1),
+        executed_by=uuid4(),
+    )
+
+    # Positive control: an unposted transaction is not frozen by the trigger.
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("UPDATE inventory_stock_transaction SET notes = 'reconciling' WHERE id = %s", [draft.id])
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("DELETE FROM inventory_stock_transaction WHERE id = %s", [draft.id])
+
+    assert StockTransaction.objects.get(id=received.transaction_id).status == StockTransactionStatus.POSTED.value
+    assert not StockTransaction.objects.filter(id=draft.id).exists()
 
 
 def test_verify_stock_ledger_integrity_command_confirms_a_consistent_ledger(

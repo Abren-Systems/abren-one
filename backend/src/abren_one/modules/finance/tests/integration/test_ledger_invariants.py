@@ -228,6 +228,81 @@ def test_database_trigger_allows_the_posted_to_reversed_transition(
     assert JournalEntry.objects.get(id=posted.journal_entry_id).status == JournalEntryStatus.REVERSED.value
 
 
+@pytest.mark.postgres
+@requires_postgres
+def test_database_trigger_freezes_a_reversed_entry(
+    finance_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """A reversed entry is permanently immutable: it may be neither rewritten nor deleted."""
+    org_id, ctx, cash_id, revenue_id = finance_org
+    posted = _post_entry(ctx, cash_id, revenue_id, Decimal("80.00"))
+    reverse_journal_entry(
+        ReverseJournalEntryInput(context=ctx, journal_entry_id=posted.journal_entry_id, reason="Reverse to freeze")
+    )
+    entry_id = posted.journal_entry_id
+
+    with pytest.raises(IntegrityError), transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("UPDATE finance_journal_entry SET memo = 'tampered' WHERE id = %s", [entry_id])
+
+    with pytest.raises(IntegrityError), transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("DELETE FROM finance_journal_entry WHERE id = %s", [entry_id])
+
+    entry = JournalEntry.objects.get(id=entry_id)
+    assert entry.status == JournalEntryStatus.REVERSED.value
+    assert entry.memo == "Invariant probe"
+
+
+@pytest.mark.postgres
+@requires_postgres
+def test_database_trigger_blocks_deleting_a_line_under_a_posted_entry(
+    finance_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """The line guard covers deletion, not just rewriting (the raw-SQL bypass path)."""
+    org_id, ctx, cash_id, revenue_id = finance_org
+    posted = _post_entry(ctx, cash_id, revenue_id, Decimal("70.00"))
+    entry_id = posted.journal_entry_id
+
+    with pytest.raises(IntegrityError), transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("DELETE FROM finance_journal_line WHERE journal_entry_id = %s", [entry_id])
+
+    assert JournalLine.objects.filter(journal_entry_id=entry_id).count() == 2
+
+
+@pytest.mark.postgres
+@requires_postgres
+def test_database_trigger_leaves_a_draft_entry_writable(
+    finance_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """The triggers must not over-block: a draft entry and its lines stay mutable."""
+    org_id, ctx, cash_id, revenue_id = finance_org
+    entry = JournalEntry.objects.create(
+        organization_id=org_id,
+        entry_number=f"DRAFT-{uuid.uuid4().hex[:6]}",
+        entry_date=date(2026, 3, 1),
+        status=JournalEntryStatus.DRAFT.value,
+    )
+    JournalLine.objects.create(journal_entry=entry, account_id=cash_id, debit=Decimal("10.00"))
+    JournalLine.objects.create(journal_entry=entry, account_id=revenue_id, credit=Decimal("10.00"))
+    debit_line = JournalLine.objects.get(journal_entry=entry, account_id=cash_id)
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("UPDATE finance_journal_entry SET memo = 'reconciling' WHERE id = %s", [entry.id])
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("UPDATE finance_journal_line SET debit = 12 WHERE id = %s", [debit_line.id])
+
+    assert JournalEntry.objects.get(id=entry.id).memo == "reconciling"
+    assert JournalLine.objects.get(id=debit_line.id).debit == Decimal("12.00")
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("DELETE FROM finance_journal_line WHERE journal_entry_id = %s", [entry.id])
+
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("DELETE FROM finance_journal_entry WHERE id = %s", [entry.id])
+
+    assert not JournalEntry.objects.filter(id=entry.id).exists()
+
+
 def test_verify_ledger_integrity_command_confirms_a_balanced_ledger(
     finance_org: tuple[UUID, ExecutionContext, UUID, UUID],
 ) -> None:
