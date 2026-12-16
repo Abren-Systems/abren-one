@@ -21,6 +21,23 @@ Abren One is a domain-oriented modular monolith. The architecture docs in `docs/
 5. **Custom user model** — `AUTH_USER_MODEL = "identity.User"` is already configured
 6. **No secrets in settings** — use environment variables
 
+## Agent Identity
+
+Agents work as the **`abren-one-agent` GitHub App**, never as a human admin. The App is
+deliberately *not* a ruleset bypass actor, so whatever it does on `main` is bound by the
+same rules as any contributor: a pull request is required, the required status checks
+must pass, and force-push and branch deletion are blocked.
+
+Assume the identity at the start of a session, before any GitHub operation:
+
+```bash
+source ~/.config/abren-one-agent/env.sh       # GH_APP_ID, GH_APP_PRIVATE_KEY, GH_CONFIG_DIR
+eval "$(./scripts/agent-token.sh --export)"   # mint a 1-hour installation token
+```
+
+`GH_CONFIG_DIR` points `gh` at a throwaway config directory, so a session never reads the
+human admin's credentials. The App installation is scoped to `Abren-Systems/abren-one` only.
+
 ## Backend Details
 
 See [backend/AGENTS.md](backend/AGENTS.md) for Django-specific conventions.
