@@ -10,6 +10,7 @@ __pycache__
 .ruff_cache
 .import_linter_cache
 .grimp_cache
+.ty_cache
 *.sqlite3
 node_modules
 frontend

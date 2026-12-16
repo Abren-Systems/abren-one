@@ -22,7 +22,7 @@ echo "==> 5. Ruff format check"
 uv run ruff format --check .
 
 echo "==> 6. ty type check"
-uv check --no-sync --preview-features check-command
+uv run ty check
 
 echo "==> 7. Import linter"
 uv run lint-imports

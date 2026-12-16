@@ -521,9 +521,7 @@ class TestFiscalPeriodClose:
 
     def test_close_period_records_close_and_audit(self, org_context: tuple[uuid.UUID, ExecutionContext]):
         _, ctx = org_context
-        result = close_fiscal_period(
-            CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5)
-        )
+        result = close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
         assert result.fiscal_year == "2026/27"
         assert result.fiscal_period == 5
         assert result.is_closed is True
@@ -618,9 +616,7 @@ class TestFiscalPeriodClose:
         _, ctx = org_context
         close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
 
-        result = reopen_fiscal_period(
-            ReopenFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5)
-        )
+        result = reopen_fiscal_period(ReopenFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
         assert result.is_closed is False
         assert not FiscalPeriodClose.objects.filter(fiscal_year_label="2026/27", period_number=5).exists()
         assert AuditEvent.objects.filter(action="finance.fiscal_period.reopened").exists()

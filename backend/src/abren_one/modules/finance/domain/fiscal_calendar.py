@@ -155,7 +155,5 @@ def resolve_period(
         number=period_number,
         start=period_start,
         end=period_end,
-        fiscal_year_label=resolve_fiscal_year(
-            period_start, start_month=start_month, start_day=start_day
-        ).label,
+        fiscal_year_label=resolve_fiscal_year(period_start, start_month=start_month, start_day=start_day).label,
     )

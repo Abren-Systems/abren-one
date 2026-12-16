@@ -51,9 +51,7 @@ def can_transition_project_status(current: ProjectStatus, target: ProjectStatus)
     return target in _VALID_PROJECT_TRANSITIONS.get(current, set())
 
 
-def can_transition_project_activity_status(
-    current: ProjectActivityStatus, target: ProjectActivityStatus
-) -> bool:
+def can_transition_project_activity_status(current: ProjectActivityStatus, target: ProjectActivityStatus) -> bool:
     """Return True if the activity status transition is allowed."""
     if current == target:
         return True

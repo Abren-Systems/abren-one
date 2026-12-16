@@ -63,7 +63,7 @@ jobs:
           uv run ruff format --check .
 
       - name: ty type check
-        run: uv check --no-sync --preview-features check-command
+        run: uv run ty check
 
       - name: Import linter
         run: uv run lint-imports

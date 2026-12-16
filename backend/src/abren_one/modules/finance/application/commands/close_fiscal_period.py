@@ -60,9 +60,7 @@ def execute(data: CloseFiscalPeriodInput) -> CloseFiscalPeriodResult:
         .exists()
     )
     if already_closed:
-        raise FiscalPeriodClosedError(
-            f"Fiscal period {period.number} of {period.fiscal_year_label} is already closed."
-        )
+        raise FiscalPeriodClosedError(f"Fiscal period {period.number} of {period.fiscal_year_label} is already closed.")
 
     close = FiscalPeriodClose.objects.create(
         organization_id=org.id,

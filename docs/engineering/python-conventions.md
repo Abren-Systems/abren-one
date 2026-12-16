@@ -3,7 +3,7 @@
 **Runtime:** Python 3.15  
 **Package manager:** uv (never pip, never `/usr/bin/python3`)  
 **Linter/formatter:** ruff  
-**Type checker:** ty (via `uv check`)
+**Type checker:** ty (via `uv run ty check`)
 
 ---
 
@@ -155,7 +155,10 @@ uv run ruff check --fix .
 uv run ruff format .
 
 # Type checking
-uv check
+uv run ty check
+
+# Full gate parity with CI (lint, format check, types, imports, tests)
+./scripts/validate.sh
 
 # Tests
 uv run pytest

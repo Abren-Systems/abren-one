@@ -111,6 +111,5 @@ def validate_period_open(period: FiscalPeriod, *, is_closed: bool) -> None:
     """
     if is_closed:
         raise FiscalPeriodClosedError(
-            f"Fiscal period {period.number} of {period.fiscal_year_label} is closed "
-            "and cannot accept new postings."
+            f"Fiscal period {period.number} of {period.fiscal_year_label} is closed and cannot accept new postings."
         )

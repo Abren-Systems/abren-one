@@ -60,9 +60,7 @@ def execute(data: ReopenFiscalPeriodInput) -> ReopenFiscalPeriodResult:
         .first()
     )
     if close is None:
-        raise FiscalPeriodNotClosedError(
-            f"Fiscal period {period.number} of {period.fiscal_year_label} is not closed."
-        )
+        raise FiscalPeriodNotClosedError(f"Fiscal period {period.number} of {period.fiscal_year_label} is not closed.")
 
     close_id = close.id
     close.delete()

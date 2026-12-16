@@ -157,7 +157,7 @@ uv run lint-imports
 uv run ruff check .
 
 # Type checking
-uv check
+uv run ty check
 
 # All tests
 uv run pytest
