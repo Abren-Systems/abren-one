@@ -92,8 +92,16 @@ describe("VendorsView.vue", () => {
     expect(getVendorSpy).toHaveBeenCalledWith("v-1");
     expect(wrapper.find("dialog[open]").exists()).toBe(true);
 
-    // Save edited vendor
+    // Save edited vendor (mock rejected update so modal stays open without hitting network)
+    const updateSpy = vi
+      .spyOn(procurementApi, "updateVendor")
+      .mockRejectedValueOnce(new Error("Save failed"));
     await wrapper.find("#create-vendor-form").trigger("submit");
+    await flushPromises();
+    expect(updateSpy).toHaveBeenCalledWith(
+      "v-1",
+      expect.objectContaining({ name: "Sahel Medical Supply" })
+    );
     expect(wrapper.find("dialog[open]").exists()).toBe(true);
   });
 
