@@ -390,3 +390,95 @@ class TestUpdateBeneficiaryCommand:
 
         with pytest.raises(BeneficiaryError, match="Invalid beneficiary status"):
             update_beneficiary(UpdateBeneficiaryInput(context=ctx, beneficiary_id=ben.beneficiary_id, status="bogus"))
+
+
+@pytest.mark.django_db
+class TestRecordServiceDeliveryGuardBranches:
+    """Covers guard branches of the record-service-delivery command."""
+
+    def test_guard_branches(self, org_context: tuple[uuid.UUID, ExecutionContext]) -> None:
+        from datetime import date
+
+        from django.apps import apps
+
+        _, ctx = org_context
+        no_org_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+
+        # Missing org context
+        with pytest.raises(BeneficiaryError, match="Organization context is required"):
+            record_service_delivery(
+                RecordServiceDeliveryInput(
+                    context=no_org_ctx,
+                    beneficiary_id=uuid.uuid4(),
+                    service_type=ServiceType.FOOD_ASSISTANCE.value,
+                    delivery_date=date(2026, 3, 1),
+                )
+            )
+
+        # Beneficiary not found
+        with pytest.raises(BeneficiaryNotFoundError):
+            record_service_delivery(
+                RecordServiceDeliveryInput(
+                    context=ctx,
+                    beneficiary_id=uuid.uuid4(),
+                    service_type=ServiceType.FOOD_ASSISTANCE.value,
+                    delivery_date=date(2026, 3, 1),
+                )
+            )
+
+        ben = register_beneficiary(RegisterBeneficiaryInput(context=ctx, first_name="Guard"))
+
+        # Invalid service type
+        with pytest.raises(BeneficiaryError, match="Invalid service type"):
+            record_service_delivery(
+                RecordServiceDeliveryInput(
+                    context=ctx,
+                    beneficiary_id=ben.beneficiary_id,
+                    service_type="invalid_service",
+                    delivery_date=date(2026, 3, 1),
+                )
+            )
+
+        # Invalid delivery status
+        with pytest.raises(BeneficiaryError, match="Invalid delivery status"):
+            record_service_delivery(
+                RecordServiceDeliveryInput(
+                    context=ctx,
+                    beneficiary_id=ben.beneficiary_id,
+                    service_type=ServiceType.FOOD_ASSISTANCE.value,
+                    delivery_date=date(2026, 3, 1),
+                    status="unknown_status",
+                )
+            )
+
+        # Inactive program
+        prog = create_program(CreateProgramInput(context=ctx, name="Inactive Program"))
+        apps.get_model("programs", "Program").objects.filter(id=prog.program_id).update(status="completed")
+        with pytest.raises(BeneficiaryError, match="inactive program"):
+            record_service_delivery(
+                RecordServiceDeliveryInput(
+                    context=ctx,
+                    beneficiary_id=ben.beneficiary_id,
+                    service_type=ServiceType.FOOD_ASSISTANCE.value,
+                    delivery_date=date(2026, 3, 1),
+                    program_id=prog.program_id,
+                )
+            )
+
+        # Nonexistent activity
+        with pytest.raises(BeneficiaryError, match="Activity .* not found"):
+            record_service_delivery(
+                RecordServiceDeliveryInput(
+                    context=ctx,
+                    beneficiary_id=ben.beneficiary_id,
+                    service_type=ServiceType.FOOD_ASSISTANCE.value,
+                    delivery_date=date(2026, 3, 1),
+                    activity_id=uuid.uuid4(),
+                )
+            )

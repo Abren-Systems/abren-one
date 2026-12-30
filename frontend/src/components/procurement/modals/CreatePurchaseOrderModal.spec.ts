@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import AsyncLookupSelect from "@/components/common/AsyncLookupSelect.vue";
 import CreatePurchaseOrderModal from "./CreatePurchaseOrderModal.vue";
 import { procurementApi } from "@/api/modules/procurement";
@@ -100,6 +101,7 @@ describe("CreatePurchaseOrderModal.vue", () => {
         requisitions: [approvedRequisition, submittedRequisition],
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("New Purchase Order");
@@ -144,6 +146,7 @@ describe("CreatePurchaseOrderModal.vue", () => {
         order,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("Edit Draft PO-2026-001");
@@ -173,6 +176,7 @@ describe("CreatePurchaseOrderModal.vue", () => {
         requisitions: [],
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     await wrapper.findAll("button").find((button) => button.text() === "+ Add Item")!.trigger("click");
@@ -190,6 +194,7 @@ describe("CreatePurchaseOrderModal.vue", () => {
         requisitions: [approvedRequisition],
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     await wrapper.setProps({ show: true });
@@ -218,6 +223,7 @@ describe("CreatePurchaseOrderModal.vue", () => {
           notes: "Notes exceed the allowed length.",
         },
       },
+      global: { plugins: [createPinia()] },
     });
 
     await wrapper.find("form#create-po-form").trigger("submit");
@@ -251,6 +257,7 @@ describe("CreatePurchaseOrderModal.vue", () => {
         requisitions: [approvedRequisition],
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     const searches = wrapper.findAll('input[type="search"]');

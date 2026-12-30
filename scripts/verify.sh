@@ -70,7 +70,7 @@ run_full() {
   uv run lint-imports
   echo "==> 8. Pytest test suite + coverage"
   # Ratchet: fails if coverage drops below the floor. Raise as tests are added.
-  uv run pytest --cov=abren_one --cov-report=term-missing --cov-fail-under=92
+  uv run pytest --cov=abren_one --cov-report=term-missing --cov-fail-under=95
   echo "==> 9. PostgreSQL lane (row locking + immutability triggers)"
   uv run pytest -m "concurrency or postgres" --ds=config.settings.test_postgres
   echo "==> 10. OpenAPI TypeScript types sync check"

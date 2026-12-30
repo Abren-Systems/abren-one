@@ -24,8 +24,10 @@ describe("OrdersView.vue", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    const pinia = createPinia();
+    pinia = createPinia();
     setActivePinia(pinia);
     vi.restoreAllMocks();
   });
@@ -122,7 +124,7 @@ describe("OrdersView.vue", () => {
     const router = makeRouter();
     await router.push("/procurement/orders");
     await router.isReady();
-    const wrapper = mount(OrdersView, { global: { plugins: [router] } });
+    const wrapper = mount(OrdersView, { global: { plugins: [pinia, router] } });
     await flushPromises();
     return { wrapper, router };
   }
@@ -191,7 +193,7 @@ describe("OrdersView.vue", () => {
     await router.isReady();
 
     const wrapper = mount(OrdersView, {
-      global: { plugins: [router] },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
 

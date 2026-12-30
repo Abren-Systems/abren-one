@@ -1,5 +1,6 @@
 import uuid
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from rest_framework import status
@@ -487,3 +488,103 @@ class TestProcurementAPI:
         assert grns_resp.status_code == status.HTTP_200_OK
         assert isinstance(grns_resp.data, dict)
         assert grns_resp.data["count"] == 0
+
+    def test_update_reject_return_and_cancel_endpoints(self) -> None:
+        v_resp = self.client.post(
+            "/api/v1/procurement/vendors/",
+            {"name": "Update Cancel Vendor"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert isinstance(v_resp.data, dict)
+        vendor_id = v_resp.data["vendor_id"]
+
+        staff_client = APIClient()
+        staff_client.force_authenticate(user=self.staff_user)
+
+        pr_resp = staff_client.post(
+            "/api/v1/procurement/requisitions/",
+            {
+                "title": "Initial Title",
+                "items": [{"description": "Item A", "quantity": "2.00", "unit": "pcs", "estimated_unit_price": "5.00"}],
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert isinstance(pr_resp.data, dict)
+        req_id = pr_resp.data["requisition_id"]
+
+        # PUT requisition (with items)
+        upd_req = staff_client.put(
+            f"/api/v1/procurement/requisitions/{req_id}/",
+            {
+                "title": "Revised Title",
+                "items": [
+                    {"description": "Item B", "quantity": "3.00", "unit": "boxes", "estimated_unit_price": "10.00"}
+                ],
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert upd_req.status_code == status.HTTP_200_OK
+        assert isinstance(upd_req.data, dict)
+        assert upd_req.data["title"] == "Revised Title"
+
+        # Submit, reject, return to draft
+        staff_client.post(
+            f"/api/v1/procurement/requisitions/{req_id}/submit/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        rej_resp = self.client.post(
+            f"/api/v1/procurement/requisitions/{req_id}/reject/",
+            {"rejection_reason": "Needs revised quote"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert rej_resp.status_code == status.HTTP_200_OK
+        assert isinstance(rej_resp.data, dict)
+        assert rej_resp.data["authorization_status"] == "rejected"
+
+        ret_resp = staff_client.post(
+            f"/api/v1/procurement/requisitions/{req_id}/return/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert ret_resp.status_code == status.HTTP_200_OK
+        assert isinstance(ret_resp.data, dict)
+        assert ret_resp.data["authorization_status"] == "draft"
+
+        # Create, PUT (with items), and cancel PO
+        po_resp = self.client.post(
+            "/api/v1/procurement/orders/",
+            {
+                "vendor_id": vendor_id,
+                "items": [{"description": "Tent", "quantity": "1.00", "unit": "each", "unit_price": "100.00"}],
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert isinstance(po_resp.data, dict)
+        order_id = po_resp.data["order_id"]
+
+        upd_po = self.client.put(
+            f"/api/v1/procurement/orders/{order_id}/",
+            {
+                "notes": "Updated notes",
+                "items": [{"description": "Tent XL", "quantity": "2.00", "unit": "each", "unit_price": "120.00"}],
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert upd_po.status_code == status.HTTP_200_OK
+        assert isinstance(upd_po.data, dict)
+        assert Decimal(upd_po.data["total_amount"]) == Decimal("240.00")
+
+        cancel_po = self.client.post(
+            f"/api/v1/procurement/orders/{order_id}/cancel/",
+            {"cancellation_reason": "No longer needed"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert cancel_po.status_code == status.HTTP_200_OK
+        assert isinstance(cancel_po.data, dict)
+        assert cancel_po.data["status"] == "cancelled"

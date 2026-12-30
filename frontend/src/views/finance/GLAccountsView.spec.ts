@@ -23,8 +23,11 @@ describe("GLAccountsView.vue", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -70,7 +73,7 @@ describe("GLAccountsView.vue", () => {
     });
     await router.push("/finance");
     await router.isReady();
-    const wrapper = mount(GLAccountsView, { global: { plugins: [router] } });
+    const wrapper = mount(GLAccountsView, { global: { plugins: [pinia, router] } });
     await flushPromises();
     return wrapper;
   }
@@ -120,7 +123,7 @@ describe("GLAccountsView.vue", () => {
     await router.isReady();
 
     const wrapper = mount(GLAccountsView, {
-      global: { plugins: [router] },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
 

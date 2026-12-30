@@ -198,6 +198,26 @@ class TestInventoryAPI:
         assert detail_resp.data["code"] == "WH-DIR"
         assert len(detail_resp.data["locations"]) == 1
 
+        # List warehouses
+        list_resp = self.client.get(
+            "/api/v1/inventory/warehouses/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert list_resp.status_code == status.HTTP_200_OK
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["count"] >= 1
+
+        # Update warehouse
+        put_resp = self.client.put(
+            f"/api/v1/inventory/warehouses/{wh_id}/",
+            {"name": "Dire Dawa Logistics Hub (Updated)", "address": "New Zone"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert put_resp.status_code == status.HTTP_200_OK
+        assert isinstance(put_resp.data, dict)
+        assert put_resp.data["name"] == "Dire Dawa Logistics Hub (Updated)"
+
     def test_rbac_denial(self) -> None:
         """Member role cannot create items or warehouses."""
         member_client = APIClient()

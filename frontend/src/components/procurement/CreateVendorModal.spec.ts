@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import CreateVendorModal from "./CreateVendorModal.vue";
 import type { Vendor } from "@/types/procurement";
 
@@ -45,6 +46,7 @@ describe("CreateVendorModal", () => {
         show: false,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
     expect((wrapper.find("dialog").element as HTMLDialogElement).open).toBe(false);
   });
@@ -55,6 +57,7 @@ describe("CreateVendorModal", () => {
         show: true,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
     expect((wrapper.find("dialog").element as HTMLDialogElement).open).toBe(true);
     expect(wrapper.text()).toContain("New Vendor");
@@ -86,6 +89,7 @@ describe("CreateVendorModal", () => {
         show: true,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
     const nameInput = wrapper.find("input");
     const submitButton = wrapper.find('button[type="submit"]');
@@ -105,6 +109,7 @@ describe("CreateVendorModal", () => {
         vendor: makeVendor(),
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("Edit Vendor");
@@ -147,6 +152,7 @@ describe("CreateVendorModal", () => {
         show: true,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
     await wrapper.find("input").setValue("Temporary Vendor");
     await wrapper.find("form#create-vendor-form").trigger("submit.prevent");
@@ -170,6 +176,7 @@ describe("CreateVendorModal", () => {
           email: "Enter a valid contact email.",
         },
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("Vendor could not be saved.");
@@ -184,6 +191,7 @@ describe("CreateVendorModal", () => {
         show: true,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
     const closeBtn = wrapper.find("button.modal-close-btn");
     await closeBtn.trigger("click");

@@ -20,8 +20,11 @@ describe("GrantsView.vue", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -80,7 +83,7 @@ describe("GrantsView.vue", () => {
     await router.push("/fundraising/grants");
     await router.isReady();
 
-    const wrapper = mount(GrantsView, { global: { plugins: [router] } });
+    const wrapper = mount(GrantsView, { global: { plugins: [pinia, router] } });
     await flushPromises();
 
     expect(wrapper.text()).toContain("WASH Resilience Grant");

@@ -25,8 +25,11 @@ describe("PurchaseOrderDetailView.vue", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -108,7 +111,7 @@ describe("PurchaseOrderDetailView.vue", () => {
     });
     await router.push("/procurement/orders/po-1");
     await router.isReady();
-    const wrapper = mount(PurchaseOrderDetailView, { global: { plugins: [router] } });
+    const wrapper = mount(PurchaseOrderDetailView, { global: { plugins: [pinia, router] } });
     await flushPromises();
     return { wrapper, router };
   }
@@ -206,7 +209,7 @@ describe("PurchaseOrderDetailView.vue", () => {
     await router.push("/procurement/orders/po-1");
     await router.isReady();
 
-    const wrapper = mount(PurchaseOrderDetailView, { global: { plugins: [router] } });
+    const wrapper = mount(PurchaseOrderDetailView, { global: { plugins: [pinia, router] } });
     await flushPromises();
 
     expect(wrapper.text()).toContain("PO-2026-001");

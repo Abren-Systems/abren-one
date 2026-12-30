@@ -473,3 +473,202 @@ class TestFundraisingCommandsAndQueries:
         by_reference = list_grants(organization_id=self.org_id, search="GR-BETA")
         assert len(by_reference) == 1
         assert by_reference[0].title == "Beta Grant"
+
+    def test_create_grant_guard_branches(self) -> None:
+        from django.apps import apps
+
+        from abren_one.modules.fundraising.domain.exceptions import DonorNotFoundError
+
+        no_org_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=self.user.id,
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(FundraisingError, match="Organization context is required"):
+            create_grant(
+                CreateGrantInput(
+                    context=no_org_ctx,
+                    donor_id=uuid.uuid4(),
+                    title="No Org",
+                    reference_code="NO-ORG",
+                    total_amount=Decimal("100.00"),
+                    start_date=date(2026, 1, 1),
+                    end_date=date(2026, 12, 31),
+                )
+            )
+
+        donor = create_donor(CreateDonorInput(context=self.context, name="Grant Branch Donor"))
+
+        # Unknown donor
+        with pytest.raises(DonorNotFoundError):
+            create_grant(
+                CreateGrantInput(
+                    context=self.context,
+                    donor_id=uuid.uuid4(),
+                    title="Missing Donor",
+                    reference_code="MD-1",
+                    total_amount=Decimal("100.00"),
+                    start_date=date(2026, 1, 1),
+                    end_date=date(2026, 12, 31),
+                )
+            )
+
+        # Duplicate reference code
+        create_grant(
+            CreateGrantInput(
+                context=self.context,
+                donor_id=donor.donor_id,
+                title="First Grant",
+                reference_code="DUP-REF-1",
+                total_amount=Decimal("100.00"),
+                start_date=date(2026, 1, 1),
+                end_date=date(2026, 12, 31),
+            )
+        )
+        with pytest.raises(FundraisingError, match="already exists"):
+            create_grant(
+                CreateGrantInput(
+                    context=self.context,
+                    donor_id=donor.donor_id,
+                    title="Second Grant",
+                    reference_code="DUP-REF-1",
+                    total_amount=Decimal("100.00"),
+                    start_date=date(2026, 1, 1),
+                    end_date=date(2026, 12, 31),
+                )
+            )
+
+        # Nonexistent program
+        with pytest.raises(FundraisingError, match="Program .* not found"):
+            create_grant(
+                CreateGrantInput(
+                    context=self.context,
+                    donor_id=donor.donor_id,
+                    title="Bad Program Grant",
+                    reference_code="BP-1",
+                    total_amount=Decimal("100.00"),
+                    start_date=date(2026, 1, 1),
+                    end_date=date(2026, 12, 31),
+                    program_id=uuid.uuid4(),
+                )
+            )
+
+        # Inactive program
+        prog = create_program(CreateProgramInput(context=self.context, name="Closed Program"))
+        apps.get_model("programs", "Program").objects.filter(id=prog.program_id).update(status="completed")
+        with pytest.raises(FundraisingError, match="inactive program"):
+            create_grant(
+                CreateGrantInput(
+                    context=self.context,
+                    donor_id=donor.donor_id,
+                    title="Inactive Program Grant",
+                    reference_code="IP-1",
+                    total_amount=Decimal("100.00"),
+                    start_date=date(2026, 1, 1),
+                    end_date=date(2026, 12, 31),
+                    program_id=prog.program_id,
+                )
+            )
+
+        # Inactive organization
+        apps.get_model("organizations", "Organization").objects.filter(id=self.org_id).update(status="suspended")
+        with pytest.raises(FundraisingError, match="inactive or suspended organization"):
+            create_grant(
+                CreateGrantInput(
+                    context=self.context,
+                    donor_id=donor.donor_id,
+                    title="Frozen Org Grant",
+                    reference_code="FO-1",
+                    total_amount=Decimal("100.00"),
+                    start_date=date(2026, 1, 1),
+                    end_date=date(2026, 12, 31),
+                )
+            )
+
+    def test_record_donation_guard_branches(self) -> None:
+        from django.apps import apps
+
+        from abren_one.modules.fundraising.domain.exceptions import (
+            DonorNotFoundError,
+            GrantNotFoundError,
+        )
+
+        no_org_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=self.user.id,
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+        with pytest.raises(FundraisingError, match="Organization context is required"):
+            record_donation(RecordDonationInput(context=no_org_ctx, donor_id=uuid.uuid4(), amount=Decimal("50.00")))
+
+        # Unknown donor
+        with pytest.raises(DonorNotFoundError):
+            record_donation(RecordDonationInput(context=self.context, donor_id=uuid.uuid4(), amount=Decimal("50.00")))
+
+        donor = create_donor(CreateDonorInput(context=self.context, name="Donation Branch Donor"))
+
+        # Unknown grant
+        with pytest.raises(GrantNotFoundError):
+            record_donation(
+                RecordDonationInput(
+                    context=self.context,
+                    donor_id=donor.donor_id,
+                    grant_id=uuid.uuid4(),
+                    amount=Decimal("50.00"),
+                )
+            )
+
+        # Inactive/proposed grant
+        grant = create_grant(
+            CreateGrantInput(
+                context=self.context,
+                donor_id=donor.donor_id,
+                title="Proposed Grant",
+                reference_code="PROP-DON-1",
+                total_amount=Decimal("1000.00"),
+                start_date=date(2026, 1, 1),
+                end_date=date(2026, 12, 31),
+            )
+        )
+        with pytest.raises(FundraisingError, match="inactive or closed grant"):
+            record_donation(
+                RecordDonationInput(
+                    context=self.context,
+                    donor_id=donor.donor_id,
+                    grant_id=grant.grant_id,
+                    amount=Decimal("50.00"),
+                )
+            )
+
+        # Nonexistent program
+        with pytest.raises(FundraisingError, match="Program .* not found"):
+            record_donation(
+                RecordDonationInput(
+                    context=self.context,
+                    donor_id=donor.donor_id,
+                    program_id=uuid.uuid4(),
+                    amount=Decimal("50.00"),
+                )
+            )
+
+        # Inactive program
+        prog = create_program(CreateProgramInput(context=self.context, name="Inactive Don Program"))
+        apps.get_model("programs", "Program").objects.filter(id=prog.program_id).update(status="completed")
+        with pytest.raises(FundraisingError, match="inactive program"):
+            record_donation(
+                RecordDonationInput(
+                    context=self.context,
+                    donor_id=donor.donor_id,
+                    program_id=prog.program_id,
+                    amount=Decimal("50.00"),
+                )
+            )
+
+        # Inactive organization
+        apps.get_model("organizations", "Organization").objects.filter(id=self.org_id).update(status="suspended")
+        with pytest.raises(FundraisingError, match="inactive or suspended organization"):
+            record_donation(RecordDonationInput(context=self.context, donor_id=donor.donor_id, amount=Decimal("50.00")))

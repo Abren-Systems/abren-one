@@ -21,8 +21,11 @@ describe("MembersView.vue", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -80,7 +83,7 @@ describe("MembersView.vue", () => {
     await router.push("/organizations/members");
     await router.isReady();
 
-    const wrapper = mount(MembersView, { global: { plugins: [router] } });
+    const wrapper = mount(MembersView, { global: { plugins: [pinia, router] } });
     await flushPromises();
 
     expect(wrapper.text()).toContain("field_staff");

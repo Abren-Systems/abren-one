@@ -20,8 +20,11 @@ describe("VendorsView.vue", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -77,7 +80,7 @@ describe("VendorsView.vue", () => {
     await router.push("/procurement/vendors");
     await router.isReady();
 
-    const wrapper = mount(VendorsView, { global: { plugins: [router] } });
+    const wrapper = mount(VendorsView, { global: { plugins: [pinia, router] } });
     await flushPromises();
 
     expect(wrapper.text()).toContain("Sahel Medical Supply");

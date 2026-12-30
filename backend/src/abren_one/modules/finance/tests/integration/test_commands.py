@@ -850,3 +850,126 @@ class TestFiscalPeriodClose:
         )
         with pytest.raises(PermissionDenied, match="finance:periods:manage"):
             close_fiscal_period(CloseFiscalPeriodInput(context=member_ctx, fiscal_year="2026/27", fiscal_period=5))
+
+    def test_close_and_reopen_guard_branches(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        no_org_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+
+        # Missing org context
+        with pytest.raises(FinanceDomainError, match="Organization context is required"):
+            close_fiscal_period(CloseFiscalPeriodInput(context=no_org_ctx, fiscal_year="2026/27", fiscal_period=5))
+        with pytest.raises(FinanceDomainError, match="Organization context is required"):
+            reopen_fiscal_period(ReopenFiscalPeriodInput(context=no_org_ctx, fiscal_year="2026/27", fiscal_period=5))
+
+        # Invalid fiscal period / label
+        with pytest.raises(FinanceDomainError):
+            close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=13))
+        with pytest.raises(FinanceDomainError):
+            reopen_fiscal_period(ReopenFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=13))
+
+        # Inactive organization
+        apps.get_model("organizations", "Organization").objects.filter(id=org_id).update(status="suspended")
+        with pytest.raises(FinanceDomainError, match="inactive or suspended"):
+            close_fiscal_period(CloseFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
+        with pytest.raises(FinanceDomainError, match="inactive or suspended"):
+            reopen_fiscal_period(ReopenFiscalPeriodInput(context=ctx, fiscal_year="2026/27", fiscal_period=5))
+
+
+@pytest.mark.django_db
+class TestJournalEntryGuardBranches:
+    """Covers negative/error guard branches in create/post/reverse journal entry commands."""
+
+    def test_create_post_reverse_guard_branches(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        from abren_one.modules.finance.domain.exceptions import JournalEntryNotFoundError
+
+        org_id, ctx = org_context
+        no_org_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+
+        # Missing org context across create/post/reverse
+        with pytest.raises(FinanceDomainError, match="Organization context is required"):
+            create_journal_entry(CreateJournalEntryInput(context=no_org_ctx, entry_date=date(2026, 11, 22), memo="x"))
+        with pytest.raises(FinanceDomainError, match="Organization context is required"):
+            post_journal_entry(PostJournalEntryInput(context=no_org_ctx, journal_entry_id=uuid.uuid4()))
+        with pytest.raises(FinanceDomainError, match="Organization context is required"):
+            reverse_journal_entry(
+                ReverseJournalEntryInput(context=no_org_ctx, journal_entry_id=uuid.uuid4(), reason="x")
+            )
+
+        # Blank reason on reverse
+        with pytest.raises(FinanceDomainError, match="A reason is required"):
+            reverse_journal_entry(ReverseJournalEntryInput(context=ctx, journal_entry_id=uuid.uuid4(), reason="   "))
+
+        # Not found on post/reverse
+        with pytest.raises(JournalEntryNotFoundError):
+            post_journal_entry(PostJournalEntryInput(context=ctx, journal_entry_id=uuid.uuid4()))
+        with pytest.raises(JournalEntryNotFoundError):
+            reverse_journal_entry(
+                ReverseJournalEntryInput(context=ctx, journal_entry_id=uuid.uuid4(), reason="missing")
+            )
+
+        # Missing GL account on create
+        with pytest.raises(GLAccountNotFoundError):
+            create_journal_entry(
+                CreateJournalEntryInput(
+                    context=ctx,
+                    entry_date=date(2026, 11, 22),
+                    memo="Missing account",
+                    lines=[
+                        JournalLineInput(account_id=uuid.uuid4(), debit=Decimal("10.00")),
+                        JournalLineInput(account_id=uuid.uuid4(), credit=Decimal("10.00")),
+                    ],
+                )
+            )
+
+        # Explicit entry_number and duplicate entry_number
+        cash = create_gl_account(CreateGLAccountInput(context=ctx, code="1010", name="Cash"))
+        rev = create_gl_account(CreateGLAccountInput(context=ctx, code="4010", name="Rev", account_type="revenue"))
+        lines = [
+            JournalLineInput(account_id=cash.account_id, debit=Decimal("25.00")),
+            JournalLineInput(account_id=rev.account_id, credit=Decimal("25.00")),
+        ]
+        created = create_journal_entry(
+            CreateJournalEntryInput(
+                context=ctx,
+                entry_date=date(2026, 11, 22),
+                memo="Custom num",
+                entry_number="JE-CUSTOM-1",
+                lines=lines,
+            )
+        )
+        assert created.entry_number == "JE-CUSTOM-1"
+        with pytest.raises(FinanceDomainError, match="already exists"):
+            create_journal_entry(
+                CreateJournalEntryInput(
+                    context=ctx,
+                    entry_date=date(2026, 11, 22),
+                    memo="Dup num",
+                    entry_number="JE-CUSTOM-1",
+                    lines=lines,
+                )
+            )
+
+        # Inactive organization across create/post/reverse
+        apps.get_model("organizations", "Organization").objects.filter(id=org_id).update(status="suspended")
+        with pytest.raises(FinanceDomainError, match="inactive or suspended"):
+            create_journal_entry(
+                CreateJournalEntryInput(context=ctx, entry_date=date(2026, 11, 22), memo="x", lines=lines)
+            )
+        with pytest.raises(FinanceDomainError, match="inactive or suspended"):
+            post_journal_entry(PostJournalEntryInput(context=ctx, journal_entry_id=created.journal_entry_id))
+        with pytest.raises(FinanceDomainError, match="inactive or suspended"):
+            reverse_journal_entry(
+                ReverseJournalEntryInput(context=ctx, journal_entry_id=created.journal_entry_id, reason="frozen")
+            )

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import CreateJournalEntryModal from "./modals/CreateJournalEntryModal.vue";
 import type { GLAccount } from "@/types/finance";
 
@@ -42,6 +43,7 @@ describe("CreateJournalEntryModal", () => {
         open: true,
         accounts: mockAccounts,
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("Record Journal Entry");
@@ -55,6 +57,7 @@ describe("CreateJournalEntryModal", () => {
         open: true,
         accounts: mockAccounts,
       },
+      global: { plugins: [createPinia()] },
     });
 
     const addBtn = wrapper.find(".legs-header button");
@@ -72,6 +75,7 @@ describe("CreateJournalEntryModal", () => {
         open: true,
         accounts: mockAccounts,
       },
+      global: { plugins: [createPinia()] },
     });
 
     await wrapper.find("#je-memo").setValue("Field Aid Purchase");
@@ -110,6 +114,7 @@ describe("CreateJournalEntryModal", () => {
         open: true,
         accounts: mockAccounts,
       },
+      global: { plugins: [createPinia()] },
     });
 
     const cancelBtn = wrapper.find(".modal-actions button.btn-secondary");

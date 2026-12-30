@@ -341,3 +341,33 @@ class TestOrganizationsAPI:
         assert resp_status.data["count"] == 1
         assert len(resp_status.data["results"]) == 1
         assert resp_status.data["results"][0]["username"] == "api_user"
+
+    def test_owner_can_suspend_activate_and_revoke_membership(self) -> None:
+        org = Organization.objects.create(name="Lifecycle Org", slug="lifecycle-org")
+        Membership.objects.create(organization=org, user=self.user, role="owner", status="active")
+        member_user = User.objects.create_user(username="lifecycle_member", password="secretpassword")
+        membership = Membership.objects.create(organization=org, user=member_user, role="staff", status="active")
+
+        suspend_resp = self.client.post(
+            f"/api/v1/organizations/members/{membership.id}/suspend/",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert suspend_resp.status_code == status.HTTP_200_OK
+        assert isinstance(suspend_resp.data, dict)
+        assert suspend_resp.data["status"] == "suspended"
+
+        activate_resp = self.client.post(
+            f"/api/v1/organizations/members/{membership.id}/activate/",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert activate_resp.status_code == status.HTTP_200_OK
+        assert isinstance(activate_resp.data, dict)
+        assert activate_resp.data["status"] == "active"
+
+        revoke_resp = self.client.post(
+            f"/api/v1/organizations/members/{membership.id}/revoke/",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert revoke_resp.status_code == status.HTTP_200_OK
+        assert isinstance(revoke_resp.data, dict)
+        assert revoke_resp.data["status"] == "revoked"

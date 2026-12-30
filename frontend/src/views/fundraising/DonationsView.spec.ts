@@ -20,8 +20,11 @@ describe("DonationsView.vue", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -80,7 +83,7 @@ describe("DonationsView.vue", () => {
     await router.push("/fundraising/donations");
     await router.isReady();
 
-    const wrapper = mount(DonationsView, { global: { plugins: [router] } });
+    const wrapper = mount(DonationsView, { global: { plugins: [pinia, router] } });
     await flushPromises();
 
     expect(wrapper.text()).toContain("Global Relief Partner");

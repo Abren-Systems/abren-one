@@ -2014,3 +2014,345 @@ class TestRecordGoodsReceiptBranches:
                     items=[RecordReceiptItemInput(po_item_id=item_a.id, quantity_received=Decimal("1"))],
                 )
             )
+
+
+@pytest.mark.django_db
+class TestProcurementCommandGuardBranches:
+    """Covers remaining negative/error guard branches in vendor, PO, and GRN inspection commands."""
+
+    def _no_org_ctx(self) -> ExecutionContext:
+        return ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+
+    def _no_actor_ctx(self, org_id: uuid.UUID) -> ExecutionContext:
+        return ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=None,
+            organization_id=org_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+
+    def _second_org_ctx(self) -> ExecutionContext:
+        init_ctx = ExecutionContext(
+            actor_type=ActorType.SYSTEM,
+            actor_id=None,
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+        )
+        other_org = create_organization(
+            CreateOrganizationInput(
+                context=init_ctx,
+                name=f"Other Proc Org {uuid.uuid4().hex[:6]}",
+                slug=f"other-proc-{uuid.uuid4().hex[:6]}",
+            )
+        )
+        return ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=other_org.organization_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+
+    def test_create_vendor_guard_branches(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            create_vendor(CreateVendorInput(context=self._no_org_ctx(), name="V"))
+        with pytest.raises(ProcurementError, match="Vendor name cannot be empty"):
+            create_vendor(CreateVendorInput(context=ctx, name="   "))
+        with pytest.raises(ProcurementError, match="Invalid vendor type"):
+            create_vendor(CreateVendorInput(context=ctx, name="Bad Type", vendor_type="aliens"))
+
+        apps.get_model("organizations", "Organization").objects.filter(id=org_id).update(status="suspended")
+        with pytest.raises(ProcurementError, match="inactive organization"):
+            create_vendor(CreateVendorInput(context=ctx, name="Frozen Org Vendor"))
+
+    def test_create_purchase_order_guard_branches(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        other_ctx = self._second_org_ctx()
+
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            create_purchase_order(CreatePurchaseOrderInput(context=self._no_org_ctx(), vendor_id=uuid.uuid4()))
+
+        with pytest.raises(VendorNotFoundError):
+            create_purchase_order(CreatePurchaseOrderInput(context=ctx, vendor_id=uuid.uuid4()))
+
+        other_vendor = create_vendor(CreateVendorInput(context=other_ctx, name="Other Org Vendor"))
+        with pytest.raises(OrganizationMismatchError):
+            create_purchase_order(CreatePurchaseOrderInput(context=ctx, vendor_id=other_vendor.vendor_id))
+
+        vendor = create_vendor(CreateVendorInput(context=ctx, name="PO Guard Vendor"))
+
+        # Unknown requisition
+        with pytest.raises(RequisitionNotFoundError):
+            create_purchase_order(
+                CreatePurchaseOrderInput(context=ctx, vendor_id=vendor.vendor_id, requisition_id=uuid.uuid4())
+            )
+
+        # Foreign org requisition
+        other_req = create_purchase_requisition(
+            CreatePurchaseRequisitionInput(
+                context=other_ctx,
+                title="Other Req",
+                items=[
+                    CreateRequisitionItemInput(
+                        description="X", quantity=Decimal("2"), estimated_unit_price=Decimal("5")
+                    )
+                ],
+            )
+        )
+        with pytest.raises(OrganizationMismatchError):
+            create_purchase_order(
+                CreatePurchaseOrderInput(
+                    context=ctx, vendor_id=vendor.vendor_id, requisition_id=other_req.requisition_id
+                )
+            )
+
+        # Draft (unapproved) requisition
+        draft_req = create_purchase_requisition(
+            CreatePurchaseRequisitionInput(
+                context=ctx,
+                title="Draft Req",
+                items=[
+                    CreateRequisitionItemInput(
+                        description="Item", quantity=Decimal("2"), estimated_unit_price=Decimal("5")
+                    )
+                ],
+            )
+        )
+        with pytest.raises(ProcurementError, match="approved requisition"):
+            create_purchase_order(
+                CreatePurchaseOrderInput(
+                    context=ctx, vendor_id=vendor.vendor_id, requisition_id=draft_req.requisition_id
+                )
+            )
+
+        # Item validation errors
+        with pytest.raises(ProcurementError, match="description cannot be empty"):
+            create_purchase_order(
+                CreatePurchaseOrderInput(
+                    context=ctx,
+                    vendor_id=vendor.vendor_id,
+                    items=[CreatePurchaseOrderItemInput(description="   ", quantity=Decimal("1"))],
+                )
+            )
+        with pytest.raises(ProcurementError, match="quantity must be greater than zero"):
+            create_purchase_order(
+                CreatePurchaseOrderInput(
+                    context=ctx,
+                    vendor_id=vendor.vendor_id,
+                    items=[CreatePurchaseOrderItemInput(description="Item", quantity=Decimal("0"))],
+                )
+            )
+        with pytest.raises(ProcurementError, match="unit price cannot be negative"):
+            create_purchase_order(
+                CreatePurchaseOrderInput(
+                    context=ctx,
+                    vendor_id=vendor.vendor_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Item",
+                            quantity=Decimal("1"),
+                            unit_price=Decimal("-1.00"),
+                        )
+                    ],
+                )
+            )
+
+        # Allocation validation errors (unknown, foreign org, wrong requisition)
+        other_req_item = RequisitionItem.objects.get(requisition_id=other_req.requisition_id)
+        with pytest.raises(ProcurementError, match="Requisition item not found"):
+            create_purchase_order(
+                CreatePurchaseOrderInput(
+                    context=ctx,
+                    vendor_id=vendor.vendor_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Item",
+                            quantity=Decimal("1"),
+                            allocations=[
+                                CreateAllocationInput(requisition_item_id=uuid.uuid4(), allocated_quantity=Decimal("1"))
+                            ],
+                        )
+                    ],
+                )
+            )
+        with pytest.raises(OrganizationMismatchError):
+            create_purchase_order(
+                CreatePurchaseOrderInput(
+                    context=ctx,
+                    vendor_id=vendor.vendor_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Item",
+                            quantity=Decimal("1"),
+                            allocations=[
+                                CreateAllocationInput(
+                                    requisition_item_id=other_req_item.id,
+                                    allocated_quantity=Decimal("1"),
+                                )
+                            ],
+                        )
+                    ],
+                )
+            )
+
+        # Approved req A, allocating req B's item
+        approver_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=org_id,
+            correlation_id=uuid.uuid4(),
+            actor_role="owner",
+        )
+        req_a = create_purchase_requisition(
+            CreatePurchaseRequisitionInput(
+                context=ctx,
+                title="Approved Req A",
+                items=[
+                    CreateRequisitionItemInput(
+                        description="A", quantity=Decimal("5"), estimated_unit_price=Decimal("1")
+                    )
+                ],
+            )
+        )
+        submit_purchase_requisition(SubmitPurchaseRequisitionInput(context=ctx, requisition_id=req_a.requisition_id))
+        approve_purchase_requisition(
+            ApprovePurchaseRequisitionInput(context=approver_ctx, requisition_id=req_a.requisition_id)
+        )
+        draft_req_item = RequisitionItem.objects.get(requisition_id=draft_req.requisition_id)
+        with pytest.raises(ProcurementError, match="does not belong to the selected requisition"):
+            create_purchase_order(
+                CreatePurchaseOrderInput(
+                    context=ctx,
+                    vendor_id=vendor.vendor_id,
+                    requisition_id=req_a.requisition_id,
+                    items=[
+                        CreatePurchaseOrderItemInput(
+                            description="Item",
+                            quantity=Decimal("1"),
+                            allocations=[
+                                CreateAllocationInput(
+                                    requisition_item_id=draft_req_item.id,
+                                    allocated_quantity=Decimal("1"),
+                                )
+                            ],
+                        )
+                    ],
+                )
+            )
+
+        # Inactive organization
+        apps.get_model("organizations", "Organization").objects.filter(id=org_id).update(status="suspended")
+        with pytest.raises(ProcurementError, match="inactive organization"):
+            create_purchase_order(CreatePurchaseOrderInput(context=ctx, vendor_id=vendor.vendor_id))
+
+    def test_issue_cancel_and_inspect_guard_branches(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            issue_purchase_order(IssuePurchaseOrderInput(context=self._no_org_ctx(), order_id=uuid.uuid4()))
+        with pytest.raises(ProcurementError, match="Actor ID is required"):
+            issue_purchase_order(IssuePurchaseOrderInput(context=self._no_actor_ctx(org_id), order_id=uuid.uuid4()))
+        with pytest.raises(PurchaseOrderNotFoundError):
+            issue_purchase_order(IssuePurchaseOrderInput(context=ctx, order_id=uuid.uuid4()))
+
+        vendor = create_vendor(CreateVendorInput(context=ctx, name="Empty PO Vendor"))
+        empty_po = create_purchase_order(CreatePurchaseOrderInput(context=ctx, vendor_id=vendor.vendor_id, items=[]))
+        with pytest.raises(ProcurementError, match="no items"):
+            issue_purchase_order(IssuePurchaseOrderInput(context=ctx, order_id=empty_po.order_id))
+
+        # Cancel guards
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            cancel_purchase_order(
+                CancelPurchaseOrderInput(context=self._no_org_ctx(), order_id=uuid.uuid4(), cancellation_reason="x")
+            )
+        with pytest.raises(ProcurementError, match="Actor ID is required"):
+            cancel_purchase_order(
+                CancelPurchaseOrderInput(
+                    context=self._no_actor_ctx(org_id),
+                    order_id=uuid.uuid4(),
+                    cancellation_reason="x",
+                )
+            )
+        with pytest.raises(ProcurementError, match="Cancellation reason cannot be empty"):
+            cancel_purchase_order(
+                CancelPurchaseOrderInput(context=ctx, order_id=uuid.uuid4(), cancellation_reason="   ")
+            )
+        with pytest.raises(PurchaseOrderNotFoundError):
+            cancel_purchase_order(
+                CancelPurchaseOrderInput(context=ctx, order_id=uuid.uuid4(), cancellation_reason="missing")
+            )
+
+        # Inspect GRN guards
+        with pytest.raises(ProcurementError, match="Organization context is required"):
+            inspect_goods_receipt(
+                InspectGoodsReceiptInput(context=self._no_org_ctx(), receipt_id=uuid.uuid4(), inspections=[])
+            )
+        with pytest.raises(GoodsReceiptNotFoundError):
+            inspect_goods_receipt(InspectGoodsReceiptInput(context=ctx, receipt_id=uuid.uuid4(), inspections=[]))
+
+        po = create_purchase_order(
+            CreatePurchaseOrderInput(
+                context=ctx,
+                vendor_id=vendor.vendor_id,
+                items=[CreatePurchaseOrderItemInput(description="Box", quantity=Decimal("5"), unit_price=Decimal("2"))],
+            )
+        )
+        issue_purchase_order(IssuePurchaseOrderInput(context=ctx, order_id=po.order_id))
+        po_item = PurchaseOrder.objects.get(id=po.order_id).items.first()
+        assert po_item is not None
+        grn1 = record_goods_receipt(
+            RecordGoodsReceiptInput(
+                context=ctx,
+                purchase_order_id=po.order_id,
+                received_date=date.today(),
+                items=[RecordReceiptItemInput(po_item_id=po_item.id, quantity_received=Decimal("2"))],
+            )
+        )
+        grn2 = record_goods_receipt(
+            RecordGoodsReceiptInput(
+                context=ctx,
+                purchase_order_id=po.order_id,
+                received_date=date.today(),
+                items=[RecordReceiptItemInput(po_item_id=po_item.id, quantity_received=Decimal("2"))],
+            )
+        )
+        grn2_item = GoodsReceiptNote.objects.get(id=grn2.receipt_id).items.first()
+        assert grn2_item is not None
+
+        with pytest.raises(ProcurementError, match="At least one inspection item"):
+            inspect_goods_receipt(InspectGoodsReceiptInput(context=ctx, receipt_id=grn1.receipt_id, inspections=[]))
+        with pytest.raises(ProcurementError, match="Goods receipt item not found"):
+            inspect_goods_receipt(
+                InspectGoodsReceiptInput(
+                    context=ctx,
+                    receipt_id=grn1.receipt_id,
+                    inspections=[
+                        InspectReceiptItemInput(
+                            grn_item_id=uuid.uuid4(),
+                            quantity_accepted=Decimal("1"),
+                            quantity_rejected=Decimal("0"),
+                        )
+                    ],
+                )
+            )
+        with pytest.raises(OrganizationMismatchError):
+            inspect_goods_receipt(
+                InspectGoodsReceiptInput(
+                    context=ctx,
+                    receipt_id=grn1.receipt_id,
+                    inspections=[
+                        InspectReceiptItemInput(
+                            grn_item_id=grn2_item.id,
+                            quantity_accepted=Decimal("2"),
+                            quantity_rejected=Decimal("0"),
+                        )
+                    ],
+                )
+            )

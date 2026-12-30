@@ -12,8 +12,11 @@ import { financeApi } from "@/api/modules/finance";
 import type { JournalEntry } from "@/types/finance";
 
 describe("JournalEntriesView.vue", () => {
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -99,7 +102,7 @@ describe("JournalEntriesView.vue", () => {
     });
     await router.push("/finance/journal");
     await router.isReady();
-    const wrapper = mount(JournalEntriesView, { global: { plugins: [router] } });
+    const wrapper = mount(JournalEntriesView, { global: { plugins: [pinia, router] } });
     await flushPromises();
     return wrapper;
   }
@@ -163,7 +166,7 @@ describe("JournalEntriesView.vue", () => {
     await router.push("/finance/journal");
     await router.isReady();
 
-    const wrapper = mount(JournalEntriesView, { global: { plugins: [router] } });
+    const wrapper = mount(JournalEntriesView, { global: { plugins: [pinia, router] } });
     await flushPromises();
 
     expect(wrapper.text()).toContain("JE-2026-001");
