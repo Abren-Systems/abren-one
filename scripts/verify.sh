@@ -154,16 +154,16 @@ run_stack() {
 
   echo "==> 4. Frontend SPA root probe"
   local root_headers health_headers
-  root_headers="$(curl -fail -sS -I "http://localhost:${PREFLIGHT_PORT}/")"
+  root_headers="$(curl --fail -sS -I "http://localhost:${PREFLIGHT_PORT}/")"
   echo "$root_headers" | grep -q "200 OK"
   echo "$root_headers" | grep -qi "Cache-Control: no-cache, no-store, must-revalidate"
   echo "$root_headers" | grep -qi "X-Frame-Options: SAMEORIGIN"
   echo "==> 5. Liveness probe (/health/)"
-  health_headers="$(curl -fail -sS -D - "http://localhost:${PREFLIGHT_PORT}/health/")"
+  health_headers="$(curl --fail -sS -i "http://localhost:${PREFLIGHT_PORT}/health/")"
   echo "$health_headers" | grep -q '"status": "ok"'
   [[ "$(echo "$health_headers" | grep -ci "^X-Frame-Options:")" -eq 1 ]]
   echo "==> 6. Readiness probe (/ready/)"
-  curl -fail -sS "http://localhost:${PREFLIGHT_PORT}/ready/" | grep -q '"status": "ready"'
+  curl --fail -sS "http://localhost:${PREFLIGHT_PORT}/ready/" | grep -q '"status": "ready"'
   echo "=============================================================================="
   echo " Stack pre-flight passed (http://localhost:${PREFLIGHT_PORT})."
   echo "=============================================================================="

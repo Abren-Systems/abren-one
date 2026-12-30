@@ -116,14 +116,14 @@ On the production orchestrator (Docker Compose, ECS, Kubernetes, or Nomad):
    Start the new backend containers and wait for the `/ready/` probe to return 200 OK:
    ```bash
    docker compose up -d --no-deps backend
-   curl -fail http://localhost:8000/ready/
+   curl --fail http://localhost:8000/ready/
    ```
 
 4. **Deploy New Frontend Replicas:**
    Start the new Nginx/frontend containers:
    ```bash
    docker compose up -d --no-deps frontend
-   curl -fail http://localhost:8080/
+   curl --fail http://localhost:8080/
    ```
 
 ---
