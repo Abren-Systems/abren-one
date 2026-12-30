@@ -17,6 +17,7 @@ Abren One employs a decoupled containerized deployment pattern:
 ┌───────────────────────────────────────────────────────────────────────────────────────────┐
 │ Frontend Container (abren-one-frontend)                                                   │
 │ - Base: nginx:1.27-alpine                                                                 │
+│ - Security: Non-root execution user (nginx, port 8080)                                    │
 │ - Serves: Pre-compiled Vue 3 SPA + Vite hashed bundles (/assets/ with 1-yr cache)         │
 │ - Reverse Proxies: /api/, /admin/, /health/, /ready/, /static/ to backend                 │
 │ - Security Headers: X-Frame-Options, X-Content-Type-Options, Referrer-Policy              │

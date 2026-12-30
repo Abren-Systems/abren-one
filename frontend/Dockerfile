@@ -41,11 +41,17 @@ COPY nginx.conf /etc/nginx/nginx.conf
 # Copy compiled frontend assets from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-EXPOSE 80
+# Ensure non-root nginx user can write cache/logs while keeping static HTML read-only
+RUN chown -R nginx:nginx /var/cache/nginx /var/log/nginx && \
+    chmod -R a+rX /usr/share/nginx/html
+
+USER nginx
+
+EXPOSE 8080
 
 # Probe 127.0.0.1, not localhost: busybox wget resolves localhost to ::1 while
 # nginx listens on IPv4 only, which fails the check with "Connection refused".
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget -q --spider http://127.0.0.1:80/ || exit 1
+    CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

@@ -1,5 +1,45 @@
 import { inject, ref, watch, type Ref } from "vue";
-import { routeLocationKey, routerKey } from "vue-router";
+import { routeLocationKey, routerKey, type LocationQuery, type Router } from "vue-router";
+
+const pendingQueryUpdates = new WeakMap<
+  Router,
+  { patch: Record<string, string | undefined>; scheduled: boolean }
+>();
+
+function scheduleQueryPatch(
+  router: Router,
+  getQuery: () => LocationQuery,
+  key: string,
+  value: string | undefined
+): void {
+  let state = pendingQueryUpdates.get(router);
+  if (!state) {
+    state = { patch: {}, scheduled: false };
+    pendingQueryUpdates.set(router, state);
+  }
+  state.patch[key] = value;
+
+  if (state.scheduled) return;
+  state.scheduled = true;
+
+  queueMicrotask(() => {
+    const entry = pendingQueryUpdates.get(router);
+    if (!entry) return;
+    const patch = entry.patch;
+    entry.patch = {};
+    entry.scheduled = false;
+
+    const nextQuery: Record<string, unknown> = { ...getQuery() };
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === undefined) {
+        delete nextQuery[k];
+      } else {
+        nextQuery[k] = v;
+      }
+    }
+    router.replace({ query: nextQuery as LocationQuery }).catch(() => {});
+  });
+}
 
 /**
  * Syncs a string filter ref bidirectionally with a Vue Router URL query parameter.
@@ -20,14 +60,7 @@ export function useUrlQueryParam(key: string, defaultValue = ""): Ref<string> {
     const currentRaw = route.query[key];
     const current = typeof currentRaw === "string" ? currentRaw : defaultValue;
     if (val === current) return;
-
-    const nextQuery = { ...route.query };
-    if (!val || val === defaultValue) {
-      delete nextQuery[key];
-    } else {
-      nextQuery[key] = val;
-    }
-    router.replace({ query: nextQuery }).catch(() => {});
+    scheduleQueryPatch(router, () => route.query, key, !val || val === defaultValue ? undefined : val);
   });
 
   watch(
@@ -60,14 +93,7 @@ export function useUrlQueryFlag(key: string, defaultValue = false): Ref<boolean>
   watch(state, (val) => {
     const current = route.query[key] === "1";
     if (val === current) return;
-
-    const nextQuery = { ...route.query };
-    if (!val) {
-      delete nextQuery[key];
-    } else {
-      nextQuery[key] = "1";
-    }
-    router.replace({ query: nextQuery }).catch(() => {});
+    scheduleQueryPatch(router, () => route.query, key, val ? "1" : undefined);
   });
 
   watch(

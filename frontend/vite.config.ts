@@ -79,10 +79,10 @@ export default defineConfig({
       reporter: ["text-summary", "lcov"],
       // Ratchet: fails if coverage drops below the floor. Raise as tests are added.
       thresholds: {
-        statements: 75,
-        branches: 79,
-        functions: 57,
-        lines: 76,
+        statements: 77,
+        branches: 80,
+        functions: 59,
+        lines: 78,
       },
     },
   },

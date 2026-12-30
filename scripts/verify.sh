@@ -86,8 +86,11 @@ run_full() {
   (cd frontend && PLAYWRIGHT_PORT="${PLAYWRIGHT_PORT:-15174}" pnpm run test:e2e)
   echo "==> 15. Live-backend E2E smoke tests"
   ./scripts/run_live_e2e.sh
+  echo "==> 16. Dependency vulnerability audits"
+  uv --preview-features audit-command audit --frozen
+  (cd frontend && pnpm audit --prod --audit-level=moderate && pnpm audit --audit-level=high)
   echo "=============================================================================="
-  echo " All 15 gates passed successfully!"
+  echo " All 16 gates passed successfully!"
   echo "=============================================================================="
 }
 
@@ -150,9 +153,15 @@ run_stack() {
   fi
 
   echo "==> 4. Frontend SPA root probe"
-  curl -fail -sS -I "http://localhost:${PREFLIGHT_PORT}/" | grep -q "200 OK"
+  local root_headers health_headers
+  root_headers="$(curl -fail -sS -I "http://localhost:${PREFLIGHT_PORT}/")"
+  echo "$root_headers" | grep -q "200 OK"
+  echo "$root_headers" | grep -qi "Cache-Control: no-cache, no-store, must-revalidate"
+  echo "$root_headers" | grep -qi "X-Frame-Options: SAMEORIGIN"
   echo "==> 5. Liveness probe (/health/)"
-  curl -fail -sS "http://localhost:${PREFLIGHT_PORT}/health/" | grep -q '"status": "ok"'
+  health_headers="$(curl -fail -sS -D - "http://localhost:${PREFLIGHT_PORT}/health/")"
+  echo "$health_headers" | grep -q '"status": "ok"'
+  [[ "$(echo "$health_headers" | grep -ci "^X-Frame-Options:")" -eq 1 ]]
   echo "==> 6. Readiness probe (/ready/)"
   curl -fail -sS "http://localhost:${PREFLIGHT_PORT}/ready/" | grep -q '"status": "ready"'
   echo "=============================================================================="

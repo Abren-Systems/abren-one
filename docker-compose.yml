@@ -79,10 +79,10 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${PORT:-8080}:80"
+      - "${PORT:-8080}:8080"
     healthcheck:
       # Probe 127.0.0.1, not localhost: busybox wget prefers ::1 but nginx binds IPv4 only.
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
       interval: 15s
       timeout: 3s
       retries: 3
