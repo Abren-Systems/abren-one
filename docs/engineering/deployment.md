@@ -183,3 +183,7 @@ Before activating production traffic, ensure the following environment variables
 | `CSRF_COOKIE_SECURE`   | `True` | Restricts CSRF cookie transmission to HTTPS |
 | `DATABASE_HOST` | `db` or managed RDS/Cloud SQL | PostgreSQL 19+ endpoint |
 | `DATABASE_PASSWORD` | *(Secure DB password)* | Credentials for PostgreSQL user |
+| `DATABASE_CONNECT_TIMEOUT` | `10` | Seconds before PostgreSQL connection attempts time out |
+| `DJANGO_LOG_LEVEL` | `INFO` | Structured console log verbosity (`INFO`, `WARNING`, `ERROR`) |
+
+> **Fail-closed startup checks:** When `SECURE_SSL_REDIRECT=True` (production HTTPS mode), `config.settings.production` rejects placeholder or short (<32-character) `DJANGO_SECRET_KEY` values and known default `DATABASE_PASSWORD` strings. OpenAPI endpoints (`/api/schema/`, `/api/docs/`, `/api/redoc/`) also require an authenticated session under `config.settings.production`.

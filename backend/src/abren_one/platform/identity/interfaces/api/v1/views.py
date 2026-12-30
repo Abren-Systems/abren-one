@@ -105,6 +105,7 @@ class ChangePasswordView(APIView):
     """Update the authenticated user's password while preserving the active session."""
 
     permission_classes = [IsAuthenticated]
+    throttle_scope = "auth"
 
     @extend_schema(
         request=ChangePasswordRequestSerializer,
