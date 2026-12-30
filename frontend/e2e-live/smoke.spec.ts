@@ -596,6 +596,15 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await expect(page.locator("tbody")).toContainText("5010");
     await expect(page.locator("tbody")).toContainText("1010");
 
+    // Filter Trial Balance by period & currency, then reset
+    const periodSelect = page.locator("select[aria-label='Filter trial balance by fiscal period']");
+    const firstPeriodValue = await periodSelect.locator("option").nth(1).getAttribute("value");
+    if (!firstPeriodValue) throw new Error("Expected at least one fiscal period option");
+    await periodSelect.selectOption(firstPeriodValue);
+    await page.locator("select[aria-label='Filter trial balance by currency']").selectOption("USD");
+    await expect(page.locator("main")).toContainText("Balanced");
+    await page.locator("button:has-text('Reset')").click();
+
     // Reverse the posted entry from detail view and re-verify balanced Trial Balance
     await page.goto(entryUrl);
     await page.locator("button:has-text('Reverse Entry')").click();
@@ -607,6 +616,24 @@ test.describe("Live Backend E2E Smoke Suite", () => {
 
     await page.goto("/finance/trial-balance");
     await expect(page.locator("main")).toContainText("Balanced");
+
+    // Manage fiscal periods: close Period 1, verify Closed state, then reopen cleanly
+    await page.goto("/finance/fiscal-periods");
+    await expect(page.locator(".page-title")).toHaveText("Fiscal Periods");
+    const period1Row = page.locator("tbody tr", { hasText: "Period 1" }).first();
+    await expect(period1Row).toContainText("Open");
+    await period1Row.locator("button:has-text('Close Period')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("button:has-text('Confirm Close')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(period1Row).toContainText("Closed");
+    await expect(period1Row.locator("button:has-text('Reopen Period')")).toBeVisible();
+
+    await period1Row.locator("button:has-text('Reopen Period')").click();
+    modal = page.locator("dialog[open]");
+    await modal.locator("button:has-text('Confirm Reopen')").click();
+    await expect(modal).not.toBeVisible();
+    await expect(period1Row).toContainText("Open");
   });
 
   test("records direct stock movements across warehouses and verifies balances", async ({

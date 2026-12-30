@@ -85,6 +85,7 @@ describe("usePermissions", () => {
     expect(can("procurement:approve_requisition")).toBe(true);
     expect(can("finance:create_journal_entry")).toBe(true);
     expect(can("finance:post_entry")).toBe(true);
+    expect(can("finance:manage_periods")).toBe(true);
     expect(can("inventory:stock_movement")).toBe(true);
     expect(can("inventory:adjust_stock")).toBe(true);
   });
@@ -99,6 +100,7 @@ describe("usePermissions", () => {
     expect(can("finance:create_account")).toBe(true);
     expect(can("finance:post_entry")).toBe(true);
     expect(can("finance:reverse_entry")).toBe(true);
+    expect(can("finance:manage_periods")).toBe(true);
     expect(can("inventory:adjust_stock")).toBe(true);
   });
 
@@ -112,6 +114,7 @@ describe("usePermissions", () => {
     expect(can("finance:create_journal_entry")).toBe(true);
     expect(can("finance:post_entry")).toBe(false);
     expect(can("finance:create_account")).toBe(false);
+    expect(can("finance:manage_periods")).toBe(false);
     expect(can("fundraising:create_grant")).toBe(true);
     expect(can("beneficiaries:register")).toBe(true);
     expect(can("inventory:create_category")).toBe(true);
@@ -129,6 +132,7 @@ describe("usePermissions", () => {
     expect(can("beneficiaries:register")).toBe(false);
     expect(can("fundraising:create_donor")).toBe(false);
     expect(can("finance:create_journal_entry")).toBe(false);
+    expect(can("finance:manage_periods")).toBe(false);
     expect(can("procurement:create_requisition")).toBe(false);
     expect(can("inventory:stock_movement")).toBe(false);
   });

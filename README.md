@@ -10,8 +10,8 @@
 | Django | 6.1.4 |
 | Django REST Framework | 3.18.3 |
 | PostgreSQL | 19+ |
-| Vue 3 + TypeScript | (frontend) |
-| uv | Package management |
+| Vue 3 + TypeScript | Vue 3.5 / TS 6.0 / Vite 8 (frontend) |
+| uv & pnpm | Package management |
 
 ## Quick Start
 
@@ -21,9 +21,11 @@ git clone <repo-url> && cd abren-one
 make setup
 
 # Local gates — the same verbs CI uses
-make check    # fast: ruff + ty
-make verify   # full CI parity (15 gates)
-make stack    # pre-flight the release stack with Docker and probe it
+make dev          # start local PostgreSQL 19 container
+make check        # fast: ruff + ty
+make test-postgres # PostgreSQL lane (row locking + DB triggers)
+make verify       # full CI parity (15 gates)
+make stack        # pre-flight the release stack with Docker and probe it
 
 # Or run individual checks
 uv run python backend/manage.py check --settings=config.settings.local
@@ -32,6 +34,7 @@ uv run lint-imports
 uv run ruff check .
 uv run ruff format .
 uv run ty check
+(cd frontend && pnpm run lint && pnpm test && pnpm run build)
 ```
 
 ## Architecture

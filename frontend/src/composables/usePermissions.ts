@@ -45,6 +45,7 @@ export const ACTION_BACKEND_PERMISSION = {
   "finance:create_journal_entry": "finance:journal_entries:create",
   "finance:post_entry": "finance:journal_entries:post",
   "finance:reverse_entry": "finance:journal_entries:reverse",
+  "finance:manage_periods": "finance:periods:manage",
 
   // Procurement
   "procurement:create_vendor": "procurement:vendors:manage",
@@ -99,6 +100,7 @@ export const ACTION_MIN_ROLE: Record<PermissionAction, TenantRole> = {
   "finance:create_journal_entry": "staff",
   "finance:post_entry": "admin",
   "finance:reverse_entry": "admin",
+  "finance:manage_periods": "admin",
 
   // Procurement
   "procurement:create_vendor": "staff",

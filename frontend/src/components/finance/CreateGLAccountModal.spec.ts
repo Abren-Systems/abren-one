@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import CreateGLAccountModal from "./modals/CreateGLAccountModal.vue";
 
 describe("CreateGLAccountModal", () => {
@@ -21,6 +22,7 @@ describe("CreateGLAccountModal", () => {
       props: {
         open: true,
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("New Account");
@@ -34,6 +36,7 @@ describe("CreateGLAccountModal", () => {
       props: {
         open: true,
       },
+      global: { plugins: [createPinia()] },
     });
 
     await wrapper.find("#acc-code").setValue("1400");
@@ -59,6 +62,7 @@ describe("CreateGLAccountModal", () => {
       props: {
         open: true,
       },
+      global: { plugins: [createPinia()] },
     });
 
     const cancelBtn = wrapper.find("button.btn-secondary");
@@ -77,6 +81,7 @@ describe("CreateGLAccountModal", () => {
           name: "Account name is required.",
         },
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.find('.form-error-banner[role="alert"]').text()).toBe("Validation failed.");

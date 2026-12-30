@@ -68,7 +68,9 @@ describe("ProjectActivitiesView.vue", () => {
     setOwnerTenant();
     mockProjectActivityLists();
 
-    const wrapper = mount(ProjectActivitiesView);
+    const wrapper = mount(ProjectActivitiesView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     expect(wrapper.text()).toContain("Solar Pump Install");
@@ -85,7 +87,9 @@ describe("ProjectActivitiesView.vue", () => {
         details: [{ field: "name", message: "Activity name is required.", code: "invalid" }],
       })
     );
-    const wrapper = mount(ProjectActivitiesView);
+    const wrapper = mount(ProjectActivitiesView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     wrapper.getComponent(ProjectActivitiesTable).vm.$emit("openCreateActivity");
@@ -112,7 +116,9 @@ describe("ProjectActivitiesView.vue", () => {
         details: [{ field: "status", message: "Invalid status transition.", code: "invalid" }],
       })
     );
-    const wrapper = mount(ProjectActivitiesView);
+    const wrapper = mount(ProjectActivitiesView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     wrapper.getComponent(ProjectActivitiesTable).vm.$emit("editActivity", activity);
@@ -133,7 +139,9 @@ describe("ProjectActivitiesView.vue", () => {
     mockProjectActivityLists();
     const createSpy = vi.spyOn(programsApi, "createProjectActivity").mockResolvedValue({ activity_id: "act-2" });
     const toastStore = useToastStore();
-    const wrapper = mount(ProjectActivitiesView);
+    const wrapper = mount(ProjectActivitiesView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     await wrapper.findAll("button").find((button) => button.text().includes("New Activity"))!.trigger("click");
@@ -159,7 +167,9 @@ describe("ProjectActivitiesView.vue", () => {
     mockProjectActivityLists();
     const updateSpy = vi.spyOn(programsApi, "updateProjectActivity").mockResolvedValue({ activity_id: "act-1", status: "completed" });
     const toastStore = useToastStore();
-    const wrapper = mount(ProjectActivitiesView);
+    const wrapper = mount(ProjectActivitiesView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
@@ -185,7 +195,9 @@ describe("ProjectActivitiesView.vue", () => {
     vi.spyOn(programsApi, "getProjectActivities").mockRejectedValue(new Error("Activity service unavailable."));
     const toastStore = useToastStore();
 
-    const wrapper = mount(ProjectActivitiesView);
+    const wrapper = mount(ProjectActivitiesView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     expect(wrapper.text()).toContain("Activity service unavailable.");

@@ -14,6 +14,7 @@ import {
   FileBadge2,
   Coins,
   BookOpen,
+  CalendarRange,
   FileSpreadsheet,
   Scale,
   ClipboardList,
@@ -104,6 +105,7 @@ const navSections: NavSection[] = [
       { label: "Accounts", path: "/finance", icon: BookOpen },
       { label: "Journal", path: "/finance/journal", icon: FileSpreadsheet },
       { label: "Trial Balance", path: "/finance/trial-balance", icon: Scale },
+      { label: "Fiscal Periods", path: "/finance/fiscal-periods", icon: CalendarRange },
     ],
   },
   {

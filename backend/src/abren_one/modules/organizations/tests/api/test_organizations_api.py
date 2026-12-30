@@ -341,3 +341,58 @@ class TestOrganizationsAPI:
         assert resp_status.data["count"] == 1
         assert len(resp_status.data["results"]) == 1
         assert resp_status.data["results"][0]["username"] == "api_user"
+
+    def test_owner_can_suspend_activate_and_revoke_membership(self) -> None:
+        org = Organization.objects.create(name="Lifecycle Org", slug="lifecycle-org")
+        Membership.objects.create(organization=org, user=self.user, role="owner", status="active")
+        member_user = User.objects.create_user(username="lifecycle_member", password="secretpassword")
+        membership = Membership.objects.create(organization=org, user=member_user, role="staff", status="active")
+
+        suspend_resp = self.client.post(
+            f"/api/v1/organizations/members/{membership.id}/suspend/",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert suspend_resp.status_code == status.HTTP_200_OK
+        assert isinstance(suspend_resp.data, dict)
+        assert suspend_resp.data["status"] == "suspended"
+
+        activate_resp = self.client.post(
+            f"/api/v1/organizations/members/{membership.id}/activate/",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert activate_resp.status_code == status.HTTP_200_OK
+        assert isinstance(activate_resp.data, dict)
+        assert activate_resp.data["status"] == "active"
+
+        revoke_resp = self.client.post(
+            f"/api/v1/organizations/members/{membership.id}/revoke/",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert revoke_resp.status_code == status.HTTP_200_OK
+        assert isinstance(revoke_resp.data, dict)
+        assert revoke_resp.data["status"] == "revoked"
+
+    def test_owner_can_create_branch_and_add_member(self) -> None:
+        org = Organization.objects.create(name="Admin Actions Org", slug="admin-actions-org")
+        Membership.objects.create(organization=org, user=self.user, role="owner", status="active")
+        new_user = User.objects.create_user(username="added_via_api", password="secretpassword")
+
+        branch_resp = self.client.post(
+            "/api/v1/organizations/branches/",
+            {"name": "Regional Office", "code": "REG-01", "is_headquarters": True},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert branch_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(branch_resp.data, dict)
+        assert "branch_id" in branch_resp.data
+
+        member_resp = self.client.post(
+            "/api/v1/organizations/members/",
+            {"user_id": str(new_user.id), "role": "staff"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert member_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(member_resp.data, dict)
+        assert "membership_id" in member_resp.data

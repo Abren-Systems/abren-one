@@ -151,6 +151,12 @@ const router = createRouter({
       component: () => import("@/views/finance/TrialBalanceView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Trial Balance" },
     },
+    {
+      path: "/finance/fiscal-periods",
+      name: "finance-fiscal-periods",
+      component: () => import("@/views/finance/FiscalPeriodsView.vue"),
+      meta: { requiresAuth: true, moduleLabel: "Finance", modulePath: "/finance", registerLabel: "Fiscal Periods" },
+    },
 
     // Procurement
     {

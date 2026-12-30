@@ -13,6 +13,7 @@ test.describe("Finance & General Ledger Workflow", () => {
     await expect(nav.locator("a[href='/finance']")).toBeVisible();
     await expect(nav.locator("a[href='/finance/journal']")).toBeVisible();
     await expect(nav.locator("a[href='/finance/trial-balance']")).toBeVisible();
+    await expect(nav.locator("a[href='/finance/fiscal-periods']")).toBeVisible();
 
     await expect(page.locator("table")).toContainText("Cash and Bank Balances");
 
@@ -65,7 +66,7 @@ test.describe("Finance & General Ledger Workflow", () => {
     await expect(page.locator("table")).toContainText("Monthly Bank Service Fee");
   });
 
-  test("calculates and renders balanced trial balance", async ({ page }) => {
+  test("calculates, renders, and filters balanced trial balance", async ({ page }) => {
     await page.locator("nav[aria-label='Main Navigation'] a[href='/finance/trial-balance']").click();
     await expect(page.locator(".page-title")).toHaveText("Trial Balance");
 
@@ -73,5 +74,44 @@ test.describe("Finance & General Ledger Workflow", () => {
     await expect(page.locator(".tb-status-badge.balanced")).toContainText("LEDGER BALANCED");
     await expect(page.locator("table")).toContainText("Cash and Bank Balances");
     await expect(page.locator("table")).toContainText("Grant Revenue");
+
+    const periodSelect = page.locator("select[aria-label='Filter trial balance by fiscal period']");
+    const currencySelect = page.locator("select[aria-label='Filter trial balance by currency']");
+    await periodSelect.selectOption("2026::1");
+    await currencySelect.selectOption("ETB");
+
+    await expect(page.locator("table")).toContainText("30000.00");
+    await expect(page.locator("main")).toContainText("ETB");
+
+    await page.locator("button:has-text('Reset')").click();
+    await expect(page.locator("table")).toContainText("50000.00");
+  });
+
+  test("lists, closes, and reopens fiscal periods", async ({ page }) => {
+    await page.locator("nav[aria-label='Main Navigation'] a[href='/finance/fiscal-periods']").click();
+    await expect(page.locator(".page-title")).toHaveText("Fiscal Periods");
+
+    const period1Row = page.locator("tbody tr", { hasText: "Period 1" });
+    await expect(period1Row).toContainText("Open");
+    await expect(page.locator("tbody tr", { hasText: "Period 3" })).toContainText("Closed");
+
+    await period1Row.locator("button:has-text('Close Period')").click();
+    let modal = page.locator("dialog[open]");
+    await expect(modal).toBeVisible();
+    await modal.locator("button:has-text('Confirm Close')").click();
+    await expect(modal).not.toBeVisible();
+
+    await expect(page.locator(".toast--success", { hasText: "closed" })).toBeVisible();
+    await expect(period1Row).toContainText("Closed");
+    await expect(period1Row.locator("button:has-text('Reopen Period')")).toBeVisible();
+
+    await period1Row.locator("button:has-text('Reopen Period')").click();
+    modal = page.locator("dialog[open]");
+    await expect(modal).toBeVisible();
+    await modal.locator("button:has-text('Confirm Reopen')").click();
+    await expect(modal).not.toBeVisible();
+
+    await expect(page.locator(".toast--success", { hasText: "reopened" })).toBeVisible();
+    await expect(period1Row).toContainText("Open");
   });
 });

@@ -67,7 +67,9 @@ describe("ProjectsView.vue", () => {
     setOwnerTenant();
     mockProjectLists();
 
-    const wrapper = mount(ProjectsView);
+    const wrapper = mount(ProjectsView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     expect(wrapper.text()).toContain("Dolo Borehole");
@@ -84,7 +86,9 @@ describe("ProjectsView.vue", () => {
         details: [{ field: "name", message: "Project name is required.", code: "invalid" }],
       })
     );
-    const wrapper = mount(ProjectsView);
+    const wrapper = mount(ProjectsView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     wrapper.getComponent(ProjectsTable).vm.$emit("openCreateProject");
@@ -107,7 +111,9 @@ describe("ProjectsView.vue", () => {
     setOwnerTenant();
     mockProjectLists();
     vi.spyOn(programsApi, "getProject").mockRejectedValue(new Error("Project details unavailable."));
-    const wrapper = mount(ProjectsView);
+    const wrapper = mount(ProjectsView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     wrapper.getComponent(ProjectsTable).vm.$emit("editProject", project);
@@ -122,7 +128,9 @@ describe("ProjectsView.vue", () => {
     mockProjectLists();
     const createSpy = vi.spyOn(programsApi, "createProject").mockResolvedValue({ project_id: "proj-2" });
     const toastStore = useToastStore();
-    const wrapper = mount(ProjectsView);
+    const wrapper = mount(ProjectsView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     await wrapper.findAll("button").find((button) => button.text().includes("New Project"))!.trigger("click");
@@ -155,7 +163,9 @@ describe("ProjectsView.vue", () => {
       status: "completed",
     });
     const toastStore = useToastStore();
-    const wrapper = mount(ProjectsView);
+    const wrapper = mount(ProjectsView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");
@@ -190,7 +200,9 @@ describe("ProjectsView.vue", () => {
         details: [{ field: "budget_currency", message: "Currency is not supported.", code: "invalid" }],
       })
     );
-    const wrapper = mount(ProjectsView);
+    const wrapper = mount(ProjectsView, {
+      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+    });
     await flushPromises();
 
     await wrapper.findAll("button").find((button) => button.text() === "Edit")!.trigger("click");

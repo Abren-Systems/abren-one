@@ -102,3 +102,81 @@ class TestHandleDomainException:
     def test_unhandled_exception_returns_none(self) -> None:
         response = handle_domain_exception(RuntimeError("boom"), _context())
         assert response is None
+
+    def test_list_and_scalar_validation_errors(self) -> None:
+        # Top-level list of scalar strings
+        list_exc = drf_exceptions.ValidationError(["Bad request.", "Also bad."])
+        list_resp = handle_domain_exception(list_exc, _context())
+        assert list_resp is not None
+        assert list_resp.status_code == 400
+        assert isinstance(list_resp.data, dict)
+        assert list_resp.data["code"] == "validation_error"
+        assert list_resp.data["message"] == "Validation failed."
+        assert len(list_resp.data["details"]) == 2
+        assert list_resp.data["details"][0]["field"] == "non_field_errors"
+
+        # Single nested list of dicts without outer prefix
+        from abren_one.platform.common.exception_handler import _flatten_error_details, _resolve_error_code
+
+        assert _flatten_error_details([{"a": "bad"}]) == [{"field": "[0].a", "message": "bad", "code": "invalid"}]
+        assert _flatten_error_details("bare string") == [
+            {"field": "non_field_errors", "message": "bare string", "code": "invalid"}
+        ]
+        assert _resolve_error_code(RuntimeError("x"), RuntimeError("x")) == "error"
+
+        # APIException whose detail is a dict (non-ErrorDetail) falls back to default_code
+        class _DictDetailException(drf_exceptions.APIException):
+            status_code = 409
+            default_code = "conflict"
+
+        api_exc = _DictDetailException(detail={"state": "locked"})
+        api_resp = handle_domain_exception(api_exc, _context())
+        assert api_resp is not None
+        assert api_resp.status_code == 409
+        assert isinstance(api_resp.data, dict)
+        assert api_resp.data["code"] == "conflict"
+
+    def test_empty_dict_validation_error_falls_back_to_exc_str(self) -> None:
+        from unittest.mock import patch
+
+        from rest_framework.response import Response
+
+        with patch(
+            "abren_one.platform.common.exception_handler.drf_default_handler",
+            return_value=Response({}, status=400),
+        ):
+            resp = handle_domain_exception(drf_exceptions.ValidationError({}), _context())
+        assert resp is not None
+        assert isinstance(resp.data, dict)
+        assert resp.data["details"] == []
+        assert resp.data["message"] != ""
+
+    def test_security_denial_target_id_and_audit_failure_paths(self) -> None:
+        import uuid
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from abren_one.platform.common.exception_handler import _extract_target_id, _record_security_denial
+
+        # Non-UUID kwarg is skipped, falls through to actor_id
+        actor_id = uuid.uuid4()
+        assert _extract_target_id({"kwargs": {"pk": "not-a-uuid"}}, None, actor_id, "/x") == actor_id
+
+        # Invalid user ID and audit recording exception are caught and logged
+        factory = APIRequestFactory()
+        raw_req = factory.get("/api/v1/secret/")
+        drf_req = Request(raw_req)
+        fake_req = SimpleNamespace(
+            user=SimpleNamespace(is_authenticated=True, id="not-a-uuid"),
+            path=drf_req.path,
+            method=drf_req.method,
+            META=drf_req.META,
+            headers=drf_req.headers,
+        )
+        ctx = {"request": fake_req, "view": SimpleNamespace()}
+
+        with patch(
+            "abren_one.platform.common.exception_handler.record_security_event",
+            side_effect=RuntimeError("db down"),
+        ):
+            _record_security_denial(drf_exceptions.PermissionDenied("no"), ctx, "permission_denied")

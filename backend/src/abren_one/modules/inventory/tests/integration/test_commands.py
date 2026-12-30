@@ -778,3 +778,107 @@ class TestCreateStorageLocationBranches:
             create_storage_location(
                 CreateStorageLocationInput(context=ctx, warehouse_id=warehouse_id, name="No Code", code="   ")
             )
+
+
+@pytest.mark.django_db
+class TestCreateItemBranches:
+    """Covers every guard branch of the item creation command."""
+
+    def _make_category(self, ctx: ExecutionContext) -> uuid.UUID:
+        return create_item_category(
+            CreateItemCategoryInput(context=ctx, name="Item Branch Cat", code=f"IBC-{uuid.uuid4().hex[:6]}")
+        ).category_id
+
+    def test_org_context_required(self):
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            create_item(CreateItemInput(context=_no_org_ctx(), category_id=uuid.uuid4(), item_code="IT-1", name="Item"))
+
+    def test_actor_id_required(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        cat_id = self._make_category(ctx)
+        with pytest.raises(InventoryError, match="Actor ID is required"):
+            create_item(
+                CreateItemInput(context=_no_actor_ctx(org_id), category_id=cat_id, item_code="IT-1", name="Item")
+            )
+
+    def test_inactive_org_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        cat_id = self._make_category(ctx)
+        apps.get_model("organizations", "Organization").objects.filter(id=org_id).update(status="suspended")
+        with pytest.raises(InventoryError, match="inactive organization"):
+            create_item(CreateItemInput(context=ctx, category_id=cat_id, item_code="IT-1", name="Item"))
+
+    def test_empty_name_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        cat_id = self._make_category(ctx)
+        with pytest.raises(InventoryError, match="Item name cannot be empty"):
+            create_item(CreateItemInput(context=ctx, category_id=cat_id, item_code="IT-1", name="   "))
+
+    def test_empty_code_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        cat_id = self._make_category(ctx)
+        with pytest.raises(InventoryError, match="Item code cannot be empty"):
+            create_item(CreateItemInput(context=ctx, category_id=cat_id, item_code="   ", name="Item"))
+
+    def test_invalid_item_type_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        cat_id = self._make_category(ctx)
+        with pytest.raises(InventoryError, match="Invalid item type"):
+            create_item(
+                CreateItemInput(
+                    context=ctx,
+                    category_id=cat_id,
+                    item_code="IT-BAD",
+                    name="Bad Type Item",
+                    item_type="spaceship",
+                )
+            )
+
+    def test_category_not_found(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(CategoryNotFoundError, match="Item category not found"):
+            create_item(
+                CreateItemInput(context=ctx, category_id=uuid.uuid4(), item_code="IT-NOCAT", name="No Cat Item")
+            )
+
+
+@pytest.mark.django_db
+class TestCreateItemBatchBranches:
+    """Covers every guard branch of the item-batch creation command."""
+
+    def _make_item(self, ctx: ExecutionContext) -> uuid.UUID:
+        cat = create_item_category(
+            CreateItemCategoryInput(context=ctx, name="Batch Cat", code=f"BTC-{uuid.uuid4().hex[:6]}")
+        )
+        return create_item(
+            CreateItemInput(
+                context=ctx,
+                category_id=cat.category_id,
+                item_code=f"BTI-{uuid.uuid4().hex[:6]}",
+                name="Batch Item",
+                track_batches=True,
+            )
+        ).item_id
+
+    def test_org_context_required(self):
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            create_item_batch(CreateItemBatchInput(context=_no_org_ctx(), item_id=uuid.uuid4(), batch_number="LOT-1"))
+
+    def test_actor_id_required(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        org_id, ctx = org_context
+        item_id = self._make_item(ctx)
+        with pytest.raises(InventoryError, match="Actor ID is required"):
+            create_item_batch(
+                CreateItemBatchInput(context=_no_actor_ctx(org_id), item_id=item_id, batch_number="LOT-1")
+            )
+
+    def test_item_not_found(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        with pytest.raises(ItemNotFoundError, match="Item not found in this organization"):
+            create_item_batch(CreateItemBatchInput(context=ctx, item_id=uuid.uuid4(), batch_number="LOT-1"))
+
+    def test_empty_batch_number_rejected(self, org_context: tuple[uuid.UUID, ExecutionContext]):
+        _, ctx = org_context
+        item_id = self._make_item(ctx)
+        with pytest.raises(InventoryError, match="Batch number cannot be empty"):
+            create_item_batch(CreateItemBatchInput(context=ctx, item_id=item_id, batch_number="   "))

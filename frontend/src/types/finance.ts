@@ -1,4 +1,4 @@
-import type { ApiSchema, WithNumericFields } from "./api";
+import type { ApiQuery, ApiSchema, WithNumericFields } from "./api";
 
 export type GLAccountSummary = ApiSchema<"GLAccountSummaryResponse">;
 
@@ -20,6 +20,16 @@ export type JournalEntry = JournalEntrySummary & Partial<JournalEntryDetail>;
 export type TrialBalanceItem = ApiSchema<"TrialBalanceItem">;
 
 export type TrialBalance = ApiSchema<"TrialBalanceResponse">;
+
+export type TrialBalanceQuery = ApiQuery<"v1_finance_trial_balance_retrieve">;
+
+export type FiscalPeriod = ApiSchema<"FiscalPeriodSummaryResponse">;
+
+export type FiscalPeriodActionPayload = ApiSchema<"CloseFiscalPeriodRequestRequest">;
+
+export type CloseFiscalPeriodResponse = ApiSchema<"CloseFiscalPeriodResponse">;
+
+export type ReopenFiscalPeriodResponse = ApiSchema<"ReopenFiscalPeriodResponse">;
 
 export type CreateGLAccountPayload = ApiSchema<"CreateGLAccountRequestRequest">;
 

@@ -366,3 +366,28 @@ def test_verify_stock_ledger_integrity_command_fails_on_a_ledger_key_without_a_b
         call_command("verify_stock_ledger_integrity", organization=str(org_id), stdout=StringIO(), stderr=err)
 
     assert "orphan_ledger_entry" in err.getvalue()
+
+
+def test_verify_stock_ledger_integrity_command_edge_cases(
+    inventory_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """Covers empty default scan, invalid --organization UUID, and populated default scan."""
+    out = StringIO()
+    call_command("verify_stock_ledger_integrity", stdout=out)
+    assert "nothing to verify" in out.getvalue()
+
+    with pytest.raises(CommandError, match="must be a UUID"):
+        call_command("verify_stock_ledger_integrity", organization="not-a-uuid")
+
+    _, ctx, warehouse_id, item_id = inventory_org
+    receive_opening_stock(
+        ReceiveOpeningStockInput(
+            context=ctx,
+            warehouse_id=warehouse_id,
+            transaction_date=date(2026, 3, 1),
+            lines=[OpeningStockLineInput(item_id=item_id, quantity=Decimal("10.00"))],
+        )
+    )
+    scan_out = StringIO()
+    call_command("verify_stock_ledger_integrity", stdout=scan_out)
+    assert "OK" in scan_out.getvalue()

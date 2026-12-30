@@ -271,3 +271,94 @@ class TestListWarehouseFilters:
         assert [w.code for w in inactive] == ["WH-MAL"]
         active = list_warehouses(ctx, is_active=True)
         assert [w.code for w in active] == ["WH-CHO"]
+
+
+@pytest.mark.django_db
+class TestStockLedgerAndReconcileFilters:
+    """Covers filter and guard branches in get_stock_ledger and reconcile_balances."""
+
+    def test_stock_ledger_and_reconcile_filters_and_guards(
+        self,
+        org_context: tuple[uuid.UUID, ExecutionContext],
+    ):
+        from abren_one.modules.inventory.application.commands.receive_opening_stock import (
+            OpeningStockLineInput,
+            ReceiveOpeningStockInput,
+        )
+        from abren_one.modules.inventory.application.commands.receive_opening_stock import (
+            execute as receive_opening_stock,
+        )
+        from abren_one.modules.inventory.application.queries.get_stock_ledger import (
+            execute as get_stock_ledger,
+        )
+        from abren_one.modules.inventory.application.queries.reconcile_balances import (
+            execute as reconcile_balances,
+        )
+        from abren_one.modules.inventory.models import StockBalance
+
+        _, ctx = org_context
+        no_org_ctx = ExecutionContext(
+            actor_type=ActorType.USER,
+            actor_id=uuid.uuid4(),
+            organization_id=None,
+            correlation_id=uuid.uuid4(),
+            actor_role="admin",
+        )
+
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            get_stock_ledger(no_org_ctx)
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            reconcile_balances(no_org_ctx)
+
+        cat = create_item_category(CreateItemCategoryInput(context=ctx, name="Filter Cat", code="FCAT"))
+        item = create_item(
+            CreateItemInput(
+                context=ctx,
+                category_id=cat.category_id,
+                item_code="FILT-01",
+                name="Filtered Blanket",
+                track_batches=True,
+            )
+        )
+        wh = create_warehouse(CreateWarehouseInput(context=ctx, name="Filter Depot", code="WH-FILT"))
+        loc = create_storage_location(
+            CreateStorageLocationInput(context=ctx, warehouse_id=wh.warehouse_id, name="Bay 1", code="BAY-1")
+        )
+        batch = create_item_batch(CreateItemBatchInput(context=ctx, item_id=item.item_id, batch_number="LOT-FILT-1"))
+
+        receive_opening_stock(
+            ReceiveOpeningStockInput(
+                context=ctx,
+                warehouse_id=wh.warehouse_id,
+                transaction_date=date(2026, 11, 15),
+                lines=[
+                    OpeningStockLineInput(
+                        item_id=item.item_id,
+                        quantity=Decimal("20.00"),
+                        location_id=loc.location_id,
+                        batch_id=batch.batch_id,
+                    )
+                ],
+            )
+        )
+
+        assert len(get_stock_ledger(ctx, transaction_type="receipt_opening")) == 1
+        assert len(get_stock_ledger(ctx, from_date=date(2026, 11, 1), to_date=date(2026, 11, 30))) == 1
+        assert len(get_stock_ledger(ctx, from_date=date(2026, 12, 1))) == 0
+        assert len(get_stock_ledger(ctx, to_date=date(2026, 11, 1))) == 0
+        assert len(get_stock_ledger(ctx, search="Blanket")) == 1
+        assert len(get_stock_ledger(ctx, search="no-match-xyz")) == 0
+
+        # Reconcile with filters (healthy)
+        report = reconcile_balances(ctx, warehouse_id=wh.warehouse_id, item_id=item.item_id)
+        assert report.is_healthy is True
+        assert report.total_balances_checked == 1
+
+        # Simulate balance drift and confirm reconcile reports discrepancy
+        StockBalance.objects.filter(warehouse_id=wh.warehouse_id, item_id=item.item_id).update(
+            quantity_on_hand=Decimal("99.00")
+        )
+        drift_report = reconcile_balances(ctx, warehouse_id=wh.warehouse_id, item_id=item.item_id)
+        assert drift_report.is_healthy is False
+        assert drift_report.discrepancies_count == 1
+        assert drift_report.discrepancies[0].difference == Decimal("79.00")

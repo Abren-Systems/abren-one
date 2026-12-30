@@ -336,3 +336,43 @@ def test_verify_ledger_integrity_command_fails_on_an_unbalanced_ledger(
         call_command("verify_ledger_integrity", organization=str(org_id), stdout=StringIO(), stderr=err)
 
     assert "unbalanced_entry" in err.getvalue()
+
+
+def test_verify_ledger_integrity_command_edge_cases_and_line_str(
+    finance_org: tuple[UUID, ExecutionContext, UUID, UUID],
+) -> None:
+    """Covers no-activity default scan, invalid --organization UUID, and JournalLine __str__/delete."""
+    # Empty ledger (no --organization filter)
+    out = StringIO()
+    call_command("verify_ledger_integrity", stdout=out)
+    assert "nothing to verify" in out.getvalue()
+
+    # Invalid UUID
+    with pytest.raises(CommandError, match="must be a UUID"):
+        call_command("verify_ledger_integrity", organization="not-a-uuid")
+
+    # JournalLine __str__ (debit & credit) and delete guard on posted entry + delete allowed on draft
+    org_id, ctx, cash_id, revenue_id = finance_org
+    posted = _post_entry(ctx, cash_id, revenue_id, Decimal("15.00"))
+    debit_line = JournalLine.objects.get(journal_entry_id=posted.journal_entry_id, debit__gt=0)
+    credit_line = JournalLine.objects.get(journal_entry_id=posted.journal_entry_id, credit__gt=0)
+    assert str(debit_line).startswith("DR ")
+    assert str(credit_line).startswith("CR ")
+    with pytest.raises(ImmutableJournalEntryError):
+        debit_line.delete()
+
+    # Default scan now finds the posted org
+    scan_out = StringIO()
+    call_command("verify_ledger_integrity", stdout=scan_out)
+    assert "OK" in scan_out.getvalue()
+
+    # Draft journal line can be deleted directly
+    draft = JournalEntry.objects.create(
+        organization_id=org_id,
+        entry_number=f"DRAFT-DEL-{uuid.uuid4().hex[:6]}",
+        entry_date=date(2026, 3, 2),
+        status=JournalEntryStatus.DRAFT.value,
+    )
+    draft_line = JournalLine.objects.create(journal_entry=draft, account_id=cash_id, debit=Decimal("5.00"))
+    draft_line.delete()
+    assert not JournalLine.objects.filter(id=draft_line.id).exists()

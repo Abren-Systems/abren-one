@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
+import { createPinia } from "pinia";
 import CreateRequisitionModal from "./CreateRequisitionModal.vue";
 import type { PurchaseRequisition } from "@/types/procurement";
 
@@ -53,6 +54,7 @@ describe("CreateRequisitionModal.vue", () => {
         show: true,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("New Requisition");
@@ -82,6 +84,7 @@ describe("CreateRequisitionModal.vue", () => {
         requisition,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("Edit REQ-2026-001");
@@ -112,6 +115,7 @@ describe("CreateRequisitionModal.vue", () => {
         requisition: { ...requisition, items: [] },
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.findAll('input[placeholder="Item description"]')).toHaveLength(1);
@@ -125,6 +129,7 @@ describe("CreateRequisitionModal.vue", () => {
         show: true,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     await wrapper.findAll("button").find((button) => button.text() === "+ Add Item")!.trigger("click");
@@ -140,6 +145,7 @@ describe("CreateRequisitionModal.vue", () => {
         show: false,
         isLoading: false,
       },
+      global: { plugins: [createPinia()] },
     });
 
     await wrapper.setProps({ show: true });
@@ -166,6 +172,7 @@ describe("CreateRequisitionModal.vue", () => {
           items: "At least one valid line item is required.",
         },
       },
+      global: { plugins: [createPinia()] },
     });
 
     expect(wrapper.text()).toContain("Requisition could not be saved.");

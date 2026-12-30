@@ -826,3 +826,98 @@ class TestPhase3OperationalMovements:
                     WriteOffLineInput(item_id=self.item_id, quantity=Decimal("1.00"), reason="x", location_id=uuid4())
                 ]
             )
+
+    # ── Issue-stock guard branches ───────────────────────────────────
+    def _issue(self, **overrides):
+        kwargs: dict[str, Any] = {
+            "context": self.staff_ctx,
+            "warehouse_id": self.wh_a_id,
+            "transaction_date": date(2026, 11, 22),
+            "lines": [IssueLineInput(item_id=self.item_id, quantity=Decimal("1.00"))],
+        }
+        kwargs.update(overrides)
+        return issue_stock(IssueStockInput(**kwargs))
+
+    def test_issue_org_context_required(self) -> None:
+        with pytest.raises(InventoryError, match="Organization context is required"):
+            self._issue(context=self._no_org_ctx())
+
+    def test_issue_requires_lines(self) -> None:
+        with pytest.raises(InventoryError, match="at least one item line"):
+            self._issue(lines=[])
+
+    def test_issue_warehouse_not_found(self) -> None:
+        with pytest.raises(WarehouseNotFoundError):
+            self._issue(warehouse_id=uuid4())
+
+    def test_issue_item_not_found(self) -> None:
+        with pytest.raises(ItemNotFoundError):
+            self._issue(lines=[IssueLineInput(item_id=uuid4(), quantity=Decimal("1.00"))])
+
+    def test_issue_batch_not_found(self) -> None:
+        with pytest.raises(BatchNotFoundError):
+            self._issue(lines=[IssueLineInput(item_id=self.item_id, quantity=Decimal("1.00"), batch_id=uuid4())])
+
+    def test_issue_batch_item_mismatch(self) -> None:
+        foreign_batch = self._batch_for(self.batch_item_id)
+        with pytest.raises(OrganizationMismatchError):
+            self._issue(
+                lines=[
+                    IssueLineInput(
+                        item_id=self.item_id,
+                        quantity=Decimal("1.00"),
+                        batch_id=foreign_batch.batch_id,
+                    )
+                ]
+            )
+
+    def test_issue_location_not_found(self) -> None:
+        with pytest.raises(LocationNotFoundError):
+            self._issue(
+                lines=[
+                    IssueLineInput(
+                        item_id=self.item_id,
+                        quantity=Decimal("1.00"),
+                        location_id=uuid4(),
+                    )
+                ]
+            )
+
+    def test_issue_valid_batch_and_location(self) -> None:
+        from abren_one.modules.inventory.application.commands.create_storage_location import (
+            CreateStorageLocationInput,
+        )
+        from abren_one.modules.inventory.application.commands.create_storage_location import (
+            execute as create_storage_location,
+        )
+
+        loc = create_storage_location(
+            CreateStorageLocationInput(context=self.admin_ctx, warehouse_id=self.wh_a_id, name="Bin 1", code="BIN-1")
+        )
+        batch = self._batch_for(self.batch_item_id)
+        receive_opening_stock(
+            ReceiveOpeningStockInput(
+                context=self.admin_ctx,
+                warehouse_id=self.wh_a_id,
+                transaction_date=date(2026, 11, 20),
+                lines=[
+                    OpeningStockLineInput(
+                        item_id=self.batch_item_id,
+                        quantity=Decimal("10.00"),
+                        batch_id=batch.batch_id,
+                        location_id=loc.location_id,
+                    )
+                ],
+            )
+        )
+        res = self._issue(
+            lines=[
+                IssueLineInput(
+                    item_id=self.batch_item_id,
+                    quantity=Decimal("3.00"),
+                    batch_id=batch.batch_id,
+                    location_id=loc.location_id,
+                )
+            ]
+        )
+        assert res.total_quantity_issued == Decimal("3.00")

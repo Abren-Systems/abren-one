@@ -56,6 +56,7 @@ describe("useFinance composable", () => {
       },
     ]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
+    vi.spyOn(financeApi, "getFiscalPeriods").mockResolvedValue([]);
 
     const finance = useFinance();
     await finance.loadData();
@@ -80,6 +81,7 @@ describe("useFinance composable", () => {
     vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
+    vi.spyOn(financeApi, "getFiscalPeriods").mockResolvedValue([]);
 
     const finance = useFinance();
     await finance.createGLAccount({
@@ -110,6 +112,7 @@ describe("useFinance composable", () => {
     vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
+    vi.spyOn(financeApi, "getFiscalPeriods").mockResolvedValue([]);
 
     const finance = useFinance();
     await finance.createJournalEntry({
@@ -130,6 +133,7 @@ describe("useFinance composable", () => {
     vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
+    vi.spyOn(financeApi, "getFiscalPeriods").mockResolvedValue([]);
 
     const finance = useFinance();
     await finance.postJournalEntry("entry-123");
@@ -149,6 +153,7 @@ describe("useFinance composable", () => {
     vi.spyOn(financeApi, "getGLAccounts").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getJournalEntries").mockResolvedValue(pageOf([]));
     vi.spyOn(financeApi, "getTrialBalance").mockResolvedValue(mockEmptyTB);
+    vi.spyOn(financeApi, "getFiscalPeriods").mockResolvedValue([]);
 
     const finance = useFinance();
     await finance.reverseJournalEntry("entry-123", "Duplicate entry error");

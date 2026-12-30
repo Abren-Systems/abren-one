@@ -24,8 +24,11 @@ describe("RequisitionsView.vue", () => {
     }
   });
 
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
   });
 
@@ -107,7 +110,7 @@ describe("RequisitionsView.vue", () => {
     });
     await router.push("/procurement/requisitions");
     await router.isReady();
-    const wrapper = mount(RequisitionsView, { global: { plugins: [router] } });
+    const wrapper = mount(RequisitionsView, { global: { plugins: [pinia, router] } });
     await flushPromises();
     return wrapper;
   }
