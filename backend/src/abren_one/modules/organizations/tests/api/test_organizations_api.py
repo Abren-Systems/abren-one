@@ -371,3 +371,28 @@ class TestOrganizationsAPI:
         assert revoke_resp.status_code == status.HTTP_200_OK
         assert isinstance(revoke_resp.data, dict)
         assert revoke_resp.data["status"] == "revoked"
+
+    def test_owner_can_create_branch_and_add_member(self) -> None:
+        org = Organization.objects.create(name="Admin Actions Org", slug="admin-actions-org")
+        Membership.objects.create(organization=org, user=self.user, role="owner", status="active")
+        new_user = User.objects.create_user(username="added_via_api", password="secretpassword")
+
+        branch_resp = self.client.post(
+            "/api/v1/organizations/branches/",
+            {"name": "Regional Office", "code": "REG-01", "is_headquarters": True},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert branch_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(branch_resp.data, dict)
+        assert "branch_id" in branch_resp.data
+
+        member_resp = self.client.post(
+            "/api/v1/organizations/members/",
+            {"user_id": str(new_user.id), "role": "staff"},
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(org.id),
+        )
+        assert member_resp.status_code == status.HTTP_201_CREATED
+        assert isinstance(member_resp.data, dict)
+        assert "membership_id" in member_resp.data

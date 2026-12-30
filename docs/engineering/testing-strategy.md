@@ -47,7 +47,7 @@ Coverage is measured over the production package only — migrations and test
 modules are omitted (see `[tool.coverage.run]` in `pyproject.toml`), and branch
 coverage is on so untested error/negative paths are visible. The `verify.sh full`
 gate (gate 8) runs pytest with coverage on every CI/build and enforces a floor
-(`--cov-fail-under=95`). Raise the floor as coverage grows.
+(`--cov-fail-under=96`). Raise the floor as coverage grows.
 
 ## PostgreSQL Concurrency & Trigger Lane
 

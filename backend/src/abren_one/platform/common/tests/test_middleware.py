@@ -53,6 +53,23 @@ class TestCorrelationMiddleware:
         assert str(request.correlation_id) != "not-a-valid-uuid"
         assert response[CORRELATION_HEADER] == str(request.correlation_id)
 
+    def test_reads_request_headers_and_handles_mapping_and_headerless_responses(self) -> None:
+        custom_id = uuid.uuid4()
+        req_with_headers: Any = SimpleNamespace(headers={CORRELATION_HEADER: str(custom_id)})
+
+        # Response with .headers mapping
+        resp_with_headers: Any = SimpleNamespace(headers={})
+        mw_headers = CorrelationMiddleware(lambda _req: resp_with_headers)
+        mw_headers(req_with_headers)
+        assert req_with_headers.correlation_id == custom_id
+        assert resp_with_headers.headers[CORRELATION_HEADER] == str(custom_id)
+
+        # Response supporting neither .headers nor __setitem__
+        req_plain: Any = SimpleNamespace(headers={})
+        bare_resp = object()
+        mw_bare = CorrelationMiddleware(lambda _req: bare_resp)
+        assert mw_bare(req_plain) is bare_resp
+
 
 class TestBuildExecutionContext:
     def test_unauthenticated_request(self) -> None:

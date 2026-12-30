@@ -231,3 +231,33 @@ class TestIdentityAuthApi:
             format="json",
         )
         assert common_pw.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_patch_me_no_fields_and_non_user_principal_guards(self) -> None:
+        from typing import Any
+
+        from rest_framework.test import APIRequestFactory, force_authenticate
+
+        from abren_one.platform.identity.interfaces.api.v1.views import ChangePasswordView, CurrentUserView
+
+        # Empty PATCH succeeds without saving any fields
+        self.client.force_authenticate(user=self.user)
+        noop_resp = self.client.patch("/api/v1/auth/me/", {}, format="json")
+        assert noop_resp.status_code == status.HTTP_200_OK
+
+        # Non-User authenticated principal rejected cleanly in both views
+        factory = APIRequestFactory()
+        fake_user: Any = type("FakePrincipal", (), {"is_authenticated": True, "is_active": True})()
+
+        patch_req = factory.patch("/api/v1/auth/me/", {"first_name": "X"}, format="json")
+        force_authenticate(patch_req, user=fake_user)
+        resp_me = CurrentUserView.as_view()(patch_req)
+        assert resp_me.status_code == status.HTTP_403_FORBIDDEN
+
+        pw_req = factory.post(
+            "/api/v1/auth/password/change/",
+            {"current_password": "a", "new_password": "b", "confirm_password": "b"},
+            format="json",
+        )
+        force_authenticate(pw_req, user=fake_user)
+        resp_pw = ChangePasswordView.as_view()(pw_req)
+        assert resp_pw.status_code == status.HTTP_403_FORBIDDEN
