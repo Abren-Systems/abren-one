@@ -63,6 +63,6 @@ make test-postgres
 Frontend tests are organized across three tiers and run automatically inside `make verify` (`./scripts/verify.sh full`, gates 11–15):
 
 - **Static Linting & Type Checking (Gates 11 & 13):** `cd frontend && pnpm run lint && pnpm run build` (runs `oxlint --type-aware`, `eslint` Vue SFC rules, `vue-tsc -b`, and Vite production build).
-- **Vitest Unit & Component Specs (Gate 12):** Colocated `frontend/src/**/*.spec.ts` suites running under `happy-dom` (`cd frontend && pnpm test`) covering API client behavior, Pinia stores, composables, UI components, and every route view.
+- **Vitest Unit & Component Specs (Gate 12):** Colocated `frontend/src/**/*.spec.ts` suites running under `happy-dom` (`cd frontend && pnpm test`, or `pnpm run test:coverage` in Gate 12) covering API client behavior, Pinia stores, composables, UI components, and every route view. Coverage is measured with `@vitest/coverage-v8` and enforced by ratchet thresholds in `frontend/vite.config.ts` (initially 75% statements / 79% branches / 57% functions / 76% lines). Raise the thresholds as coverage grows.
 - **Playwright Mocked E2E (Gate 14):** `frontend/e2e/*.spec.ts` exercises workflows with deterministic API route interception (`cd frontend && pnpm run test:e2e`).
 - **Live-Backend E2E Smoke Suite (Gate 15):** `frontend/e2e-live/smoke.spec.ts` boots an isolated Django server (`./scripts/run_live_e2e.sh`) and verifies real session+CSRF auth, multi-tenant switching, RBAC enforcement, and full-stack CRUD/ledger flows without mocks.

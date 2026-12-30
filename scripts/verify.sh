@@ -77,8 +77,9 @@ run_full() {
   ./scripts/generate_api_types.sh --check
   echo "==> 11. Frontend lint (Oxlint + ESLint Vue SFC)"
   (cd frontend && pnpm run lint)
-  echo "==> 12. Frontend unit tests"
-  (cd frontend && pnpm test)
+  echo "==> 12. Frontend unit tests + coverage"
+  # Ratchet: fails if frontend coverage drops below the thresholds in frontend/vite.config.ts.
+  (cd frontend && pnpm run test:coverage)
   echo "==> 13. Frontend build"
   (cd frontend && pnpm run build)
   echo "==> 14. Frontend E2E tests"

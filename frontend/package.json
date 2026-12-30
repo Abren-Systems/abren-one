@@ -16,6 +16,7 @@
     "lint:vue": "eslint \"**/*.vue\" --max-warnings=0",
     "lint:fix": "oxlint --type-aware --fix . && eslint \"**/*.vue\" --fix",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:live": "bash ../scripts/run_live_e2e.sh",
     "generate:api-types": "bash ../scripts/generate_api_types.sh",

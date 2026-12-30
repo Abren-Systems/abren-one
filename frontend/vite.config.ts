@@ -66,5 +66,24 @@ export default defineConfig({
     globals: true,
     include: ["src/**/*.{test,spec}.ts"],
     setupFiles: ["./src/test/setup.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,vue}"],
+      exclude: [
+        "src/**/*.{test,spec}.ts",
+        "src/**/*.d.ts",
+        "src/types/**",
+        "src/test/**",
+        "src/main.ts",
+      ],
+      reporter: ["text-summary", "lcov"],
+      // Ratchet: fails if coverage drops below the floor. Raise as tests are added.
+      thresholds: {
+        statements: 75,
+        branches: 79,
+        functions: 57,
+        lines: 76,
+      },
+    },
   },
 });
