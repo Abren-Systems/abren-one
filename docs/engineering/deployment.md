@@ -17,6 +17,7 @@ Abren One employs a decoupled containerized deployment pattern:
 ┌───────────────────────────────────────────────────────────────────────────────────────────┐
 │ Frontend Container (abren-one-frontend)                                                   │
 │ - Base: nginx:1.27-alpine                                                                 │
+│ - Security: Non-root execution user (nginx, port 8080)                                    │
 │ - Serves: Pre-compiled Vue 3 SPA + Vite hashed bundles (/assets/ with 1-yr cache)         │
 │ - Reverse Proxies: /api/, /admin/, /health/, /ready/, /static/ to backend                 │
 │ - Security Headers: X-Frame-Options, X-Content-Type-Options, Referrer-Policy              │
@@ -115,14 +116,14 @@ On the production orchestrator (Docker Compose, ECS, Kubernetes, or Nomad):
    Start the new backend containers and wait for the `/ready/` probe to return 200 OK:
    ```bash
    docker compose up -d --no-deps backend
-   curl -fail http://localhost:8000/ready/
+   curl --fail http://localhost:8000/ready/
    ```
 
 4. **Deploy New Frontend Replicas:**
    Start the new Nginx/frontend containers:
    ```bash
    docker compose up -d --no-deps frontend
-   curl -fail http://localhost:8080/
+   curl --fail http://localhost:8080/
    ```
 
 ---

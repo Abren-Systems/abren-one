@@ -70,7 +70,7 @@ jobs:
       - name: Install Playwright browsers
         run: cd frontend && pnpm exec playwright install --with-deps chromium
 
-      # Single source of truth: the same 15 gates run locally via `make verify`.
+      # Single source of truth: the same 16 gates run locally via `make verify`.
       - name: Run verification gates
         run: make verify
 

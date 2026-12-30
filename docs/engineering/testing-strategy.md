@@ -58,11 +58,12 @@ make dev
 make test-postgres
 ```
 
-## Frontend & End-to-End Testing
+## Frontend, E2E & Dependency Security Gates
 
-Frontend tests are organized across three tiers and run automatically inside `make verify` (`./scripts/verify.sh full`, gates 11–15):
+Frontend, E2E, and supply-chain verification run automatically inside `make verify` (`./scripts/verify.sh full`, gates 11–16):
 
 - **Static Linting & Type Checking (Gates 11 & 13):** `cd frontend && pnpm run lint && pnpm run build` (runs `oxlint --type-aware`, `eslint` Vue SFC rules, `vue-tsc -b`, and Vite production build).
-- **Vitest Unit & Component Specs (Gate 12):** Colocated `frontend/src/**/*.spec.ts` suites running under `happy-dom` (`cd frontend && pnpm test`) covering API client behavior, Pinia stores, composables, UI components, and every route view.
+- **Vitest Unit & Component Specs (Gate 12):** Colocated `frontend/src/**/*.spec.ts` suites running under `happy-dom` (`cd frontend && pnpm test`, or `pnpm run test:coverage` in Gate 12) covering API client behavior, Pinia stores, composables, UI components, and every route view. Coverage is measured with `@vitest/coverage-v8` and enforced by ratchet thresholds in `frontend/vite.config.ts` (currently 77% statements / 80% branches / 59% functions / 78% lines). Raise the thresholds as coverage grows.
 - **Playwright Mocked E2E (Gate 14):** `frontend/e2e/*.spec.ts` exercises workflows with deterministic API route interception (`cd frontend && pnpm run test:e2e`).
 - **Live-Backend E2E Smoke Suite (Gate 15):** `frontend/e2e-live/smoke.spec.ts` boots an isolated Django server (`./scripts/run_live_e2e.sh`) and verifies real session+CSRF auth, multi-tenant switching, RBAC enforcement, and full-stack CRUD/ledger flows without mocks.
+- **Dependency Vulnerability Audits (Gate 16):** `./scripts/verify.sh full` runs `uv --preview-features audit-command audit --frozen` on Python dependencies plus `pnpm audit --prod --audit-level=moderate` and `pnpm audit --audit-level=high` on frontend packages.

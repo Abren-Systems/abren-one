@@ -24,7 +24,7 @@ make setup
 make dev          # start local PostgreSQL 19 container
 make check        # fast: ruff + ty
 make test-postgres # PostgreSQL lane (row locking + DB triggers)
-make verify       # full CI parity (15 gates)
+make verify       # full CI parity (16 gates)
 make stack        # pre-flight the release stack with Docker and probe it
 
 # Or run individual checks
