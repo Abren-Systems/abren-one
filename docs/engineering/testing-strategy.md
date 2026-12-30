@@ -48,3 +48,21 @@ modules are omitted (see `[tool.coverage.run]` in `pyproject.toml`), and branch
 coverage is on so untested error/negative paths are visible. The `verify.sh full`
 gate (gate 8) runs pytest with coverage on every CI/build and enforces a floor
 (`--cov-fail-under=92`). Raise the floor as coverage grows.
+
+## PostgreSQL Concurrency & Trigger Lane
+
+Ledger immutability triggers and row-locking (`select_for_update`) semantics differ between SQLite and PostgreSQL. Real-DB invariants are verified in a dedicated PostgreSQL suite (gate 9 of `verify.sh full`, or standalone via `make dev && make test-postgres`):
+
+```bash
+make dev
+make test-postgres
+```
+
+## Frontend & End-to-End Testing
+
+Frontend tests are organized across three tiers and run automatically inside `make verify` (`./scripts/verify.sh full`, gates 11–15):
+
+- **Static Linting & Type Checking (Gates 11 & 13):** `cd frontend && pnpm run lint && pnpm run build` (runs `oxlint --type-aware`, `eslint` Vue SFC rules, `vue-tsc -b`, and Vite production build).
+- **Vitest Unit & Component Specs (Gate 12):** Colocated `frontend/src/**/*.spec.ts` suites running under `happy-dom` (`cd frontend && pnpm test`) covering API client behavior, Pinia stores, composables, UI components, and every route view.
+- **Playwright Mocked E2E (Gate 14):** `frontend/e2e/*.spec.ts` exercises workflows with deterministic API route interception (`cd frontend && pnpm run test:e2e`).
+- **Live-Backend E2E Smoke Suite (Gate 15):** `frontend/e2e-live/smoke.spec.ts` boots an isolated Django server (`./scripts/run_live_e2e.sh`) and verifies real session+CSRF auth, multi-tenant switching, RBAC enforcement, and full-stack CRUD/ledger flows without mocks.
