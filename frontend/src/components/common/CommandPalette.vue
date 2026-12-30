@@ -24,6 +24,7 @@ const DESTINATIONS: DestinationItem[] = [
   { label: "Accounts", group: "Finance", path: "/finance", keywords: "chart ledger gl" },
   { label: "Journal", group: "Finance", path: "/finance/journal", keywords: "entries postings reversals" },
   { label: "Trial Balance", group: "Finance", path: "/finance/trial-balance", keywords: "debits credits report" },
+  { label: "Fiscal Periods", group: "Finance", path: "/finance/fiscal-periods", keywords: "accounting periods close lock year" },
   { label: "Requisitions", group: "Procurement", path: "/procurement", keywords: "purchase requests" },
   { label: "Orders", group: "Procurement", path: "/procurement/orders", keywords: "purchase orders po" },
   { label: "Receipts", group: "Procurement", path: "/procurement/receipts", keywords: "grn inspection" },

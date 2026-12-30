@@ -22,6 +22,7 @@ const variantClass = computed(() => {
     case "fully_ordered":
     case "fully_fulfilled":
     case "fully_delivered":
+    case "open":
     case "success":
       return "badge-success bg-success-50 text-success-800 border-success-200";
 

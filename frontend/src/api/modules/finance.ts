@@ -1,14 +1,19 @@
 import { api, buildQueryString } from "../client";
 import type { ApiQuery, ApiSchema, PaginatedResponse } from "@/types/api";
 import type {
-  GLAccount,
-  GLAccountDetail,
+  CloseFiscalPeriodResponse,
   CreateGLAccountPayload,
   CreateJournalEntryPayload,
+  FiscalPeriod,
+  FiscalPeriodActionPayload,
+  GLAccount,
+  GLAccountDetail,
   JournalEntry,
   JournalEntryDetail,
+  ReopenFiscalPeriodResponse,
   ReverseJournalEntryPayload,
   TrialBalance,
+  TrialBalanceQuery,
 } from "@/types/finance";
 
 export type ListGLAccountsParams = ApiQuery<"v1_finance_gl_accounts_list">;
@@ -66,11 +71,26 @@ export const financeApi = {
     );
   },
 
-  async getTrialBalance(currency?: string): Promise<TrialBalance> {
-    const query: ApiQuery<"v1_finance_trial_balance_retrieve"> | undefined = currency
-      ? { currency }
-      : undefined;
+  async getTrialBalance(params?: TrialBalanceQuery | string): Promise<TrialBalance> {
+    const query: TrialBalanceQuery | undefined =
+      typeof params === "string" ? (params ? { currency: params } : undefined) : params;
     const qs = buildQueryString(query);
     return api.get<TrialBalance>(`/api/v1/finance/trial-balance/${qs}`);
+  },
+
+  async getFiscalPeriods(): Promise<FiscalPeriod[]> {
+    return api.get<FiscalPeriod[]>("/api/v1/finance/fiscal-periods/");
+  },
+
+  async closeFiscalPeriod(
+    data: FiscalPeriodActionPayload
+  ): Promise<CloseFiscalPeriodResponse> {
+    return api.post<CloseFiscalPeriodResponse>("/api/v1/finance/fiscal-periods/close/", data);
+  },
+
+  async reopenFiscalPeriod(
+    data: FiscalPeriodActionPayload
+  ): Promise<ReopenFiscalPeriodResponse> {
+    return api.post<ReopenFiscalPeriodResponse>("/api/v1/finance/fiscal-periods/reopen/", data);
   },
 };

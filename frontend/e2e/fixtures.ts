@@ -193,6 +193,30 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     },
   ];
 
+  const fiscalPeriods = [
+    {
+      fiscal_year: "2026",
+      fiscal_period: 1,
+      start_date: "2026-01-01",
+      end_date: "2026-01-31",
+      is_closed: false,
+    },
+    {
+      fiscal_year: "2026",
+      fiscal_period: 2,
+      start_date: "2026-02-01",
+      end_date: "2026-02-28",
+      is_closed: false,
+    },
+    {
+      fiscal_year: "2026",
+      fiscal_period: 3,
+      start_date: "2026-03-01",
+      end_date: "2026-03-31",
+      is_closed: true,
+    },
+  ];
+
   const branches = [
     {
       id: "branch-1",
@@ -844,20 +868,64 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
 
     // Finance Trial Balance
     if (path.includes("/finance/trial-balance/")) {
+      const currency = url.searchParams.get("currency") || "USD";
+      const period = url.searchParams.get("fiscal_period");
+      const total = period === "1" ? "30000.00" : "50000.00";
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
           as_of_date: "2026-11-23",
-          currency: "USD",
-          total_debits: "50000.00",
-          total_credits: "50000.00",
+          currency,
+          total_debits: total,
+          total_credits: total,
           is_balanced: true,
           items: [
-            { account_id: "acc-1", code: "1010", name: "Cash and Bank Balances", account_type: "asset", balance_debit: "50000.00", balance_credit: "0.00" },
-            { account_id: "acc-2", code: "4010", name: "Grant Revenue", account_type: "revenue", balance_debit: "0.00", balance_credit: "50000.00" },
+            { account_id: "acc-1", code: "1010", name: "Cash and Bank Balances", account_type: "asset", balance_debit: total, balance_credit: "0.00" },
+            { account_id: "acc-2", code: "4010", name: "Grant Revenue", account_type: "revenue", balance_debit: "0.00", balance_credit: total },
           ],
         }),
+      });
+    }
+
+    // Finance Fiscal Periods
+    if (path.includes("/finance/fiscal-periods/close/")) {
+      const body = route.request().postDataJSON();
+      const target = fiscalPeriods.find(
+        (p) => p.fiscal_year === body.fiscal_year && p.fiscal_period === body.fiscal_period
+      );
+      if (target) target.is_closed = true;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          fiscal_year: body.fiscal_year,
+          fiscal_period: body.fiscal_period,
+          is_closed: true,
+        }),
+      });
+    }
+    if (path.includes("/finance/fiscal-periods/reopen/")) {
+      const body = route.request().postDataJSON();
+      const target = fiscalPeriods.find(
+        (p) => p.fiscal_year === body.fiscal_year && p.fiscal_period === body.fiscal_period
+      );
+      if (target) target.is_closed = false;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          fiscal_year: body.fiscal_year,
+          fiscal_period: body.fiscal_period,
+          is_closed: false,
+        }),
+      });
+    }
+    if (path.includes("/finance/fiscal-periods/")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(fiscalPeriods),
       });
     }
 

@@ -11,14 +11,17 @@ import { useToastStore } from "@/stores/toast";
 import { useLookupsStore } from "@/stores/lookups";
 import { emptyPage } from "@/types/api";
 import type {
-  GLAccount,
   CreateGLAccountPayload,
   CreateJournalEntryPayload,
+  FiscalPeriod,
+  FiscalPeriodActionPayload,
+  GLAccount,
   JournalEntry,
   TrialBalance,
+  TrialBalanceQuery,
 } from "@/types/finance";
 
-export type FinanceScope = "all" | "gl_accounts" | "entries" | "trial_balance";
+export type FinanceScope = "all" | "gl_accounts" | "entries" | "trial_balance" | "fiscal_periods";
 
 export function useFinance(scope: FinanceScope = "all") {
   const tenantStore = useTenantStore();
@@ -27,6 +30,9 @@ export function useFinance(scope: FinanceScope = "all") {
 
   const glAccountLookups = ref<GLAccount[]>([]);
   const trialBalance = ref<TrialBalance | null>(null);
+  const trialBalanceQuery = ref<TrialBalanceQuery>({});
+  const fiscalPeriods = ref<FiscalPeriod[]>([]);
+  const fiscalPeriodsLoaded = ref(false);
   const selectedEntry = ref<JournalEntry | null>(null);
 
   const isLoading = ref(false);
@@ -71,9 +77,11 @@ export function useFinance(scope: FinanceScope = "all") {
     const needAccountLookups = scope === "entries";
     const needEntries = scope === "all" || scope === "entries";
     const needTrialBalance = scope === "all" || scope === "trial_balance";
+    const needFiscalPeriods =
+      scope === "all" || scope === "trial_balance" || scope === "fiscal_periods";
 
     try {
-      const [accLookupRes, , , tbRes] = await Promise.all([
+      const [accLookupRes, , , tbRes, fpRes] = await Promise.all([
         needAccountLookups
           ? lookupsStore.resolve("gl_accounts", () =>
               financeApi
@@ -84,15 +92,40 @@ export function useFinance(scope: FinanceScope = "all") {
           : Promise.resolve(null),
         needAccountTable ? glAccountList.load(true) : Promise.resolve(),
         needEntries ? entryList.load(true) : Promise.resolve(),
-        needTrialBalance ? financeApi.getTrialBalance().catch(() => null) : Promise.resolve(undefined),
+        needTrialBalance
+          ? financeApi.getTrialBalance(trialBalanceQuery.value).catch(() => null)
+          : Promise.resolve(undefined),
+        needFiscalPeriods
+          ? financeApi.getFiscalPeriods().catch(() => null)
+          : Promise.resolve(undefined),
       ]);
 
       if (accLookupRes !== null) glAccountLookups.value = accLookupRes;
       if (tbRes !== undefined) trialBalance.value = tbRes;
+      if (fpRes !== undefined) {
+        fiscalPeriods.value = Array.isArray(fpRes) ? fpRes : [];
+        fiscalPeriodsLoaded.value = fpRes !== null;
+      }
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to load financial records.");
       errorMessage.value = parsed.message;
       fieldErrors.value = parsed.fieldErrors;
+      toastStore.error(errorMessage.value);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  async function loadTrialBalance(query: TrialBalanceQuery = {}) {
+    if (!tenantStore.currentOrganizationId) return;
+    trialBalanceQuery.value = { ...query };
+    isLoading.value = true;
+    errorMessage.value = null;
+    try {
+      trialBalance.value = await financeApi.getTrialBalance(query);
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, "Failed to load trial balance.");
+      errorMessage.value = parsed.message;
       toastStore.error(errorMessage.value);
     } finally {
       isLoading.value = false;
@@ -162,6 +195,22 @@ export function useFinance(scope: FinanceScope = "all") {
     );
   }
 
+  function closeFiscalPeriod(data: FiscalPeriodActionPayload) {
+    return runMutation(
+      () => financeApi.closeFiscalPeriod(data),
+      `Fiscal period ${data.fiscal_year} P${data.fiscal_period} closed.`,
+      "Failed to close fiscal period."
+    );
+  }
+
+  function reopenFiscalPeriod(data: FiscalPeriodActionPayload) {
+    return runMutation(
+      () => financeApi.reopenFiscalPeriod(data),
+      `Fiscal period ${data.fiscal_year} P${data.fiscal_period} reopened.`,
+      "Failed to reopen fiscal period."
+    );
+  }
+
   function clearMessages() {
     errorMessage.value = null;
     fieldErrors.value = {};
@@ -173,6 +222,7 @@ export function useFinance(scope: FinanceScope = "all") {
     () => {
       glAccountList.resetPage();
       entryList.resetPage();
+      trialBalanceQuery.value = {};
       void loadData();
     }
   );
@@ -191,16 +241,21 @@ export function useFinance(scope: FinanceScope = "all") {
     journalEntriesLoaded: entryList.hasLoaded,
     journalEntriesPagination: entryList.pagination,
     trialBalance,
+    fiscalPeriods,
+    fiscalPeriodsLoaded,
     selectedEntry,
     isLoading,
     errorMessage,
     fieldErrors,
     successMessage,
     loadData,
+    loadTrialBalance,
     createGLAccount,
     createJournalEntry,
     postJournalEntry,
     reverseJournalEntry,
+    closeFiscalPeriod,
+    reopenFiscalPeriod,
     clearMessages,
   };
 }
