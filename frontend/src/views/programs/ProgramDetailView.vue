@@ -163,7 +163,14 @@ onMounted(loadProgramDetail);
             </thead>
             <tbody>
               <tr v-for="prj in projects" :key="prj.id">
-                <td><strong>{{ prj.name }}</strong></td>
+                <td>
+                  <router-link
+                    :to="`/programs/projects/${prj.id}`"
+                    class="font-bold text-highlighted hover:text-primary no-underline"
+                  >
+                    {{ prj.name }}
+                  </router-link>
+                </td>
                 <td class="text-muted">{{ prj.description || "—" }}</td>
                 <td class="code-cell">{{ prj.budget_currency }}</td>
                 <td><StatusBadge :status="prj.status" /></td>

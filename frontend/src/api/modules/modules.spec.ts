@@ -289,6 +289,9 @@ describe("API Modules", () => {
     await financeApi.getFiscalPeriods();
     expect(getSpy).toHaveBeenCalledWith("/api/v1/finance/fiscal-periods/");
 
+    await financeApi.getLedgerIntegrity();
+    expect(getSpy).toHaveBeenCalledWith("/api/v1/finance/ledger-integrity/");
+
     await financeApi.closeFiscalPeriod({ fiscal_year: "2026", fiscal_period: 1 });
     expect(postSpy).toHaveBeenCalledWith("/api/v1/finance/fiscal-periods/close/", {
       fiscal_year: "2026",

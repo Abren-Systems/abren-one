@@ -144,6 +144,70 @@ describe("BalancesView.vue", () => {
     await flushPromises();
 
     expect(reconcileSpy).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).toContain("Reconciled");
+    expect(wrapper.text()).toContain("1 balances checked");
+
+    await wrapper.find("button[aria-label='Dismiss stock reconciliation report']").trigger("click");
+    expect(wrapper.find("[aria-label='Stock reconciliation report']").exists()).toBe(false);
+  });
+
+  it("renders reconciliation discrepancies table when drift is detected", async () => {
+    const tenantStore = useTenantStore();
+    tenantStore.organizations = [
+      {
+        organization_id: "org-1",
+        name: "Al Makhtum",
+        slug: "al-makhtum",
+        role: "owner",
+        status: "active",
+        is_active: true,
+        base_currency: "USD",
+      },
+    ];
+    tenantStore.selectOrganization("org-1");
+
+    vi.spyOn(inventoryApi, "getCategories").mockResolvedValue({ count: 0, limit: 500, offset: 0, results: [] });
+    vi.spyOn(inventoryApi, "getItems").mockResolvedValue({ count: 0, limit: 200, offset: 0, results: [] });
+    vi.spyOn(inventoryApi, "getWarehouses").mockResolvedValue({ count: 0, limit: 200, offset: 0, results: [] });
+    vi.spyOn(inventoryApi, "getBalances").mockResolvedValue({ count: 0, limit: 25, offset: 0, results: [] });
+    vi.spyOn(inventoryApi, "getAlerts").mockResolvedValue({ reorder_alerts: [], expiring_batches: [] });
+    vi.spyOn(inventoryApi, "getReconciliation").mockResolvedValue({
+      total_balances_checked: 2,
+      discrepancies_count: 1,
+      is_healthy: false,
+      discrepancies: [
+        {
+          warehouse_id: "wh-1",
+          warehouse_name: "Dolo Depot",
+          item_id: "item-1",
+          item_name: "Water Filter Unit",
+          location_id: null,
+          batch_id: null,
+          materialized_quantity: "30.00",
+          ledger_sum_quantity: "24.00",
+          difference: "6.00",
+        },
+      ],
+    });
+
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: "/inventory", component: BalancesView }],
+    });
+    await router.push("/inventory");
+    await router.isReady();
+    const wrapper = mount(BalancesView, { global: { plugins: [router] } });
+    await flushPromises();
+
+    await wrapper.findAll("button").find((b) => b.text().includes("Reconcile Ledger"))!.trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Discrepancies Found");
+    expect(wrapper.text()).toContain("Dolo Depot");
+    expect(wrapper.text()).toContain("Water Filter Unit");
+    expect(wrapper.text()).toContain("30.00");
+    expect(wrapper.text()).toContain("24.00");
+    expect(wrapper.text()).toContain("6.00");
   });
 
   it("submits opening stock and GRN intake modals from BalancesView", async () => {

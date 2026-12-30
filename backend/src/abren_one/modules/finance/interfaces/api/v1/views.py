@@ -62,6 +62,9 @@ from abren_one.modules.finance.application.queries.list_gl_accounts import (
 from abren_one.modules.finance.application.queries.list_journal_entries import (
     execute_paginated as list_journal_entries,
 )
+from abren_one.modules.finance.application.queries.verify_ledger_integrity import (
+    execute as verify_ledger_integrity,
+)
 from abren_one.modules.finance.interfaces.api.v1.serializers import (
     CloseFiscalPeriodRequestSerializer,
     CreateGLAccountRequestSerializer,
@@ -71,6 +74,7 @@ from abren_one.modules.finance.interfaces.api.v1.serializers import (
     GLAccountListQuerySerializer,
     JournalEntryDetailResponseSerializer,
     JournalEntryListQuerySerializer,
+    LedgerIntegrityResponseSerializer,
     PaginatedGLAccountSummaryResponseSerializer,
     PaginatedJournalEntrySummaryResponseSerializer,
     ReopenFiscalPeriodRequestSerializer,
@@ -529,3 +533,23 @@ class FiscalPeriodReopenView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class LedgerIntegrityView(APIView):
+    """Run live double-entry integrity checks across the organization's general ledger (§6.2)."""
+
+    permission_classes = [
+        IsAuthenticated,
+        HasOrganizationContext,
+        require_permission("finance:trial_balance:view"),
+    ]
+
+    @extend_schema(
+        tags=["Finance"],
+        responses={200: LedgerIntegrityResponseSerializer},
+    )
+    def get(self, request: Request) -> Response:
+        ctx = build_execution_context(request)
+        report = verify_ledger_integrity(context=ctx)
+        serializer = LedgerIntegrityResponseSerializer(report)
+        return Response(serializer.data, status=status.HTTP_200_OK)

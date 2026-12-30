@@ -333,6 +333,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/ledger-integrity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Run live double-entry integrity checks across the organization's general ledger (§6.2). */
+        get: operations["v1_finance_ledger_integrity_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/trial-balance/": {
         parameters: {
             query?: never;
@@ -2385,6 +2402,17 @@ export interface components {
             /** @default  */
             memo?: string;
         };
+        LedgerIntegrityResponse: {
+            /** Format: uuid */
+            organization_id: string;
+            entries_checked: number;
+            is_healthy: boolean;
+            violations: components["schemas"]["LedgerViolation"][];
+        };
+        LedgerViolation: {
+            kind: string;
+            detail: string;
+        };
         LocationResponse: {
             /** Format: uuid */
             id: string;
@@ -4351,6 +4379,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReverseJournalEntryResponse"];
+                };
+            };
+        };
+    };
+    v1_finance_ledger_integrity_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerIntegrityResponse"];
                 };
             };
         };

@@ -102,7 +102,10 @@ describe("ItemsView.vue", () => {
 
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: "/inventory/items", component: ItemsView }],
+      routes: [
+        { path: "/inventory/items", component: ItemsView },
+        { path: "/inventory/items/:id", component: { template: "<div />" } },
+      ],
     });
     await router.push("/inventory/items");
     await router.isReady();
@@ -229,7 +232,10 @@ describe("ItemsView.vue", () => {
 
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: "/inventory/items", component: ItemsView }],
+      routes: [
+        { path: "/inventory/items", component: ItemsView },
+        { path: "/inventory/items/:id", component: { template: "<div />" } },
+      ],
     });
     await router.push("/inventory/items");
     await router.isReady();
@@ -285,11 +291,11 @@ describe("ItemsView.vue", () => {
       expect.objectContaining({ batch_number: "LOT-99" })
     );
 
-    // 5. Inspect Item detail modal by clicking the catalog row
+    // 5. Clicking the catalog row navigates to the dedicated item detail route
     const row = wrapper.find("tbody tr");
     expect(row.exists()).toBe(true);
     await row.trigger("click");
     await flushPromises();
-    expect(wrapper.text()).toContain("Portable ceramic filter");
+    expect(router.currentRoute.value.fullPath).toBe("/inventory/items/item-1");
   });
 });

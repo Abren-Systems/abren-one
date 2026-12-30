@@ -364,3 +364,80 @@ class TestFinanceAPI:
             HTTP_X_ORGANIZATION_ID=str(self.org_id),
         )
         assert resp_close.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_ledger_integrity_endpoint_healthy_and_violation(self) -> None:
+        from datetime import date
+        from decimal import Decimal
+
+        from abren_one.modules.finance.domain.value_objects import JournalEntryStatus
+        from abren_one.modules.finance.models import GLAccount, JournalEntry, JournalLine
+
+        cash = GLAccount.objects.create(
+            organization_id=self.org_id,
+            code="1010",
+            name="Cash",
+            account_type="asset",
+            currency="ETB",
+        )
+        revenue = GLAccount.objects.create(
+            organization_id=self.org_id,
+            code="4010",
+            name="Revenue",
+            account_type="revenue",
+            currency="ETB",
+        )
+
+        # Balanced posted entry -> healthy
+        je_resp = self.client.post(
+            "/api/v1/finance/journal-entries/",
+            {
+                "entry_date": date.today().isoformat(),
+                "memo": "Balanced entry",
+                "currency": "ETB",
+                "lines": [
+                    {"account_id": str(cash.id), "debit": "100.00", "credit": "0.00"},
+                    {"account_id": str(revenue.id), "debit": "0.00", "credit": "100.00"},
+                ],
+                "post_immediately": True,
+            },
+            format="json",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert je_resp.status_code == status.HTTP_201_CREATED
+
+        healthy_resp = self.client.get(
+            "/api/v1/finance/ledger-integrity/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert healthy_resp.status_code == status.HTTP_200_OK
+        assert healthy_resp.data == {
+            "organization_id": str(self.org_id),
+            "entries_checked": 1,
+            "is_healthy": True,
+            "violations": [],
+        }
+
+        # Introduce an unbalanced posted entry directly -> violations reported
+        broken = JournalEntry.objects.create(
+            organization_id=self.org_id,
+            entry_number="JE-BROKEN-API",
+            entry_date=date.today(),
+            status=JournalEntryStatus.POSTED.value,
+        )
+        JournalLine.objects.create(journal_entry=broken, account=cash, debit=Decimal("25.00"))
+
+        broken_resp = self.client.get(
+            "/api/v1/finance/ledger-integrity/",
+            HTTP_X_ORGANIZATION_ID=str(self.org_id),
+        )
+        assert broken_resp.status_code == status.HTTP_200_OK
+        assert isinstance(broken_resp.data, dict)
+        assert broken_resp.data["is_healthy"] is False
+        assert broken_resp.data["entries_checked"] == 2
+        kinds = {v["kind"] for v in broken_resp.data["violations"]}
+        assert "unbalanced_entry" in kinds
+        assert "trial_balance" in kinds
+
+        # Missing org header denied
+        no_org_resp = self.client.get("/api/v1/finance/ledger-integrity/")
+        assert no_org_resp.status_code == status.HTTP_403_FORBIDDEN

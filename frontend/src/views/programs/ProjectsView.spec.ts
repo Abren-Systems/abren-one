@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { createMemoryHistory, createRouter } from "vue-router";
 import ProjectsView from "./ProjectsView.vue";
 import ProjectsTable from "@/components/programs/ProjectsTable.vue";
 import CreateProjectModal from "@/components/programs/modals/CreateProjectModal.vue";
@@ -21,9 +22,22 @@ describe("ProjectsView.vue", () => {
     status: "in_progress",
   };
 
-  beforeEach(() => {
-    setActivePinia(createPinia());
+  let pinia: ReturnType<typeof createPinia>;
+  let router: ReturnType<typeof createRouter>;
+
+  beforeEach(async () => {
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.restoreAllMocks();
+    router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/programs/projects", component: ProjectsView },
+        { path: "/programs/projects/:id", component: { template: "<div />" } },
+      ],
+    });
+    await router.push("/programs/projects");
+    await router.isReady();
   });
 
   function setOwnerTenant() {
@@ -68,7 +82,7 @@ describe("ProjectsView.vue", () => {
     mockProjectLists();
 
     const wrapper = mount(ProjectsView, {
-      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
 
@@ -87,7 +101,7 @@ describe("ProjectsView.vue", () => {
       })
     );
     const wrapper = mount(ProjectsView, {
-      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
 
@@ -112,7 +126,7 @@ describe("ProjectsView.vue", () => {
     mockProjectLists();
     vi.spyOn(programsApi, "getProject").mockRejectedValue(new Error("Project details unavailable."));
     const wrapper = mount(ProjectsView, {
-      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
 
@@ -129,7 +143,7 @@ describe("ProjectsView.vue", () => {
     const createSpy = vi.spyOn(programsApi, "createProject").mockResolvedValue({ project_id: "proj-2" });
     const toastStore = useToastStore();
     const wrapper = mount(ProjectsView, {
-      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
 
@@ -164,7 +178,7 @@ describe("ProjectsView.vue", () => {
     });
     const toastStore = useToastStore();
     const wrapper = mount(ProjectsView, {
-      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
 
@@ -201,7 +215,7 @@ describe("ProjectsView.vue", () => {
       })
     );
     const wrapper = mount(ProjectsView, {
-      global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
 

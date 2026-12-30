@@ -32,6 +32,18 @@ const router = createRouter({
       meta: { requiresAuth: true, moduleLabel: "Programs", modulePath: "/programs", registerLabel: "Projects" },
     },
     {
+      path: "/programs/projects/:id",
+      name: "project-detail",
+      component: () => import("@/views/programs/ProjectDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Programs",
+        modulePath: "/programs/projects",
+        registerLabel: "Project Details",
+        activeNavPath: "/programs/projects",
+      },
+    },
+    {
       path: "/programs/activities",
       name: "programs-activities",
       component: () => import("@/views/programs/ProjectActivitiesView.vue"),
@@ -207,6 +219,18 @@ const router = createRouter({
       component: () => import("@/views/procurement/VendorsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Procurement", modulePath: "/procurement", registerLabel: "Vendors" },
     },
+    {
+      path: "/procurement/vendors/:id",
+      name: "vendor-detail",
+      component: () => import("@/views/procurement/VendorDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Procurement",
+        modulePath: "/procurement/vendors",
+        registerLabel: "Vendor Details",
+        activeNavPath: "/procurement/vendors",
+      },
+    },
 
     // Inventory
     {
@@ -228,10 +252,34 @@ const router = createRouter({
       meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Items" },
     },
     {
+      path: "/inventory/items/:id",
+      name: "item-detail",
+      component: () => import("@/views/inventory/ItemDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Inventory",
+        modulePath: "/inventory/items",
+        registerLabel: "Item Details",
+        activeNavPath: "/inventory/items",
+      },
+    },
+    {
       path: "/inventory/warehouses",
       name: "inventory-warehouses",
       component: () => import("@/views/inventory/WarehousesView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Inventory", modulePath: "/inventory", registerLabel: "Warehouses" },
+    },
+    {
+      path: "/inventory/warehouses/:id",
+      name: "warehouse-detail",
+      component: () => import("@/views/inventory/WarehouseDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Inventory",
+        modulePath: "/inventory/warehouses",
+        registerLabel: "Warehouse Details",
+        activeNavPath: "/inventory/warehouses",
+      },
     },
 
     // Organization
@@ -246,6 +294,18 @@ const router = createRouter({
       name: "organizations-departments",
       component: () => import("@/views/organizations/DepartmentsView.vue"),
       meta: { requiresAuth: true, moduleLabel: "Organization", modulePath: "/organizations", registerLabel: "Departments" },
+    },
+    {
+      path: "/organizations/departments/:id",
+      name: "department-detail",
+      component: () => import("@/views/organizations/DepartmentDetailView.vue"),
+      meta: {
+        requiresAuth: true,
+        moduleLabel: "Organization",
+        modulePath: "/organizations/departments",
+        registerLabel: "Department Details",
+        activeNavPath: "/organizations/departments",
+      },
     },
     {
       path: "/organizations/members",

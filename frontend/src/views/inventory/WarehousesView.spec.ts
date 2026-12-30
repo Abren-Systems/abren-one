@@ -90,7 +90,10 @@ describe("WarehousesView.vue", () => {
 
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: "/inventory/warehouses", component: WarehousesView }],
+      routes: [
+        { path: "/inventory/warehouses", component: WarehousesView },
+        { path: "/inventory/warehouses/:id", component: { template: "<div />" } },
+      ],
     });
     await router.push("/inventory/warehouses");
     await router.isReady();
@@ -104,9 +107,8 @@ describe("WarehousesView.vue", () => {
     await viewBtn!.trigger("click");
     await flushPromises();
 
-    expect(getWhSpy).toHaveBeenCalledWith("wh-1");
-    expect(wrapper.text()).toContain("Main Compound Plot 4");
-    expect(wrapper.text()).toContain("Rack A");
+    expect(router.currentRoute.value.fullPath).toBe("/inventory/warehouses/wh-1");
+    expect(getWhSpy).not.toHaveBeenCalled();
   });
 
   it("creates, updates, and adds bin locations to warehouses", async () => {
