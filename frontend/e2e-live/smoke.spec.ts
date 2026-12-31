@@ -590,11 +590,16 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await page.locator("button:has-text('Post to Ledger')").click();
     await expect(page.locator("button:has-text('Reverse Entry')")).toBeVisible();
 
-    // Verify balanced Trial Balance with both accounts reflected
+    // Verify balanced Trial Balance with both accounts reflected and run live ledger integrity check
     await page.goto("/finance/trial-balance");
     await expect(page.locator("main")).toContainText("Balanced");
     await expect(page.locator("tbody")).toContainText("5010");
     await expect(page.locator("tbody")).toContainText("1010");
+    await page.locator("button:has-text('Verify Ledger')").click();
+    const integrityPanel = page.locator("[aria-label='Ledger integrity report']");
+    await expect(integrityPanel).toContainText("Healthy");
+    await integrityPanel.locator("button[aria-label='Dismiss ledger integrity report']").click();
+    await expect(integrityPanel).not.toBeVisible();
 
     // Filter Trial Balance by period & currency, then reset
     const periodSelect = page.locator("select[aria-label='Filter trial balance by fiscal period']");
@@ -724,7 +729,7 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     await submitCreateForm(page, "Add Branch");
     await expect(page.locator("tbody")).toContainText("Dolo Field Hub");
 
-    // 2. Departments: create and inspect detail modal
+    // 2. Departments: create and navigate to dedicated detail route
     await page.goto("/organizations/departments");
     await page.locator("button:has-text('+ New Department')").click();
     modal = page.locator("dialog[open]");
@@ -735,11 +740,9 @@ test.describe("Live Backend E2E Smoke Suite", () => {
     const deptRow = page.locator("tbody tr", { hasText: "Supply & Logistics" });
     await expect(deptRow).toBeVisible();
     await deptRow.click();
-    modal = page.locator("dialog[open]");
-    await expect(modal).toContainText("Supply & Logistics");
-    await expect(modal).toContainText("Organization-wide");
-    await modal.locator("button:has-text('Close')").click();
-    await expect(modal).not.toBeVisible();
+    await expect(page).toHaveURL(/\/organizations\/departments\/[0-9a-f-]+$/);
+    await expect(page.locator("main")).toContainText("Supply & Logistics");
+    await expect(page.locator("main")).toContainText("Organization-wide");
 
     // 3. Members: suspend and re-activate seeded staff member
     await page.goto("/organizations/members");

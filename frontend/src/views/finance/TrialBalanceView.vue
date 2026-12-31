@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { RotateCcw } from "@lucide/vue";
+import { RotateCcw, ShieldCheck, X } from "@lucide/vue";
 import { useFinance } from "@/composables/useFinance";
 import type { FiscalPeriod, TrialBalanceQuery } from "@/types/finance";
 import PageShell from "@/components/common/PageShell.vue";
@@ -8,11 +8,13 @@ import TrialBalanceReport from "@/components/finance/TrialBalanceReport.vue";
 
 const {
   trialBalance,
+  ledgerIntegrityReport,
   fiscalPeriods,
   isLoading,
   errorMessage,
   successMessage,
   loadTrialBalance,
+  verifyLedgerIntegrity,
   clearMessages,
 } = useFinance("trial_balance");
 
@@ -48,6 +50,14 @@ async function resetFilters() {
   selectedCurrency.value = "";
   await loadTrialBalance({});
 }
+
+async function handleVerifyLedger() {
+  try {
+    await verifyLedgerIntegrity();
+  } catch {
+    // Error message is surfaced by useFinance
+  }
+}
 </script>
 
 <template>
@@ -75,6 +85,75 @@ async function resetFilters() {
         <span>{{ trialBalance.is_balanced ? "Balanced" : "Unbalanced" }}</span>
       </div>
     </template>
+
+    <template #actions>
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
+        :disabled="isLoading"
+        @click="handleVerifyLedger"
+      >
+        <ShieldCheck :size="14" aria-hidden="true" />
+        <span>Verify Ledger</span>
+      </button>
+    </template>
+
+    <div
+      v-if="ledgerIntegrityReport"
+      class="card mb-4 flex flex-col gap-3"
+      role="region"
+      aria-label="Ledger integrity report"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold"
+            :class="
+              ledgerIntegrityReport.is_healthy
+                ? 'bg-success-50 text-success-800 border-success-200'
+                : 'bg-error-50 text-error-800 border-error-200'
+            "
+          >
+            {{ ledgerIntegrityReport.is_healthy ? "Healthy" : "Violations Found" }}
+          </span>
+          <span class="text-sm text-toned">
+            <strong class="tabular-nums">{{ ledgerIntegrityReport.entries_checked }}</strong>
+            posted/reversed entries checked
+            <template v-if="ledgerIntegrityReport.violations.length > 0">
+              · <strong class="tabular-nums">{{ ledgerIntegrityReport.violations.length }}</strong> violation(s)
+            </template>
+          </span>
+        </div>
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs"
+          aria-label="Dismiss ledger integrity report"
+          @click="ledgerIntegrityReport = null"
+        >
+          <X :size="14" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        v-if="ledgerIntegrityReport.violations.length > 0"
+        class="overflow-x-auto border border-default rounded-sm"
+      >
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Violation Type</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(v, idx) in ledgerIntegrityReport.violations" :key="`${v.kind}-${idx}`">
+              <td class="code-cell">{{ v.kind }}</td>
+              <td class="text-toned">{{ v.detail }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
     <div class="toolbar mb-4">
       <div class="search-filters max-w-2xl">

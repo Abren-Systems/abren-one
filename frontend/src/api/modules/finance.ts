@@ -10,6 +10,7 @@ import type {
   GLAccountDetail,
   JournalEntry,
   JournalEntryDetail,
+  LedgerIntegrityReport,
   ReopenFiscalPeriodResponse,
   ReverseJournalEntryPayload,
   TrialBalance,
@@ -76,6 +77,10 @@ export const financeApi = {
       typeof params === "string" ? (params ? { currency: params } : undefined) : params;
     const qs = buildQueryString(query);
     return api.get<TrialBalance>(`/api/v1/finance/trial-balance/${qs}`);
+  },
+
+  async getLedgerIntegrity(): Promise<LedgerIntegrityReport> {
+    return api.get<LedgerIntegrityReport>("/api/v1/finance/ledger-integrity/");
   },
 
   async getFiscalPeriods(): Promise<FiscalPeriod[]> {

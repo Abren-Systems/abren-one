@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { X } from "@lucide/vue";
 import { useInventory } from "@/composables/useInventory";
 import { usePermissions } from "@/composables/usePermissions";
 import type {
@@ -20,6 +21,7 @@ const {
   reorderAlerts,
   expiringBatches,
   pendingGrns,
+  reconciliationReport,
   isLoading,
   errorMessage,
   fieldErrors,
@@ -120,6 +122,72 @@ async function handleOpeningSubmit(payload: StockMovementSubmission) {
         + Opening Stock
       </button>
     </template>
+
+    <div
+      v-if="reconciliationReport"
+      class="card mb-4 flex flex-col gap-3"
+      role="region"
+      aria-label="Stock reconciliation report"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold"
+            :class="
+              reconciliationReport.is_healthy
+                ? 'bg-success-50 text-success-800 border-success-200'
+                : 'bg-error-50 text-error-800 border-error-200'
+            "
+          >
+            {{ reconciliationReport.is_healthy ? "Reconciled" : "Discrepancies Found" }}
+          </span>
+          <span class="text-sm text-toned">
+            <strong class="tabular-nums">{{ reconciliationReport.total_balances_checked }}</strong>
+            balances checked
+            <template v-if="reconciliationReport.discrepancies_count > 0">
+              · <strong class="tabular-nums">{{ reconciliationReport.discrepancies_count }}</strong> discrepancy(ies)
+            </template>
+          </span>
+        </div>
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs"
+          aria-label="Dismiss stock reconciliation report"
+          @click="reconciliationReport = null"
+        >
+          <X :size="14" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        v-if="reconciliationReport.discrepancies.length > 0"
+        class="overflow-x-auto border border-default rounded-sm"
+      >
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Warehouse</th>
+              <th>Item</th>
+              <th class="num-col">On Hand</th>
+              <th class="num-col">Ledger Sum</th>
+              <th class="num-col">Difference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(d, idx) in reconciliationReport.discrepancies"
+              :key="`${d.warehouse_id}-${d.item_id}-${d.location_id || 'root'}-${d.batch_id || 'none'}-${idx}`"
+            >
+              <td>{{ d.warehouse_name }}</td>
+              <td><strong>{{ d.item_name }}</strong></td>
+              <td class="num-col font-mono tabular-nums">{{ d.materialized_quantity }}</td>
+              <td class="num-col font-mono tabular-nums">{{ d.ledger_sum_quantity }}</td>
+              <td class="num-col font-mono font-bold tabular-nums text-error">{{ d.difference }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
     <StockBalancesTable
       :balances="balances"

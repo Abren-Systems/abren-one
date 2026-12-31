@@ -44,10 +44,20 @@ describe("DonationsView.vue", () => {
     tenantStore.selectOrganization("org-1");
 
     vi.spyOn(fundraisingApi, "getDonors").mockResolvedValue({
-      count: 0,
+      count: 1,
       limit: 500,
       offset: 0,
-      results: [],
+      results: [
+        {
+          id: "donor-1",
+          organization_id: "org-1",
+          name: "Global Relief Partner",
+          donor_type: "institutional",
+          email: "grants@relief.org",
+          status: "active",
+          is_active: true,
+        },
+      ],
     });
     vi.spyOn(fundraisingApi, "getGrants").mockResolvedValue({
       count: 0,
@@ -75,6 +85,9 @@ describe("DonationsView.vue", () => {
         },
       ],
     });
+    const recordSpy = vi.spyOn(fundraisingApi, "recordDonation").mockResolvedValue({
+      donation_id: "don-2",
+    });
 
     const router = createRouter({
       history: createMemoryHistory(),
@@ -95,5 +108,17 @@ describe("DonationsView.vue", () => {
     expect(recordBtn).toBeDefined();
     await recordBtn!.trigger("click");
     expect(wrapper.find("dialog[open]").exists()).toBe(true);
+
+    await wrapper.find("#don-amount").setValue("5000");
+    await wrapper.find("form.modal-form").trigger("submit");
+    await flushPromises();
+
+    expect(recordSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        donor_id: "donor-1",
+        amount: 5000,
+        currency: "USD",
+      })
+    );
   });
 });

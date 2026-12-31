@@ -108,7 +108,10 @@ describe("DepartmentsView.vue", () => {
 
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: "/organizations/departments", component: DepartmentsView }],
+      routes: [
+        { path: "/organizations/departments", component: DepartmentsView },
+        { path: "/organizations/departments/:id", component: { template: "<div />" } },
+      ],
     });
     await router.push("/organizations/departments");
     await router.isReady();
@@ -121,9 +124,8 @@ describe("DepartmentsView.vue", () => {
     await wrapper.find("tbody tr").trigger("click");
     await flushPromises();
 
-    expect(getDeptSpy).toHaveBeenCalledWith("dept-1");
-    expect(wrapper.text()).toContain("Branch Scope");
-    expect(wrapper.text()).toContain("Organization-wide");
+    expect(router.currentRoute.value.fullPath).toBe("/organizations/departments/dept-1");
+    expect(getDeptSpy).not.toHaveBeenCalled();
   });
 
   it("creates a department and closes the form after success", async () => {
@@ -173,18 +175,24 @@ describe("DepartmentsView.vue", () => {
     expect(wrapper.getComponent(CreateDepartmentModal).props("open")).toBe(true);
   });
 
-  it("shows a clear error when department inspection fails", async () => {
+  it("navigates to department detail route when clicking a row", async () => {
     setOwnerTenant();
     mockDepartments();
-    vi.spyOn(organizationsApi, "getDepartment").mockRejectedValue(
-      new ApiError(503, { detail: "Department details are temporarily unavailable." })
-    );
-    const wrapper = await mountView();
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/organizations/departments", component: DepartmentsView },
+        { path: "/organizations/departments/:id", component: { template: "<div />" } },
+      ],
+    });
+    await router.push("/organizations/departments");
+    await router.isReady();
+    const wrapper = mount(DepartmentsView, { global: { plugins: [router] } });
+    await flushPromises();
 
     await wrapper.find("tbody tr").trigger("click");
     await flushPromises();
 
-    expect(wrapper.text()).toContain("Department details are temporarily unavailable.");
-    expect(wrapper.text()).not.toContain("Branch Scope");
+    expect(router.currentRoute.value.fullPath).toBe("/organizations/departments/dept-1");
   });
 });

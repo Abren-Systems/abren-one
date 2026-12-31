@@ -102,6 +102,30 @@ describe("Router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("not-found");
   });
 
+  it("auto-loads current user and organizations when stores are unhydrated", async () => {
+    const authStore = useAuthStore();
+    const tenantStore = useTenantStore();
+    authStore.user = null;
+
+    const fetchSpy = vi.spyOn(authStore, "fetchCurrentUser").mockImplementation(async () => {
+      authStore.user = {
+        id: "u1",
+        username: "yuma",
+        email: "yuma@example.org",
+        first_name: "Yuma",
+        last_name: "Admin",
+        is_staff: true,
+        is_superuser: false,
+      };
+    });
+    const loadOrgsSpy = vi.spyOn(tenantStore, "loadOrganizations").mockResolvedValue();
+
+    await router.push("/organizations/members");
+    expect(fetchSpy).toHaveBeenCalled();
+    expect(loadOrgsSpy).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.name).toBe("organizations-members");
+  });
+
   it("redirects unauthenticated users from unknown paths to login", async () => {
     const authStore = useAuthStore();
     authStore.user = null;

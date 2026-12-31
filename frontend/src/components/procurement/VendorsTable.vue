@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Search } from "@lucide/vue";
+import { useRouter } from "vue-router";
+import { ArrowUpRight, Search } from "@lucide/vue";
 import type { ListVendorsParams } from "@/api/modules/procurement";
 import type { Vendor } from "@/types/procurement";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { handleRowClick } from "@/composables/useRowNavigation";
 import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+
+const router = useRouter();
 
 withDefaults(
   defineProps<{
@@ -124,8 +128,21 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="v in vendors" :key="v.id">
-              <td><strong>{{ v.name }}</strong></td>
+            <tr
+              v-for="v in vendors"
+              :key="v.id"
+              class="cursor-pointer"
+              @click="handleRowClick($event, () => router.push(`/procurement/vendors/${v.id}`))"
+            >
+              <td>
+                <router-link
+                  :to="`/procurement/vendors/${v.id}`"
+                  class="inline-flex items-center gap-1 font-bold text-highlighted hover:text-primary no-underline"
+                >
+                  <span>{{ v.name }}</span>
+                  <ArrowUpRight :size="12" aria-hidden="true" />
+                </router-link>
+              </td>
               <td class="capitalize">{{ v.vendor_type }}</td>
               <td class="code-cell">{{ v.tax_id || "—" }}</td>
               <td>{{ v.contact_name || "—" }}</td>

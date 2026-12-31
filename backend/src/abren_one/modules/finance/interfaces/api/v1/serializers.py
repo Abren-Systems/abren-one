@@ -163,5 +163,17 @@ class TrialBalanceResponseSerializer(serializers.Serializer):
     currency = serializers.CharField()
 
 
+class LedgerViolationSerializer(serializers.Serializer):
+    kind = serializers.CharField()
+    detail = serializers.CharField()
+
+
+class LedgerIntegrityResponseSerializer(serializers.Serializer):
+    organization_id = serializers.UUIDField()
+    entries_checked = serializers.IntegerField()
+    is_healthy = serializers.BooleanField()
+    violations = LedgerViolationSerializer(many=True)
+
+
 PaginatedGLAccountSummaryResponseSerializer = make_paginated_serializer(GLAccountSummaryResponseSerializer)
 PaginatedJournalEntrySummaryResponseSerializer = make_paginated_serializer(JournalEntrySummaryResponseSerializer)

@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Search } from "@lucide/vue";
+import { useRouter } from "vue-router";
+import { ArrowUpRight, Search } from "@lucide/vue";
 import type { ListProjectsParams } from "@/api/modules/programs";
 import type { Program, Project } from "@/types/program";
 import EmptyState from "@/components/common/EmptyState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import PaginationBar from "@/components/common/PaginationBar.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { handleRowClick } from "@/composables/useRowNavigation";
 import { useServerFilters } from "@/composables/useServerPagination";
 import { useUrlQueryParam } from "@/composables/useUrlQuery";
+
+const router = useRouter();
 
 const props = withDefaults(
   defineProps<{
@@ -120,8 +124,21 @@ const { can } = usePermissions();
             </tr>
           </thead>
           <tbody>
-            <tr v-for="prj in projects" :key="prj.id">
-              <td><strong>{{ prj.name }}</strong></td>
+            <tr
+              v-for="prj in projects"
+              :key="prj.id"
+              class="cursor-pointer"
+              @click="handleRowClick($event, () => router.push(`/programs/projects/${prj.id}`))"
+            >
+              <td>
+                <router-link
+                  :to="`/programs/projects/${prj.id}`"
+                  class="inline-flex items-center gap-1 font-bold text-highlighted hover:text-primary no-underline"
+                >
+                  <span>{{ prj.name }}</span>
+                  <ArrowUpRight :size="12" aria-hidden="true" />
+                </router-link>
+              </td>
               <td>{{ programMap[prj.program_id] || "—" }}</td>
               <td class="code-cell">{{ prj.budget_currency }}</td>
               <td>

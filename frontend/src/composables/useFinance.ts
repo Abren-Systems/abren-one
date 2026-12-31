@@ -17,6 +17,7 @@ import type {
   FiscalPeriodActionPayload,
   GLAccount,
   JournalEntry,
+  LedgerIntegrityReport,
   TrialBalance,
   TrialBalanceQuery,
 } from "@/types/finance";
@@ -31,6 +32,7 @@ export function useFinance(scope: FinanceScope = "all") {
   const glAccountLookups = ref<GLAccount[]>([]);
   const trialBalance = ref<TrialBalance | null>(null);
   const trialBalanceQuery = ref<TrialBalanceQuery>({});
+  const ledgerIntegrityReport = ref<LedgerIntegrityReport | null>(null);
   const fiscalPeriods = ref<FiscalPeriod[]>([]);
   const fiscalPeriodsLoaded = ref(false);
   const selectedEntry = ref<JournalEntry | null>(null);
@@ -132,6 +134,34 @@ export function useFinance(scope: FinanceScope = "all") {
     }
   }
 
+  async function verifyLedgerIntegrity() {
+    if (!tenantStore.currentOrganizationId) return null;
+    isLoading.value = true;
+    errorMessage.value = null;
+    fieldErrors.value = {};
+    successMessage.value = null;
+    try {
+      const report = await financeApi.getLedgerIntegrity();
+      ledgerIntegrityReport.value = report;
+      if (report.is_healthy) {
+        successMessage.value = `Integrity check passed: ${report.entries_checked} posted entries verified.`;
+        toastStore.success(successMessage.value);
+      } else {
+        errorMessage.value = `Integrity check failed: ${report.violations.length} violation(s) detected.`;
+        toastStore.error(errorMessage.value);
+      }
+      return report;
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, "Failed to verify ledger integrity.");
+      errorMessage.value = parsed.message;
+      fieldErrors.value = parsed.fieldErrors;
+      toastStore.error(errorMessage.value);
+      throw err;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   async function runMutation<T>(
     action: () => Promise<T>,
     successMsg: string,
@@ -223,6 +253,7 @@ export function useFinance(scope: FinanceScope = "all") {
       glAccountList.resetPage();
       entryList.resetPage();
       trialBalanceQuery.value = {};
+      ledgerIntegrityReport.value = null;
       void loadData();
     }
   );
@@ -241,6 +272,7 @@ export function useFinance(scope: FinanceScope = "all") {
     journalEntriesLoaded: entryList.hasLoaded,
     journalEntriesPagination: entryList.pagination,
     trialBalance,
+    ledgerIntegrityReport,
     fiscalPeriods,
     fiscalPeriodsLoaded,
     selectedEntry,
@@ -250,6 +282,7 @@ export function useFinance(scope: FinanceScope = "all") {
     successMessage,
     loadData,
     loadTrialBalance,
+    verifyLedgerIntegrity,
     createGLAccount,
     createJournalEntry,
     postJournalEntry,

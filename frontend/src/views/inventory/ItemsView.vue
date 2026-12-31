@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useRouter } from "vue-router";
 import { useInventory } from "@/composables/useInventory";
 import type { ItemDetail } from "@/types/inventory";
 import PageShell from "@/components/common/PageShell.vue";
-import ModalDialog from "@/components/common/ModalDialog.vue";
 import ItemsCatalogTable from "@/components/inventory/ItemsCatalogTable.vue";
 import CreateItemModal from "@/components/inventory/modals/CreateItemModal.vue";
 import CreateCategoryModal from "@/components/inventory/modals/CreateCategoryModal.vue";
 import AddBatchModal from "@/components/inventory/modals/AddBatchModal.vue";
+
+const router = useRouter();
 
 const {
   categories,
@@ -32,7 +34,6 @@ const editingItem = ref<ItemDetail | null>(null);
 const showCreateCategory = ref(false);
 const showAddBatch = ref(false);
 const selectedBatchItemId = ref("");
-const showItemDetail = ref(false);
 
 function openCreateItem() {
   clearMessages();
@@ -108,11 +109,8 @@ async function handleCreateBatch(data: {
   }
 }
 
-async function handleViewItem(id: string) {
-  await fetchItemDetail(id);
-  if (selectedItem.value) {
-    showItemDetail.value = true;
-  }
+function handleViewItem(id: string) {
+  void router.push(`/inventory/items/${id}`);
 }
 </script>
 
@@ -176,39 +174,5 @@ async function handleViewItem(id: string) {
       @close="showAddBatch = false"
       @submit="handleCreateBatch"
     />
-
-    <ModalDialog
-      :show="showItemDetail && !!selectedItem"
-      :title="selectedItem ? `${selectedItem.item_code} — ${selectedItem.name}` : 'Item Details'"
-      max-width="560px"
-      @close="showItemDetail = false"
-    >
-      <div v-if="selectedItem" class="flex flex-col gap-4 text-sm">
-        <div class="grid grid-cols-2 gap-3 bg-muted p-4 rounded-md border border-default">
-          <div>
-            <span class="text-xs text-muted block">Category</span>
-            <strong class="text-highlighted">{{ selectedItem.category_name }}</strong>
-          </div>
-          <div>
-            <span class="text-xs text-muted block">Unit / Type</span>
-            <strong class="text-highlighted">
-              {{ selectedItem.unit_of_measure }} · {{ selectedItem.item_type }}
-            </strong>
-          </div>
-          <div>
-            <span class="text-xs text-muted block">Reorder Threshold</span>
-            <strong class="font-mono text-highlighted">{{ selectedItem.reorder_threshold }}</strong>
-          </div>
-          <div>
-            <span class="text-xs text-muted block">Default Unit Cost</span>
-            <strong class="font-mono text-highlighted">{{ selectedItem.default_unit_cost }}</strong>
-          </div>
-        </div>
-        <p v-if="selectedItem.description" class="text-toned">{{ selectedItem.description }}</p>
-      </div>
-      <template #footer>
-        <button type="button" class="btn btn-secondary" @click="showItemDetail = false">Close</button>
-      </template>
-    </ModalDialog>
   </PageShell>
 </template>

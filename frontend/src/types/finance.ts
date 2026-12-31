@@ -23,6 +23,10 @@ export type TrialBalance = ApiSchema<"TrialBalanceResponse">;
 
 export type TrialBalanceQuery = ApiQuery<"v1_finance_trial_balance_retrieve">;
 
+export type LedgerViolation = ApiSchema<"LedgerViolation">;
+
+export type LedgerIntegrityReport = ApiSchema<"LedgerIntegrityResponse">;
+
 export type FiscalPeriod = ApiSchema<"FiscalPeriodSummaryResponse">;
 
 export type FiscalPeriodActionPayload = ApiSchema<"CloseFiscalPeriodRequestRequest">;
